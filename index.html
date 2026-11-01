@@ -3558,7 +3558,7 @@
       <i class="ti ti-transfer"></i> Movement Log
       <span class="nav-badge" id="nb-movements">0</span>
     </div>
-    <div class="nav-item" data-page="dispatch">
+    <div class="nav-item" data-page="dispatch" style="display:none">
       <i class="ti ti-send"></i> Dispatch Asset
     </div>
 
@@ -3590,7 +3590,7 @@
       <div class="nav-item sub" data-page="analysis_reports"><i class="ti ti-file-text"></i> Reports &amp; Export</div>
     </div>
     <div class="sb-section">System</div>
-    <div class="nav-item" data-page="Facilities"><i class="ti ti-building-hospital"></i> All Facilities <span
+    <div class="nav-item" data-page="Facilities" style="display:none"><i class="ti ti-building-hospital"></i> All Facilities <span
         class="nav-badge" id="nb-Facilities">0</span></div>
     <div class="nav-item" data-page="alerts"><i class="ti ti-alert-triangle"></i> Alerts <span class="nav-badge red"
         id="nb-alerts">0</span></div>
@@ -3775,6 +3775,7 @@
           </div>
           <div class="ph-actions" id="facilities-actions" style="display:none">
             <button class="btn btn-primary" onclick="openAddFacility()"><i class="ti ti-plus"></i><span> Add Facility</span></button>
+            <button class="btn btn-ghost" onclick="openInviteModal()"><i class="ti ti-user-plus"></i><span> Invite User</span></button>
             <button class="btn btn-ghost" onclick="exportFacilities()"><i class="ti ti-download"></i> Export</button>
           </div>
         </div>
@@ -4527,6 +4528,9 @@
                     <option value="">Select role</option>
                     <option>Administrator</option>
                     <option>System Manager</option>
+                    <option>General Facility In-Charge</option>
+                    <option>Department In-Charge</option>
+                    <option>Stores Person</option>
                     <option>Technician</option>
                     <option>Viewer</option>
                     <option>Department Head</option>
@@ -5674,11 +5678,12 @@
         if (authToken) h.Authorization = `Bearer ${authToken}`;
         return h;
       },
-      async request(endpoint, options = {}) {
+      async request(endpoint, options = {}, requestConfig = {}) {
         const method = String(options.method || "GET").toUpperCase();
+        const skipFacilityScope = requestConfig.skipFacilityScope === true;
         const resource = endpoint.split("?")[0].split("/").filter(Boolean)[0];
         let requestEndpoint = endpoint;
-        if (method === "GET" && FACILITY_SCOPED_API_RESOURCES.has(resource) && isFacilityScoped()) {
+        if (method === "GET" && !skipFacilityScope && FACILITY_SCOPED_API_RESOURCES.has(resource) && isFacilityScoped()) {
           requestEndpoint = appendFacilityScope(endpoint);
           if (!requestEndpoint) return null;
         }
@@ -5703,7 +5708,7 @@
           }
           const data = await res.json();
           recordApiActivity(method, requestEndpoint);
-          return method === "GET" ? filterFacilityScopedResponse(requestEndpoint, data) : data;
+          return method === "GET" && !skipFacilityScope ? filterFacilityScopedResponse(requestEndpoint, data) : data;
         } catch (e) {
           console.error("API Error:", requestEndpoint, e.message);
           return null;
@@ -5752,6 +5757,7 @@
 
     const FacilityAPI = {
       getAll: () => API.get("/Facilities/"),
+      getDispatchDestinations: () => API.request("/Facilities/?purpose=dispatch", { method: "GET" }, { skipFacilityScope: true }),
       getOne: (id) => API.get(`/Facilities/${id}/`),
       create: (data) => API.post("/Facilities/", data),
       update: (id, data) => API.put(`/Facilities/${id}/`, data),
@@ -6408,6 +6414,16 @@
 
     // ===================== NAV =====================
     async function navigate(page) {
+      if (page === "Facilities" && !hasGlobalFacilityAccess()) {
+        toast("The Facilities section is available to Administrators and System Managers only.", "error");
+        if (curPage !== "dashboard") await navigate("dashboard");
+        return;
+      }
+      if (page === "dispatch" && !canDispatchAssets()) {
+        toast("Dispatch is available to Stores Personnel and Administrators/System Managers.", "error");
+        if (curPage !== "dashboard") await navigate("dashboard");
+        return;
+      }
       if (curPage === page) return;
       document.querySelectorAll(".page").forEach(p => p.classList.remove("active"));
       const el = document.getElementById(`page-${page}`);
@@ -7686,6 +7702,10 @@
 
     // ===================== Facilities =====================
     async function renderFacilitiesPage() {
+      if (!hasGlobalFacilityAccess()) {
+        if (curPage !== "dashboard") await navigate("dashboard");
+        return;
+      }
       document.getElementById("Facilities-grid").innerHTML = loadingRow(6);
       const data = await FacilityAPI.getAll();
       const allFacilities = Array.isArray(data) ? data : (data?.results || []);
@@ -7888,7 +7908,7 @@
         <button class="btn btn-ghost" onclick="exportTracking()">
           <i class="ti ti-download"></i> Export
         </button>
-        ${hasGlobalFacilityAccess() ? `<button class="btn btn-primary" onclick="openDispatchModal()">
+        ${canDispatchAssets() ? `<button class="btn btn-primary" onclick="openDispatchModal()">
           <i class="ti ti-send"></i> Dispatch Asset
         </button>` : ""}
       </div>
@@ -7997,10 +8017,10 @@
                     <button class="act v" onclick="openViewItem('assets','${a.id}')" title="View">
                       <i class="ti ti-eye"></i>
                     </button>
-                    <button class="act" style="color:var(--purple);border-color:var(--purple-bd);background:var(--purple-lt)"
+                    ${canDispatchAssets() ? `<button class="act" style="color:var(--purple);border-color:var(--purple-bd);background:var(--purple-lt)"
                       onclick="openDispatchModal('${a.id}')" title="Dispatch">
                       <i class="ti ti-send"></i>
-                    </button>
+                    </button>` : ""}
                   </div>
                 </td>
               </tr>`;
@@ -8164,8 +8184,8 @@
     async function renderDispatchPage() {
       const el = document.getElementById("page-dispatch");
       if (!el) return;
-      if (isFacilityScoped()) {
-        el.innerHTML = `<div class="panel"><div class="empty-td"><i class="ti ti-lock"></i>Cross-facility dispatch is available to Administrators and System Managers only.</div></div>`;
+      if (!canDispatchAssets()) {
+        el.innerHTML = `<div class="panel"><div class="empty-td"><i class="ti ti-lock"></i>Dispatch is available to Stores Personnel and Administrators/System Managers.</div></div>`;
         return;
       }
       el.innerHTML = `
@@ -8230,27 +8250,39 @@
 
     // ── DISPATCH MODAL (works with existing modal system) ──────────────
     async function openDispatchModal(preAssetId) {
-      if (isFacilityScoped()) {
-        toast("Cross-facility dispatch is available to Administrators and System Managers only.", "error");
+      if (!canDispatchAssets()) {
+        toast("Dispatch is available to Stores Personnel and Administrators/System Managers.", "error");
         return;
       }
       // Reuse existing formOv modal adapted for dispatch
       // OR use a new dedicated modal added in Step 4 below
       openOv("dispatchOv");
 
-      if (!_FacilitiesCache.length) {
-        const s = await FacilityAPI.getAll();
-        _FacilitiesCache = Array.isArray(s) ? s : (s?.results || []);
+      let dispatchFacilities = _FacilitiesCache;
+      if (isFacilityScoped()) {
+        const facilityData = await FacilityAPI.getDispatchDestinations();
+        if (facilityData === null) {
+          toast("Could not load dispatch destinations.", "error");
+          return;
+        }
+        dispatchFacilities = Array.isArray(facilityData) ? facilityData : (facilityData.results || []);
+      } else if (!dispatchFacilities.length) {
+        const facilityData = await FacilityAPI.getAll();
+        dispatchFacilities = Array.isArray(facilityData) ? facilityData : (facilityData?.results || []);
+        _FacilitiesCache = dispatchFacilities;
       }
 
       const assets = await AssetAPI.getAll("?page_size=9999");
-      const assetList = Array.isArray(assets) ? assets : (assets?.results || []);
+      const allAssets = Array.isArray(assets) ? assets : (assets?.results || []);
+      const assetList = isFacilityScoped()
+        ? allAssets.filter(asset => recordMatchesCurrentFacility(asset, "assets"))
+        : allAssets;
 
       document.getElementById("disp-asset").innerHTML =
         `<option value="">— Select asset —</option>` +
         assetList.map(a => {
-          const facilityId = a.facility || a.Facility || a.facility_id || a.Facility_id || "";
-          const facilityName = a.facility_name || a.Facility_name || _FacilitiesCache.find(s => s.id == facilityId)?.name || "—";
+          const facilityId = getFacilityId(a.facility || a.Facility || a.facility_id || a.Facility_id || "");
+          const facilityName = a.facility_name || a.Facility_name || dispatchFacilities.find(s => String(s.id) === String(facilityId))?.name || "—";
           const assignedName = a.assigned_name || a.assigned_to_name || a.assignedTo || "";
           const label = `${a.name} (${a.engraving_no || a.serial || "—"}) · ${facilityName}${assignedName ? " · " + assignedName : ""}`;
           return `<option value="${a.id}"
@@ -8274,12 +8306,14 @@
 
       document.getElementById("disp-to-Facility").innerHTML =
         `<option value="">— Select destination —</option>` +
-        _FacilitiesCache.map(s => `<option value="${s.id}">${s.name} — ${s.location || ""}</option>`).join("");
+        dispatchFacilities
+          .filter(facility => !isFacilityScoped() || String(facility.id) !== String(getFacilityId(CURRENT_USER_FACILITY_ID)))
+          .map(s => `<option value="${s.id}">${s.name} — ${s.location || ""}</option>`).join("");
 
       document.getElementById("disp-date").value = new Date().toISOString().slice(0, 10);
 
       if (preAssetId) {
-        updateDispatchAssetInfo(preAssetId, assetList);
+        updateDispatchAssetInfo(preAssetId, assetList, dispatchFacilities);
       }
 
       document.getElementById("disp-asset").onchange = function () {
@@ -8290,11 +8324,11 @@
         if (assignToEl) assignToEl.value = "";
         if (deptEl) deptEl.value = "";
         if (telEl) telEl.value = "";
-        updateDispatchAssetInfo(this.value, assetList);
+        updateDispatchAssetInfo(this.value, assetList, dispatchFacilities);
       };
     }
 
-    function updateDispatchAssetInfo(assetId, assetList) {
+    function updateDispatchAssetInfo(assetId, assetList, facilities = _FacilitiesCache) {
       const a = assetList.find(x => x.id == assetId);
       const infoEl = document.getElementById("disp-asset-info");
       if (!infoEl) return;
@@ -8302,7 +8336,7 @@
 
       // Resolve facility — try name field first, then look up from cache by id
       const facilityId = a.facility || a.Facility || a.facility_id || a.Facility_id || null;
-      const facilityFromCache = _FacilitiesCache.find(s => s.id == facilityId);
+      const facilityFromCache = facilities.find(s => String(s.id) === String(getFacilityId(facilityId)));
       const facilityName = a.facility_name || a.Facility_name || a.facility_display || facilityFromCache?.name || "—";
       const facilityLocation = facilityFromCache?.location || facilityFromCache?.district || a.district || a.region || "";
 
@@ -8357,8 +8391,8 @@
     }
 
     async function saveDispatch() {
-      if (isFacilityScoped()) {
-        toast("Cross-facility dispatch is available to Administrators and System Managers only.", "error");
+      if (!canDispatchAssets()) {
+        toast("Dispatch is available to Stores Personnel and Administrators/System Managers.", "error");
         return;
       }
       const assetId = document.getElementById("disp-asset").value;
@@ -8376,8 +8410,19 @@
       }
 
       const dispSel = document.getElementById("disp-asset");
-      const fromFacilityId = dispSel?.dataset?.currentFacility || null;
+      const selectedFromFacilityId = dispSel?.dataset?.currentFacility || null;
+      const fromFacilityId = isFacilityScoped()
+        ? getFacilityId(CURRENT_USER_FACILITY_ID)
+        : selectedFromFacilityId;
       const fromFacilityName = dispSel?.dataset?.currentFacilityName || "—";
+      if (isFacilityScoped() && String(selectedFromFacilityId) !== String(getFacilityId(CURRENT_USER_FACILITY_ID))) {
+        toast("You can dispatch only assets from your assigned facility.", "error");
+        return;
+      }
+      if (isFacilityScoped() && String(toFacilityId) === String(getFacilityId(CURRENT_USER_FACILITY_ID))) {
+        toast("Choose a destination other than your assigned facility.", "error");
+        return;
+      }
       const toFacilityEl = document.getElementById("disp-to-Facility");
      
 
@@ -9365,9 +9410,9 @@
     // ── Orchestrator: called by navigate() ──
     async function renderSettingsPage() {
       const hasGlobalAccess = hasGlobalFacilityAccess();
-      const canManageUsers = hasUserManagementAccess();
-      document.getElementById("invite-user-button").style.display = canManageUsers ? "" : "none";
-      document.getElementById("user-access-notice").style.display = canManageUsers ? "none" : "";
+      const canInvite = canInviteUsers();
+      document.getElementById("invite-user-button").style.display = canInvite ? "" : "none";
+      document.getElementById("user-access-notice").style.display = canInvite ? "none" : "";
       document.getElementById("settings-save-button").style.display = hasGlobalAccess ? "" : "none";
       if (!hasGlobalAccess) {
         document.querySelectorAll(".settings-nav .sn-group-label, .settings-nav .sn-item").forEach(item => {
@@ -9474,12 +9519,44 @@
     }
 
     function hasUserManagementAccess() { return hasGlobalFacilityAccess(); }
+    function canInviteUsers() {
+      return hasGlobalFacilityAccess() || (isGeneralFacilityInCharge() && !!CURRENT_USER_FACILITY_ID);
+    }
+
+    function isGeneralFacilityInCharge() {
+      return ["general facility in charge", "facility general in charge", "facility in charge"]
+        .includes(normalizeRoleName(CURRENT_USER_ROLE));
+    }
+
+    function isStoresPersonnel() {
+      return ["stores person", "stores personnel", "store person", "store personnel"]
+        .includes(normalizeRoleName(CURRENT_USER_ROLE));
+    }
+
+    function canDispatchAssets() {
+      return hasGlobalFacilityAccess() || (isStoresPersonnel() && !!CURRENT_USER_FACILITY_ID);
+    }
+
+    function normalizeRoleName(role) {
+      return String(role || "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim().replace(/\s+/g, " ");
+    }
+
+    function isSystemRole(role) {
+      return UNSCOPED_ROLES.includes(normalizeRoleName(role));
+    }
+
+    function canInviteRole(role) {
+      return hasGlobalFacilityAccess() || [
+        "department in charge", "department head", "stores person", "technician", "viewer",
+      ].includes(normalizeRoleName(role));
+    }
 
     const ROLE_RESPONSIBILITY_OPTIONS = [
       { key: "view_records", label: "View records in the assigned area" },
       { key: "manage_department_users", label: "Add and edit users in the assigned department" },
       { key: "manage_inventory", label: "Add and edit assets and inventory in the assigned area" },
       { key: "manage_stock", label: "Manage and track stock" },
+      { key: "dispatch_assets", label: "Dispatch assets from the assigned facility to another facility" },
       { key: "request_user_deletion", label: "Request user deletion approval" },
       { key: "approve_user_deletion", label: "Approve or reject user deletion requests" },
     ];
@@ -9500,7 +9577,7 @@
         name: "Stores Person",
         scope: "facility_department",
         department: "",
-        responsibilities: ["manage_inventory", "manage_stock"],
+        responsibilities: ["manage_inventory", "manage_stock", "dispatch_assets"],
       },
     ];
 
@@ -10154,13 +10231,21 @@
     }
 
     async function openInviteModal() {
-      if (!hasUserManagementAccess()) {
-        toast("Only Administrators and System Managers can create accounts.", "error");
+      if (!canInviteUsers()) {
+        toast("Only Administrators, System Managers, or your facility's General In-Charge can invite users.", "error");
         return;
       }
       inviteStep = 1;
       ["inv-first", "inv-last", "inv-email", "inv-phone", "inv-empid", "inv-pwd", "inv-cpwd", "inv-note", "inv-location"].forEach(id => { const el = document.getElementById(id); if (el) el.value = ""; });
-      const roleEl = document.getElementById("inv-role"); if (roleEl) roleEl.value = "";
+      const roleEl = document.getElementById("inv-role");
+      if (roleEl) {
+        const inviteRoles = hasGlobalFacilityAccess()
+          ? ["Administrator", "System Manager", "General Facility In-Charge", "Department In-Charge", "Department Head", "Stores Person", "Technician", "Viewer"]
+          : ["Department In-Charge", "Department Head", "Stores Person", "Technician", "Viewer"];
+        roleEl.innerHTML = '<option value="">Select role</option>' +
+          inviteRoles.map(role => `<option value="${role}">${role}</option>`).join("");
+        roleEl.value = "";
+      }
       const deptEl = document.getElementById("inv-dept");
       if (deptEl) deptEl.innerHTML = '<option value="">Select department</option>' + CFG.departments.map(d => `<option value="${d.name}">${d.name}</option>`).join("");
 
@@ -10171,8 +10256,20 @@
       }
       const facEl = document.getElementById("inv-facility");
       if (facEl) {
-        facEl.innerHTML = '<option value="">Select facility</option>' +
-          _FacilitiesCache.map(f => `<option value="${f.id}" data-location="${(f.location || f.district || "").replace(/"/g, "&quot;")}">${f.name}</option>`).join("");
+        if (hasGlobalFacilityAccess()) {
+          facEl.disabled = false;
+          facEl.innerHTML = '<option value="">Select facility</option>' +
+            _FacilitiesCache.map(f => `<option value="${f.id}" data-location="${(f.location || f.district || "").replace(/"/g, "&quot;")}">${f.name}</option>`).join("");
+        } else {
+          const ownFacility = _FacilitiesCache.find(f => String(f.id) === String(getFacilityId(CURRENT_USER_FACILITY_ID)));
+          const facilityName = CURRENT_USER_FACILITY_NAME || ownFacility?.name || "Assigned facility";
+          const location = ownFacility?.location || ownFacility?.district || "";
+          facEl.innerHTML = `<option value="${getFacilityId(CURRENT_USER_FACILITY_ID)}" data-location="${String(location).replace(/"/g, "&quot;")}">${facilityName}</option>`;
+          facEl.value = String(getFacilityId(CURRENT_USER_FACILITY_ID));
+          facEl.disabled = true;
+          const locEl = document.getElementById("inv-location");
+          if (locEl) locEl.value = location;
+        }
         facEl.onchange = function () {
           const opt = this.options[this.selectedIndex];
           const locEl = document.getElementById("inv-location");
@@ -10229,13 +10326,19 @@
         document.getElementById("redirect-count").textContent = t;
         const timer = setInterval(() => {
           t--; const el = document.getElementById("redirect-count"); if (el) el.textContent = t;
-          if (t <= 0) { clearInterval(timer); closeOv("inviteOv"); toast(`Invitation sent to ${email}`, "success"); renderUserSettings(); loadInvitations(); }
+          if (t <= 0) {
+            clearInterval(timer);
+            closeOv("inviteOv");
+            toast(`Invitation sent to ${email}`, "success");
+            renderUserSettings();
+            if (hasGlobalFacilityAccess()) loadInvitations();
+          }
         }, 1000);
       }
     }
     async function inviteNext() {
-      if (!hasUserManagementAccess()) {
-        toast("Only Administrators and System Managers can create accounts.", "error");
+      if (!canInviteUsers()) {
+        toast("Only Administrators, System Managers, or your facility's General In-Charge can invite users.", "error");
         return;
       }
       if (inviteStep === 1) {
@@ -10244,11 +10347,14 @@
         const email = emailInput.value.trim();
         emailInput.value = email;
         const role = document.getElementById("inv-role").value;
-        const facility = document.getElementById("inv-facility")?.value || "";
+        const facility = hasGlobalFacilityAccess()
+          ? document.getElementById("inv-facility")?.value || ""
+          : getFacilityId(CURRENT_USER_FACILITY_ID);
         if (!first) { toast("Please enter the first name.", "error"); return; }
         if (!emailInput.checkValidity()) { toast("Please enter a valid email address.", "error"); return; }
         if (!role) { toast("Please select a role.", "error"); return; }
-        if (!UNSCOPED_ROLES.includes(role) && !facility) { toast("Please select a facility for this role.", "error"); return; }
+        if (!canInviteRole(role)) { toast("You cannot invite users with that role.", "error"); return; }
+        if (!isSystemRole(role) && !facility) { toast("Please select a facility for this role.", "error"); return; }
         updateInviteStep(2);
       } else if (inviteStep === 2) {
         const first = document.getElementById("inv-first").value.trim();
@@ -10260,9 +10366,15 @@
         const invitedBy = document.getElementById("inv-invited-by")?.value.trim() || "";
         const expires = document.getElementById("inv-expires")?.value || "";
         const facilityEl = document.getElementById("inv-facility");
-        const facilityId = facilityEl?.value || "";
-        const facilityName = facilityEl?.options[facilityEl.selectedIndex]?.text || "";
+        const facilityId = hasGlobalFacilityAccess()
+          ? facilityEl?.value || ""
+          : getFacilityId(CURRENT_USER_FACILITY_ID);
+        const facilityName = hasGlobalFacilityAccess()
+          ? facilityEl?.options[facilityEl.selectedIndex]?.text || ""
+          : CURRENT_USER_FACILITY_NAME || facilityEl?.options[facilityEl.selectedIndex]?.text || "";
         const location = document.getElementById("inv-location")?.value.trim() || "";
+        if (!canInviteRole(role)) { toast("You cannot invite users with that role.", "error"); return; }
+        if (!isSystemRole(role) && !facilityId) { toast("A facility is required for this invitation.", "error"); return; }
         const res = await UserAPI.invite({
           email: recipientEmail, role, first_name: first, last_name: last, phone,
           employee_id: empid, invited_by: invitedBy, expires: expires,
@@ -11645,7 +11757,7 @@
     let CURRENT_USER_FACILITY_NAME = "";
     const UNSCOPED_ROLES = ["administrator", "system manager", "general system manager"];
     function hasGlobalFacilityAccess() {
-      return UNSCOPED_ROLES.includes(String(CURRENT_USER_ROLE || "").trim().toLowerCase());
+      return UNSCOPED_ROLES.includes(normalizeRoleName(CURRENT_USER_ROLE));
     }
     function isFacilityScoped() { return !hasGlobalFacilityAccess(); }
 
@@ -11665,6 +11777,10 @@
       CURRENT_USER_ROLE = role;
       CURRENT_USER_FACILITY_ID = profileFacilityId;
       CURRENT_USER_FACILITY_NAME = p.facility_name || p.Facility_name || profileFacilityName;
+      const facilitiesNav = document.querySelector('[data-page="Facilities"]');
+      if (facilitiesNav) facilitiesNav.style.display = hasGlobalFacilityAccess() ? "" : "none";
+      const dispatchNav = document.querySelector('[data-page="dispatch"]');
+      if (dispatchNav) dispatchNav.style.display = canDispatchAssets() ? "" : "none";
       try {
         const storedUser = JSON.parse(localStorage.getItem("user") || "{}");
         localStorage.setItem("user", JSON.stringify({ ...storedUser, ...p, role }));
