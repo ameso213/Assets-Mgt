@@ -14,6 +14,7 @@
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jsqr/1.4.0/dist/jsQR.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/docx/8.5.0/docx.umd.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
   <style>
     :root {
       --sb-bg: #ffffff;
@@ -522,6 +523,10 @@
       color: var(--blue);
       cursor: pointer;
       font-weight: 600;
+      border: 0;
+      padding: 0;
+      background: transparent;
+      font-family: inherit;
     }
 
     .n-badge {
@@ -1001,6 +1006,18 @@
       overflow: hidden;
     }
 
+    .settings-table-toolbar {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-bottom: 0;
+      border-radius: var(--rlg) var(--rlg) 0 0;
+      padding: 12px 18px;
+    }
+
+    .settings-section .settings-table-toolbar + .tw {
+      border-radius: 0 0 var(--rlg) var(--rlg);
+    }
+
     table {
       width: 100%;
       border-collapse: collapse;
@@ -1012,7 +1029,7 @@
     }
 
     th {
-      padding: 10px 15px;
+      padding: 10px 10px;
       text-align: left;
       font-size: 11px;
       font-weight: 600;
@@ -1024,9 +1041,61 @@
     }
 
     td {
-      padding: 11px 15px;
+      padding: 11px 10px;
       border-bottom: 1px solid var(--border-light);
       vertical-align: middle;
+    }
+
+    th.actions-sticky,
+    td.actions-sticky {
+      position: sticky;
+      right: 0;
+      background: var(--surface);
+      z-index: 2;
+    }
+
+    th.actions-sticky {
+      background: var(--border-light);
+      z-index: 4;
+    }
+
+    tbody tr:hover td.actions-sticky {
+      background: var(--bg);
+    }
+
+    .facilities-list-table {
+      min-width: 980px;
+      table-layout: fixed;
+    }
+
+    .facilities-list-table th:nth-child(1) { width: 26%; }
+    .facilities-list-table th:nth-child(2) { width: 17%; }
+    .facilities-list-table th:nth-child(3) { width: 20%; }
+    .facilities-list-table th:nth-child(4) { width: 16%; }
+    .facilities-list-table th:nth-child(5) { width: 9%; }
+    .facilities-list-table th:nth-child(6) { width: 12%; }
+
+    .facilities-list-table td:not(:last-child) {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .facilities-list-table .acell > div:last-child {
+      min-width: 0;
+      overflow: hidden;
+    }
+
+    .facilities-list-table .acell-name,
+    .facilities-list-table .acell-id {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .facilities-list-table th:last-child,
+    .facilities-list-table td:last-child {
+      white-space: nowrap;
     }
 
     tbody tr:last-child td {
@@ -1969,7 +2038,7 @@
     }
 
     .cfg-table th {
-      padding: 9px 14px;
+      padding: 9px 10px;
       text-align: left;
       font-size: 11px;
       font-weight: 600;
@@ -2001,7 +2070,7 @@
     }
 
     .cfg-table td {
-      padding: 11px 14px;
+      padding: 11px 10px;
       border-bottom: 1px solid var(--border-light);
       vertical-align: middle;
     }
@@ -2355,10 +2424,21 @@
     }
 
     .sub-table-wrap {
-      background: var(--bg);
+      background: var(--surface);
       border: 1px solid var(--border);
       border-radius: var(--r);
       overflow: hidden;
+    }
+
+    .sub-table-wrap > .settings-table-toolbar {
+      border: 0;
+      border-bottom: 1px solid var(--border);
+      border-radius: 0;
+    }
+
+    .sub-table-wrap > .tw {
+      border: 0;
+      border-radius: 0;
     }
 
     .sub-table-hd {
@@ -2383,11 +2463,11 @@
     }
 
     .cat-row.row-active {
-      background: var(--blue-lt);
+      background: var(--surface);
     }
 
     .cat-row.row-active td {
-      color: var(--blue);
+      color: var(--text);
     }
 
     .profile-layout {
@@ -3514,6 +3594,7 @@
         class="nav-badge" id="nb-Facilities">0</span></div>
     <div class="nav-item" data-page="alerts"><i class="ti ti-alert-triangle"></i> Alerts <span class="nav-badge red"
         id="nb-alerts">0</span></div>
+    <div class="nav-item" data-page="activity"><i class="ti ti-history"></i> Activity Log</div>
     <div class="nav-item" data-page="settings"><i class="ti ti-settings"></i> Settings</div>
     <div class="sb-footer">
       <div class="sb-user" onclick="navigate('profile')">
@@ -3541,7 +3622,10 @@
           <div class="dd-menu" id="notifMenu" style="min-width:340px">
             <div class="dd-head">
               <div class="dd-head-title">Notifications <span class="n-badge" id="nBadge">0</span></div>
-              <span class="dd-link" onclick="markAllAlertsRead()">Mark all read</span>
+              <div style="display:flex;align-items:center;gap:10px">
+                <button class="dd-link" id="enable-desktop-notifications" type="button" onclick="enableDesktopNotifications()">Enable desktop</button>
+                <button class="dd-link" type="button" onclick="markAllAlertsRead()">Mark all read</button>
+              </div>
             </div>
             <div class="notif-list" id="notifList">
               <div class="loading-row"><i class="ti ti-loader-2"></i></div>
@@ -3676,6 +3760,7 @@
       <div class="page" id="page-tracking"></div>
       <div class="page" id="page-movements"></div>
       <div class="page" id="page-dispatch"></div>
+      <div class="page" id="page-activity"></div>
 
       <!-- Facilities -->
       <div class="page" id="page-Facilities">
@@ -3688,7 +3773,7 @@
               <div class="ph-sub" id="Facilities-sub">—</div>
             </div>
           </div>
-          <div class="ph-actions">
+          <div class="ph-actions" id="facilities-actions" style="display:none">
             <button class="btn btn-primary" onclick="openAddFacility()"><i class="ti ti-plus"></i><span> Add Facility</span></button>
             <button class="btn btn-ghost" onclick="exportFacilities()"><i class="ti ti-download"></i> Export</button>
           </div>
@@ -3734,7 +3819,7 @@
               <div class="ph-sub">System configuration and preferences</div>
             </div>
           </div>
-          <button class="btn btn-primary" onclick="saveSettings()"><i class="ti ti-device-floppy"></i> Save
+          <button class="btn btn-primary" id="settings-save-button" onclick="saveSettings()"><i class="ti ti-device-floppy"></i> Save
             Changes</button>
         </div>
 
@@ -3754,6 +3839,8 @@
             <div class="sn-item" onclick="switchSettings('data',this)"><i class="ti ti-database"></i> Data &amp; Backup
             </div>
             <div class="sn-item" onclick="switchSettings('users',this)"><i class="ti ti-users"></i> User Access</div>
+            <div class="sn-item" onclick="switchSettings('roles',this)"><i class="ti ti-shield-check"></i> Roles &amp;
+              Responsibilities</div>
             <div class="sn-group-label">Asset Configuration</div>
             <div class="sn-item" onclick="switchSettings('customfields',this)"><i class="ti ti-forms"></i> Custom Fields
             </div>
@@ -3952,11 +4039,11 @@
                 users.</div>
 
               <!-- Admin-only notice -->
-              <div class="access-only"><i class="ti ti-shield-lock"></i> Admin &amp; System Manager access only</div>
+              <div class="access-only" id="user-access-notice"><i class="ti ti-shield-lock"></i> Admin &amp; System Manager access only</div>
 
               <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px">
                 <div style="font-size:12px;color:var(--muted)" id="user-summary">Loading users…</div>
-                <button class="btn btn-primary btn-sm" onclick="openInviteModal()"><i class="ti ti-user-plus"></i>
+                <button class="btn btn-primary btn-sm" id="invite-user-button" onclick="openInviteModal()"><i class="ti ti-user-plus"></i>
                   Invite User</button>
               </div>
 
@@ -3964,6 +4051,7 @@
                 <table class="cfg-table">
                   <thead>
                     <tr>
+                      <th>ID</th>
                       <th>User</th>
                       <th>Role</th>
                       <th>Last Login</th>
@@ -3974,9 +4062,10 @@
                   <tbody id="user-body"></tbody>
                 </table>
               </div>
+              <div class="pg-bar" id="user-pg"></div>
 
               <!-- Pending invitations -->
-              <div style="margin-top:20px">
+              <div style="margin-top:20px" id="pending-invitations-section">
                 <div style="font-size:13px;font-weight:700;margin-bottom:10px;display:flex;align-items:center;gap:7px">
                   <i class="ti ti-mail" style="color:var(--orange)"></i> Pending Invitations
                 </div>
@@ -3995,6 +4084,67 @@
                   </table>
                 </div>
               </div>
+            </div>
+
+            <!-- ── ROLES & RESPONSIBILITIES ── -->
+            <div class="settings-section" id="ss-roles">
+              <h3>Roles &amp; Responsibilities</h3>
+              <div class="desc">Define who manages users and inventory at each facility and department level.</div>
+
+              <div
+                style="margin-bottom:18px;padding:14px;background:var(--blue-lt);border:1px solid var(--blue-bd);border-radius:var(--rsm);font-size:12px;color:var(--muted);line-height:1.6">
+                <i class="ti ti-info-circle" style="color:var(--blue);margin-right:5px"></i>
+                Role definitions are saved in this browser for now. Shared role assignment, permission enforcement,
+                and service requests will be connected when the backend endpoints are ready.
+              </div>
+
+              <div class="subtype-tabs" role="tablist">
+                <div class="subtype-tab active" role="tab" aria-selected="true"
+                  onclick="setRolesTab('responsibilities',this)"><i class="ti ti-shield-check"></i>Responsibilities</div>
+                <div class="subtype-tab" role="tab" aria-selected="false"
+                  onclick="setRolesTab('service-requests',this)"><i class="ti ti-clipboard-list"></i>Service Requests</div>
+              </div>
+              <section id="roles-responsibilities-panel">
+                  <div style="display:flex;justify-content:flex-end;margin:14px 0">
+                    <button class="btn btn-primary btn-sm" onclick="openRoleEditor()"><i class="ti ti-plus"></i> Add Role</button>
+                  </div>
+                  <div class="tw">
+                    <table class="cfg-table">
+                      <thead>
+                        <tr>
+                          <th>Role</th>
+                          <th>Scope</th>
+                          <th>Responsibilities</th>
+                          <th>Actions</th>
+                        </tr>
+                      </thead>
+                      <tbody id="role-definitions-body"></tbody>
+                    </table>
+                  </div>
+              </section>
+
+              <section id="roles-service-requests-panel" style="display:none">
+                  <h4 style="font-size:14px;margin:16px 0 6px">Service Requests</h4>
+                  <div class="desc" style="margin-bottom:10px">Department in-charges can submit user deletion requests for the General Facility In-Charge to review.</div>
+                  <div class="tw">
+                    <table class="cfg-table">
+                      <thead>
+                        <tr>
+                          <th>User</th>
+                          <th>Department</th>
+                          <th>Requested By</th>
+                          <th>Status</th>
+                          <th>Decision</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        <tr>
+                          <td colspan="5" class="empty-td">Requests will appear here after backend endpoints are connected.</td>
+                        </tr>
+                      </tbody>
+                    </table>
+                  </div>
+              </section>
             </div>
 
             <!-- ── CUSTOM FIELDS ── -->
@@ -4049,14 +4199,7 @@
               <h3>Asset Models</h3>
               <div class="desc">Register specific hardware models. Linking assets to models enables richer reporting and
                 lifecycle tracking.</div>
-              <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px">
-                <div style="position:relative;max-width:260px;flex:1">
-                  <i class="ti ti-search"
-                    style="position:absolute;left:9px;top:50%;transform:translateY(-50%);font-size:15px;color:var(--muted)"></i>
-                  <input type="text" id="am-search" oninput="renderAM()"
-                    style="width:100%;background:var(--bg);border:1px solid var(--border);border-radius:var(--rsm);padding:8px 12px 8px 32px;color:var(--text);font-size:13px;font-family:var(--sans);outline:none;"
-                    placeholder="Search models..." />
-                </div>
+              <div style="display:flex;justify-content:flex-end;margin-bottom:14px">
                 <button class="btn btn-primary btn-sm" onclick="amAdd()"><i class="ti ti-plus"></i> Add Model</button>
               </div>
               <div class="tw">
@@ -4079,50 +4222,88 @@
             <!-- ── CATEGORIES ── -->
             <div class="settings-section" id="ss-categories">
               <h3>Categories</h3>
-              <div class="desc">Top-level categories group all assets. Click a row to manage its device types below.
-              </div>
+              <div class="desc">Top-level categories group all assets. Select a category to manage its device types.</div>
 
-              <div style="display:flex;justify-content:flex-end;margin-bottom:14px">
-                <button class="btn btn-primary btn-sm" onclick="catAdd()"><i class="ti ti-plus"></i> Add
-                  Category</button>
+              <div class="subtype-tabs" role="tablist">
+                <div class="subtype-tab active" role="tab" aria-selected="true" data-category-tab="categories" onclick="switchCategoryTab('categories')"><i class="ti ti-category"></i>Categories</div>
+                <div class="subtype-tab" role="tab" aria-selected="false" data-category-tab="sub-categories" onclick="switchCategoryTab('sub-categories')"><i class="ti ti-folders"></i>Sub Categories</div>
+                <div class="subtype-tab" role="tab" aria-selected="false" data-category-tab="device-types" onclick="switchCategoryTab('device-types')"><i class="ti ti-box"></i>Device Types</div>
               </div>
-              <div class="tw">
-                <table class="cfg-table">
-                  <thead>
-                    <tr>
-                      <th>Category</th>
-                      <th>Device Types</th>
-                      <th>Assets</th>
-                      <th>Actions</th>
-                    </tr>
-                  </thead>
-                  <tbody id="cat-body"></tbody>
-                </table>
-              </div>
-
-              <!-- Device-type sub-table -->
-              <div class="sub-table-wrap" style="margin-top:22px">
-                <div class="sub-table-hd">
-                  <div class="sub-table-hd-title" id="sub-table-title">
-                    <i class="ti ti-category"></i>
-                    Select a category to manage its device types
-                  </div>
-                  <button class="btn btn-primary btn-sm" id="catSubAddBtn" onclick="catSubAdd()" disabled><i
-                      class="ti ti-plus"></i> Add Device Type</button>
+              <div id="category-list-section">
+                <div style="display:flex;justify-content:flex-end;margin:14px 0">
+                  <button class="btn btn-primary btn-sm" onclick="catAdd()"><i class="ti ti-plus"></i> Add
+                    Category</button>
                 </div>
                 <div class="tw">
                   <table class="cfg-table">
                     <thead>
                       <tr>
-                        <th>Device Type</th>
-                        <th>Icon</th>
-                        <th>ID Prefix</th>
-                        <th>Asset Count</th>
+                        <th>Category</th>
+                        <th>Assets</th>
                         <th>Actions</th>
                       </tr>
                     </thead>
-                    <tbody id="cat-sub-body"></tbody>
+                    <tbody id="cat-body"></tbody>
                   </table>
+                </div>
+              </div>
+
+              <div id="category-subcategories-section" style="display:none">
+                <div style="display:flex;justify-content:flex-end;margin:14px 0">
+                  <button class="btn btn-primary btn-sm" type="button" onclick="openHierarchyDraft('subcategory')">
+                    <i class="ti ti-plus"></i> Add Sub Category
+                  </button>
+                </div>
+                <div class="sub-table-wrap">
+                  <div class="sub-table-hd">
+                    <div class="sub-table-hd-title" id="subcategory-table-title">
+                      <i class="ti ti-folders"></i>
+                      Sub Categories Across All Categories
+                    </div>
+                  </div>
+                  <div class="tw">
+                    <table class="cfg-table">
+                      <thead>
+                        <tr>
+                          <th>Sub Category</th>
+                          <th>Parent Category</th>
+                          <th>Actions</th>
+                        </tr>
+                      </thead>
+                      <tbody id="cat-subcategory-body">
+                        <tr><td colspan="3" class="empty-td">Subcategory data for all categories will appear here when the endpoint is available.</td></tr>
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+              </div>
+
+              <div id="category-device-types-section" style="display:none">
+                <div style="display:flex;justify-content:flex-end;margin:14px 0">
+                  <button class="btn btn-primary btn-sm" id="catSubAddBtn" onclick="openHierarchyDraft('device-type')"><i
+                      class="ti ti-plus"></i> Add Device Type</button>
+                </div>
+                <div class="sub-table-wrap">
+                  <div class="sub-table-hd">
+                    <div class="sub-table-hd-title" id="sub-table-title">
+                      <i class="ti ti-box"></i>
+                      Select a sub category to manage its device types
+                    </div>
+                  </div>
+                  <div class="tw">
+                    <table class="cfg-table">
+                      <thead>
+                        <tr>
+                          <th>Device Type</th>
+                          <th>Icon</th>
+                          <th>ID Prefix</th>
+                          <th>Asset Count</th>
+                          <th>Actions</th>
+                        </tr>
+                      </thead>
+                      <tbody id="cat-sub-body"></tbody>
+                    </table>
+                  </div>
                 </div>
               </div>
             </div>
@@ -4334,7 +4515,7 @@
                 </div>
                 <div class="fg full">
                   <label>Email Address</label>
-                  <input type="email" class="fi" id="inv-email" placeholder="user@example.com" />
+                  <input type="email" class="fi" id="inv-email" placeholder="user@example.com" autocomplete="email" required />
                 </div>
                 <div class="fg">
                   <label>Phone Number</label>
@@ -4402,9 +4583,9 @@
                 style="padding:14px;background:var(--green-lt);border:1px solid var(--green-bd);border-radius:var(--rsm);margin-bottom:18px;display:flex;align-items:center;gap:10px">
                 <i class="ti ti-circle-check" style="color:var(--green);font-size:20px;flex-shrink:0"></i>
                 <div>
-                  <div style="font-size:13px;font-weight:600;color:var(--green)">Account created successfully</div>
-                  <div style="font-size:12px;color:var(--muted);margin-top:2px">Now send the user an invitation email to
-                    activate access.</div>
+                  <div style="font-size:13px;font-weight:600;color:var(--green)">Ready to send invitation</div>
+                  <div style="font-size:12px;color:var(--muted);margin-top:2px">The invitation service sends a secure
+                    activation link to the email address below.</div>
                 </div>
               </div>
 
@@ -4420,9 +4601,8 @@
                   <strong>Employee ID:</strong> <span id="inv-empid-preview">—</span><br />
                   <strong>Invited By:</strong> <span id="inv-invitedby-preview">—</span><br />
                   <strong>Expires:</strong> <span id="inv-expires-preview">—</span><br /><br />
-                  Click the link below to accept your invitation and log in with the temporary credentials provided by
-                  the administrator.<br /><br />
-                  <span style="color:var(--blue)" id="inv-login-url">→ /login</span>
+                  Use the secure, personalized invitation link in this email to activate your account and set your
+                  password.
                 </div>
               </div>
 
@@ -4680,19 +4860,28 @@
         <div class="fgrid">
           <div class="fg full">
             <label>Category </label>
-            <select class="fi" id="fmCategory" onchange="updateFormPlaceholders()"></select>
+            <select class="fi" id="fmCategory" onchange="onFormCategoryChange()"></select>
+          </div>
+          <div class="fg">
+            <label>Sub Category</label>
+            <select class="fi" id="fmSubcategory" disabled>
+              <option value="">Subcategory options are not connected yet</option>
+            </select>
+          </div>
+          <div class="fg">
+            <label>Device Type</label>
+            <select class="fi" id="fmDeviceType" disabled>
+              <option value="">— Select category first —</option>
+            </select>
           </div>
           <div class="fg full"><label>item Name </label><input type="text" id="fmName"
               placeholder="e.g. Dell Latitude 5520" /></div>
-          <div class="fg"><label>Manufacturer</label><input type="text" id="fmManufacturer" placeholder="e.g. Dell" />
-          </div>
+          <div class="fg"><label>Manufacturer</label><select class="fi" id="fmManufacturer">
+            <option value="">— Select Manufacturer —</option>
+          </select></div>
           <div class="fg"><label>Model</label><input type="text" id="fmModel" placeholder="e.g. Latitude 5520" /></div>
           <div class="fg" id="fmSerialWrap"><label>Serial Number</label><input type="text" id="fmSerial"
               placeholder="Enter serial number" /></div>
-          <div class="fg">
-            <label>Engraving / Tag No.</label>
-            <input type="text" id="fmEngravingNo" placeholder="Enter tag number" />
-          </div>
           <div class="fg" id="fmQtyWrap"><label>Quantity</label><input type="number" id="fmQty" min="1" value="1" />
           </div>
           <div class="fg" id="fmUnitWrap"><label>Unit</label><input type="text" id="fmUnit"
@@ -4709,8 +4898,9 @@
           <hr class="fg-divider" />
 
          <div class="fg"><label>Facility *</label><select class="fi" id="fmFacility"></select></div>
-          <div class="fg"><label>Department</label><input type="text" id="fmDepartment"
-              placeholder="e.g. ICU, Finance" /></div>
+          <div class="fg"><label>Department</label><select class="fi" id="fmDepartment">
+            <option value="">— Select Department —</option>
+          </select></div>
           <div class="fg"><label>District</label><input type="text" id="fmDistrict"
               placeholder="e.g. Gulu, Kampala" /></div>
           <div class="fg"><label>Region</label><input type="text" id="fmRegion"
@@ -5192,7 +5382,6 @@
               <th style="border:1px solid #000;padding:3px 5px;font-size:10.5pt;text-align:center;width:40px">Qty</th>
               <th style="border:1px solid #000;padding:3px 5px;font-size:10.5pt;width:45%">Description</th>
               <th style="border:1px solid #000;padding:3px 5px;font-size:10.5pt">Serial no</th>
-              <th style="border:1px solid #000;padding:3px 5px;font-size:10.5pt">No.Engraved</th>
             </tr>
           </thead>
           <tbody id="rp-tbody"></tbody>
@@ -5225,7 +5414,7 @@
     </div><!-- /mbody -->
     <div class="mft">
       <button class="btn btn-ghost" onclick="closeOv('receiptOv')">Close</button>
-      <button class="btn btn-ghost" onclick="receiptDownloadWord()"><i class="ti ti-file-word"></i> Word</button>
+      <button class="btn btn-ghost" onclick="receiptDownloadWord()"><i class="ti ti-download"></i> Download</button>
       <button class="btn btn-primary" onclick="receiptPrint()"><i class="ti ti-printer"></i> Print / PDF</button>
     </div>
   </div>
@@ -5291,6 +5480,194 @@
 
     let authToken = localStorage.getItem("token");
 
+    function getUserLoginIdentity(user) {
+      if (!user || typeof user !== "object") return "";
+      const email = String(user.email || user.username || "").trim().toLowerCase();
+      if (email) return `email:${email}`;
+      const id = user.id ?? user.user_id;
+      return id == null ? "" : `id:${id}`;
+    }
+
+    function initializeLocalLoginTimestamp() {
+      if (!authToken) return;
+      let user = {};
+      try { user = JSON.parse(localStorage.getItem("user") || "{}"); } catch (e) { }
+      const identity = getUserLoginIdentity(user);
+      if (!identity) return;
+      const storedAt = localStorage.getItem("lastLoginAt");
+      const storedIdentity = localStorage.getItem("lastLoginUser");
+      if (storedIdentity !== identity || !Number.isFinite(Date.parse(storedAt || ""))) {
+        localStorage.setItem("lastLoginAt", new Date().toISOString());
+        localStorage.setItem("lastLoginUser", identity);
+      }
+    }
+
+    initializeLocalLoginTimestamp();
+
+    function getActivityEntries() {
+      try {
+        const entries = JSON.parse(localStorage.getItem("activityLog") || "[]");
+        return Array.isArray(entries) ? entries : [];
+      } catch (e) {
+        return [];
+      }
+    }
+
+    function getActivityUser() {
+      try {
+        const user = JSON.parse(localStorage.getItem("user") || "{}");
+        const fullName = [user.first_name, user.last_name].filter(Boolean).join(" ");
+        const storedRole = user.role && user.role !== "User" ? user.role : "";
+        const profileRole = typeof CURRENT_USER_ROLE !== "undefined" && CURRENT_USER_ROLE !== "User" ? CURRENT_USER_ROLE : "";
+        return {
+          actor: user.email || user.username || fullName || "Unknown user",
+          role: storedRole || profileRole || (typeof getRoleDisplay === "function" ? getRoleDisplay(user) : (user.role || (user.is_staff ? "Administrator" : "User"))),
+        };
+      } catch (e) {
+        return { actor: "Unknown user", role: "" };
+      }
+    }
+
+    function recordActivity(action, target, detail = "") {
+      try {
+        const entries = getActivityEntries();
+        const { actor, role } = getActivityUser();
+        entries.unshift({
+          id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+          timestamp: new Date().toISOString(),
+          actor,
+          role,
+          action,
+          target,
+          detail,
+        });
+        localStorage.setItem("activityLog", JSON.stringify(entries.slice(0, 500)));
+      } catch (e) {
+        console.warn("Could not save activity log entry", e);
+      }
+    }
+
+    function recordApiActivity(method, endpoint) {
+      const cleanPath = String(endpoint || "").split("?")[0];
+      const segments = cleanPath.split("/").filter(Boolean);
+      const methodName = String(method || "GET").toUpperCase();
+      if (!["POST", "PUT", "PATCH", "DELETE"].includes(methodName)) return;
+
+      const entityNames = {
+        assets: "Asset", components: "Component", consumables: "Consumable", accessories: "Accessory",
+        facilities: "Facility", Facilities: "Facility", users: "User", invitations: "Invitation",
+        movements: "Movement", alerts: "Alert", categories: "Category", "custom-fields": "Custom Field",
+        "status-labels": "Status Label", "asset-models": "Asset Model", manufacturers: "Manufacturer",
+        suppliers: "Supplier", departments: "Department", locations: "Location", companies: "Company",
+        "depreciation-methods": "Depreciation Method", maintenance: "Maintenance", profile: "Profile",
+        "account-settings": "Account Settings", settings: "Setting", auth: "Account",
+      };
+      const resource = segments[0] === "settings" ? (segments[1] || "settings") : (segments[0] || "record");
+      const target = entityNames[resource] || resource.replace(/[-_]/g, " ").replace(/\b\w/g, char => char.toUpperCase());
+      let action = methodName === "POST" ? "Added" : methodName === "DELETE" ? "Deleted" : "Edited";
+      if (segments.includes("resend")) action = "Resent";
+      else if (segments.includes("mark_all_read")) action = "Marked read";
+      else if (cleanPath.includes("change-password")) action = "Changed password";
+
+      const recordId = segments.length > 1 && !["resend", "mark_all_read", "scheduled", "requests", "history", "general", "notifications", "backup-status"].includes(segments[1])
+        ? `Record ${segments[1]}`
+        : "";
+      recordActivity(action, target, recordId || `Successful ${methodName} request`);
+    }
+
+    const FACILITY_SCOPED_API_RESOURCES = new Set([
+      "assets", "components", "consumables", "accessories", "Facilities",
+      "movements", "maintenance", "alerts", "dashboard", "analysis", "users",
+    ]);
+
+    function getFacilityId(value) {
+      if (value && typeof value === "object") return value.id ?? value.pk ?? value.facility_id ?? value.facilityId ?? null;
+      return value ?? null;
+    }
+
+    function appendFacilityScope(endpoint) {
+      if (!isFacilityScoped()) return endpoint;
+      if (!CURRENT_USER_FACILITY_ID) {
+        console.error("Facility-scoped request blocked because the signed-in user has no assigned facility.", endpoint);
+        return null;
+      }
+      const [path, query = ""] = endpoint.split("?", 2);
+      const params = new URLSearchParams(query);
+      params.set("facility", String(getFacilityId(CURRENT_USER_FACILITY_ID)));
+      return `${path}?${params.toString()}`;
+    }
+
+    function recordMatchesCurrentFacility(record, resource) {
+      const expectedId = String(getFacilityId(CURRENT_USER_FACILITY_ID) ?? "");
+      const expectedName = String(CURRENT_USER_FACILITY_NAME || "").trim().toLowerCase();
+      const valueMatches = value => {
+        if (value === undefined || value === null || value === "") return false;
+        const id = getFacilityId(value);
+        if (id !== null && id !== undefined && String(id) === expectedId) return true;
+        if (typeof value === "string" && expectedName && value.trim().toLowerCase() === expectedName) return true;
+        return false;
+      };
+      if (resource === "Facilities") return valueMatches(record?.id);
+
+      const facilityFields = [
+        "facility", "Facility", "facility_id", "Facility_id", "facilityId",
+        "facility_name", "Facility_name", "facility_display",
+      ];
+      if (facilityFields.some(key => valueMatches(record?.[key]))) return true;
+
+      if (resource === "movements") {
+        const movementFacilityFields = [
+          "from_facility", "from_Facility", "from_facility_id", "fromFacility", "from_facility_name",
+          "to_facility", "to_Facility", "to_facility_id", "toFacility", "to_facility_name",
+        ];
+        return movementFacilityFields.some(key => valueMatches(record?.[key]));
+      }
+
+      const asset = record?.asset && typeof record.asset === "object" ? record.asset : null;
+      if (asset && facilityFields.some(key => valueMatches(asset[key]))) return true;
+      return false;
+    }
+
+    function filterFacilityScopedResponse(endpoint, data) {
+      if (!isFacilityScoped() || data === null || data === undefined) return data;
+      const resource = endpoint.split("?")[0].split("/").filter(Boolean)[0];
+      if (!["assets", "components", "consumables", "accessories", "Facilities", "movements", "maintenance", "alerts", "users"].includes(resource)) return data;
+      const isList = Array.isArray(data) || Array.isArray(data.results);
+      if (isList) {
+        const records = Array.isArray(data) ? data : data.results;
+        const filtered = records.filter(record => recordMatchesCurrentFacility(record, resource))
+          .map(record => resource === "movements" ? redactOtherMovementFacility(record) : record);
+        return Array.isArray(data) ? filtered : { ...data, results: filtered, count: data.count ?? filtered.length };
+      }
+      if (!recordMatchesCurrentFacility(data, resource)) return null;
+      return resource === "movements" ? redactOtherMovementFacility(data) : data;
+    }
+
+    function redactOtherMovementFacility(movement) {
+      const fromKeys = ["from_facility", "from_Facility", "from_facility_id", "fromFacility", "from_facility_name", "from"];
+      const toKeys = ["to_facility", "to_Facility", "to_facility_id", "toFacility", "to_facility_name", "to"];
+      const fromIsCurrent = fromKeys.some(key => {
+        const value = movement?.[key];
+        if (value === undefined || value === null || value === "") return false;
+        const id = getFacilityId(value);
+        return (id !== null && String(id) === String(getFacilityId(CURRENT_USER_FACILITY_ID))) ||
+          (typeof value === "string" && CURRENT_USER_FACILITY_NAME && value.trim().toLowerCase() === CURRENT_USER_FACILITY_NAME.trim().toLowerCase());
+      });
+      const toIsCurrent = toKeys.some(key => {
+        const value = movement?.[key];
+        if (value === undefined || value === null || value === "") return false;
+        const id = getFacilityId(value);
+        return (id !== null && String(id) === String(getFacilityId(CURRENT_USER_FACILITY_ID))) ||
+          (typeof value === "string" && CURRENT_USER_FACILITY_NAME && value.trim().toLowerCase() === CURRENT_USER_FACILITY_NAME.trim().toLowerCase());
+      });
+      if (fromIsCurrent && toIsCurrent) return movement;
+      const hiddenKeys = fromIsCurrent ? toKeys : toIsCurrent ? fromKeys : [...fromKeys, ...toKeys];
+      return {
+        ...movement,
+        ...Object.fromEntries(hiddenKeys.map(key => [key, key.toLowerCase().includes("id") ? null : "Other facility"])),
+      };
+    }
+
     const API = {
       getHeaders() {
         const h = { "Content-Type": "application/json" };
@@ -5298,8 +5675,15 @@
         return h;
       },
       async request(endpoint, options = {}) {
+        const method = String(options.method || "GET").toUpperCase();
+        const resource = endpoint.split("?")[0].split("/").filter(Boolean)[0];
+        let requestEndpoint = endpoint;
+        if (method === "GET" && FACILITY_SCOPED_API_RESOURCES.has(resource) && isFacilityScoped()) {
+          requestEndpoint = appendFacilityScope(endpoint);
+          if (!requestEndpoint) return null;
+        }
         try {
-          const res = await fetch(API_BASE + endpoint, {
+          const res = await fetch(API_BASE + requestEndpoint, {
             headers: this.getHeaders(),
             ...options
           });
@@ -5309,14 +5693,19 @@
             setTimeout(() => window.location.href = "auth.html", 1200);
             return null;
           }
-          if (res.status === 204) return {};          // No Content
+          if (res.status === 204) {
+            recordApiActivity(method, requestEndpoint);
+            return {};
+          }
           if (!res.ok) {
             const errBody = await res.text();
             throw new Error(`HTTP ${res.status}: ${errBody}`);
           }
-          return await res.json();
+          const data = await res.json();
+          recordApiActivity(method, requestEndpoint);
+          return method === "GET" ? filterFacilityScopedResponse(requestEndpoint, data) : data;
         } catch (e) {
-          console.error("API Error:", endpoint, e.message);
+          console.error("API Error:", requestEndpoint, e.message);
           return null;
         }
       },
@@ -5370,7 +5759,7 @@
     };
 
     const AlertAPI = {
-      getAll: () => API.get("/alerts/"),
+      getAll: (params = "") => API.get(`/alerts/${params}`),
       resolve: (id) => API.patch(`/alerts/${id}/`, { resolved: true }),
       markAllRead: () => API.post("/alerts/mark_all_read/", {}),
     };
@@ -5389,7 +5778,7 @@
     };
 
     const UserAPI = {
-      getAll: () => API.get("/users/"),
+      getAll: (params = "") => API.get(`/users/${params}`),
       getProfile: () => API.get("/profile/"),
       updateProfile: (data) => API.patch("/profile/", data),
       invite: (data) => API.post("/invitations/", data),
@@ -5455,13 +5844,23 @@
     let _allAlerts = [];
     let _FacilitiesCache = [];
     let _categoriesCache = [];
+    let _manufacturersCache = [];
+    let _departmentsCache = [];
+    let _inventoryDeviceTypes = [];
     let _usersCache = [];
     let _suppliersCache = [];
     let _chartsMap = {};
     let VERIFY_PAGE = 1;
-    const PAGE_SIZE = 10;
+    const PAGE_SIZE = 20;
+    let USER_PAGE = 1;
+    const NOTIFICATION_POLL_INTERVAL = 30000;
+    let _notificationPollTimer = null;
+    let _notificationRefreshPromise = null;
+    let _notificationBaselineReady = false;
+    let _knownNotificationIds = new Set();
     const TABLE_COLUMN_DEFS = {
       assets: [
+        { key: "id", label: "ID" },
         { key: "name", label: "Name" },
         { key: "engraving", label: "Engraving" },
         { key: "serial", label: "Serial" },
@@ -5475,12 +5874,12 @@
         { key: "assigned", label: "Assigned To" },
         { key: "status", label: "Status" },
         { key: "condition", label: "Condition" },
-        { key: "unit", label: "Unit" },
         { key: "warranty", label: "Warranty Expiry" },
         { key: "date", label: "Date" },
         { key: "actions", label: "Actions" },
       ],
       components: [
+        { key: "id", label: "ID" },
         { key: "name", label: "Name" },
         { key: "engraving", label: "Engraving" },
         { key: "serial", label: "Serial" },
@@ -5494,15 +5893,13 @@
         { key: "assigned", label: "Assigned To" },
         { key: "status", label: "Status" },
         { key: "condition", label: "Condition" },
-        { key: "unit", label: "Unit" },
         { key: "warranty", label: "Warranty Expiry" },
         { key: "date", label: "Date" },
         { key: "actions", label: "Actions" },
       ],
       consumables: [
+        { key: "id", label: "ID" },
         { key: "name", label: "Name" },
-        { key: "engraving", label: "Engraving" },
-        { key: "serial", label: "Serial" },
         { key: "category", label: "Category" },
         { key: "manufacturer", label: "Manufacturer" },
         { key: "model", label: "Model" },
@@ -5519,9 +5916,8 @@
         { key: "actions", label: "Actions" },
       ],
       accessories: [
+        { key: "id", label: "ID" },
         { key: "name", label: "Name" },
-        { key: "engraving", label: "Engraving" },
-        { key: "serial", label: "Serial" },
         { key: "category", label: "Category" },
         { key: "manufacturer", label: "Manufacturer" },
         { key: "model", label: "Model" },
@@ -5543,7 +5939,10 @@
       if (stored) {
         try {
           const parsed = JSON.parse(stored);
-          if (Array.isArray(parsed)) return parsed;
+          if (Array.isArray(parsed)) {
+            const columns = parsed.filter(key => key !== "id");
+            return ["id", ...columns, ...(columns.includes("actions") ? [] : ["actions"])];
+          }
         } catch (e) { }
       }
       return TABLE_COLUMN_DEFS[sk].map(c => c.key);
@@ -5588,7 +5987,7 @@
       const visible = getVisibleColumns(sk);
       const options = TABLE_COLUMN_DEFS[sk].map(col => `
       <div class="col-vis-item" onclick="event.stopPropagation()">
-        <input type="checkbox" id="cvc-${sk}-${col.key}" ${visible.includes(col.key) ? "checked" : ""}
+        <input type="checkbox" id="cvc-${sk}-${col.key}" ${visible.includes(col.key) ? "checked" : ""} ${col.key === "actions" || col.key === "id" ? "disabled" : ""}
           onchange="event.stopPropagation(); toggleColumnVisibility('${sk}','${col.key}')"/>
         <label for="cvc-${sk}-${col.key}" onclick="event.stopPropagation()">${col.label}</label>
       </div>
@@ -5604,6 +6003,7 @@
     `;
     }
     function toggleColumnVisibility(sk, key) {
+      if (key === "actions" || key === "id") return;
       const visible = getVisibleColumns(sk);
       const index = visible.indexOf(key);
       if (index === -1) visible.push(key);
@@ -5613,7 +6013,7 @@
       drawInventoryTable(sk);
     }
     function setAllColumns(sk, show) {
-      const cols = show ? TABLE_COLUMN_DEFS[sk].map(c => c.key) : [];
+      const cols = show ? TABLE_COLUMN_DEFS[sk].map(c => c.key) : ["id", "actions"];
       saveVisibleColumns(sk, cols);
       renderColumnMenu(sk);
       drawInventoryTable(sk);
@@ -5632,6 +6032,27 @@
       localStorage.setItem(`tableCols-${tableKey}`, JSON.stringify(cols));
     }
 
+    function findActionsColumnIndex(headers) {
+      return headers.findIndex(th => /^(action|actions)$/i.test((th.textContent || "").trim()));
+    }
+
+    function pinActionsColumn(tableEl) {
+      if (!tableEl) return;
+      const headers = Array.from(tableEl.querySelectorAll("thead > tr > th"));
+      const actionsIndex = findActionsColumnIndex(headers);
+      tableEl.classList.toggle("has-sticky-actions", actionsIndex >= 0);
+      tableEl.querySelectorAll(".actions-sticky").forEach(cell => cell.classList.remove("actions-sticky"));
+      if (actionsIndex < 0) return;
+
+      headers[actionsIndex].classList.add("actions-sticky");
+      tableEl.querySelectorAll("tbody > tr, tfoot > tr").forEach(row => {
+        const cells = Array.from(row.children);
+        if (cells.length === headers.length && !cells.some(cell => cell.colSpan > 1)) {
+          cells[actionsIndex]?.classList.add("actions-sticky");
+        }
+      });
+    }
+
     function applyTableColumnVisibility(tableKey, tableEl) {
       if (!tableEl) return;
       const headers = Array.from(tableEl.querySelectorAll("thead > tr > th"));
@@ -5639,6 +6060,8 @@
       const state = getTableVisibilityState(tableKey);
       const visibleIndexes = state || headers.map((_, index) => index);
       const visibleSet = new Set(visibleIndexes);
+      const actionsIndex = findActionsColumnIndex(headers);
+      if (actionsIndex >= 0) visibleSet.add(actionsIndex);
 
       headers.forEach((th, index) => {
         th.style.display = visibleSet.has(index) ? "" : "none";
@@ -5653,6 +6076,7 @@
       tableEl.querySelectorAll("tfoot > tr > th, tfoot > tr > td").forEach((cell, index) => {
         if (index < headers.length) cell.style.display = visibleSet.has(index) ? "" : "none";
       });
+      pinActionsColumn(tableEl);
     }
 
     function renderTableColumnMenu(tableKey) {
@@ -5663,9 +6087,11 @@
       const state = getTableVisibilityState(tableKey);
       const visibleIndexes = state || headers.map((_, index) => index);
       const visibleSet = new Set(visibleIndexes);
+      const actionsIndex = findActionsColumnIndex(headers);
+      if (actionsIndex >= 0) visibleSet.add(actionsIndex);
       const options = headers.map((th, index) => `
         <div class="col-vis-item" onclick="event.stopPropagation()">
-          <input type="checkbox" id="table-col-${tableKey}-${index}" ${visibleSet.has(index) ? "checked" : ""}
+          <input type="checkbox" id="table-col-${tableKey}-${index}" ${visibleSet.has(index) ? "checked" : ""} ${index === actionsIndex ? "disabled" : ""}
             onchange="event.stopPropagation(); toggleTableColumnVisibility('${tableKey}', ${index})"/>
           <label for="table-col-${tableKey}-${index}" onclick="event.stopPropagation()">${(th.textContent || "Column").trim()}</label>
         </div>`).join("");
@@ -5684,6 +6110,7 @@
       const tableEl = document.querySelector(`table[data-table-key="${tableKey}"]`);
       const headers = Array.from(tableEl?.querySelectorAll("thead > tr > th") || []);
       if (!headers.length) return;
+      if (findActionsColumnIndex(headers) === colIndex) return;
       const state = getTableVisibilityState(tableKey);
       const visibleIndexes = state || headers.map((_, index) => index);
       const next = visibleIndexes.includes(colIndex)
@@ -5697,7 +6124,8 @@
     function setAllTableColumns(tableKey, show) {
       const tableEl = document.querySelector(`table[data-table-key="${tableKey}"]`);
       const headers = Array.from(tableEl?.querySelectorAll("thead > tr > th") || []);
-      const next = show ? headers.map((_, index) => index) : [];
+      const actionsIndex = findActionsColumnIndex(headers);
+      const next = show ? headers.map((_, index) => index) : (actionsIndex >= 0 ? [actionsIndex] : []);
       saveTableVisibilityState(tableKey, next);
       applyTableColumnVisibility(tableKey, tableEl);
       renderTableColumnMenu(tableKey);
@@ -5737,9 +6165,18 @@
     function enhanceTableVisibilityControls(root = document) {
       const wrappers = root.querySelectorAll(".tw");
       wrappers.forEach((wrapper, index) => {
-        if (wrapper.querySelector(".col-vis-panel")) return;
-        if (wrapper.closest(".panel")?.querySelector(".fbar .col-vis-panel")) return;
         const table = wrapper.querySelector("table");
+        if (wrapper.closest(".settings-section")) {
+          wrapper.querySelectorAll(".col-vis-panel").forEach(panel => panel.remove());
+          if (table) pinActionsColumn(table);
+          return;
+        }
+        if (wrapper.querySelector(".col-vis-panel")) { pinActionsColumn(table); return; }
+        if (wrapper.previousElementSibling?.classList.contains("settings-table-toolbar")) {
+          pinActionsColumn(table);
+          return;
+        }
+        if (wrapper.closest(".panel")?.querySelector(".fbar .col-vis-panel")) { pinActionsColumn(table); return; }
         if (!table) return;
         const tableKey = table.getAttribute("data-table-key") || wrapper.getAttribute("data-table-key") || table.id || `table-${index}`;
         table.setAttribute("data-table-key", tableKey);
@@ -5772,6 +6209,8 @@
       const assignedTitle = item.assigned_title || "";
       const assignedTel = item.assigned_tel || "";
       switch (key) {
+        case "id":
+          return `<td style="font-family:var(--mono);font-size:11px;white-space:nowrap">${item.id ?? "—"}</td>`;
         case "name":
           return `
         <td style="min-width:220px">
@@ -5779,7 +6218,7 @@
             <div class="acell-ico" style="background:var(--blue-lt)"><i class="ti ti-package" style="color:var(--blue)"></i></div>
             <div>
               <div class="acell-name">${item.name || "—"}</div>
-              ${item.engraving_no ? `<div class="acell-id">${item.engraving_no}</div>` : ""}
+              ${item.engraving_no && sk !== "consumables" && sk !== "accessories" ? `<div class="acell-id">${item.engraving_no}</div>` : ""}
             </div>
           </div>
         </td>`;
@@ -5866,6 +6305,7 @@
     // Settings extended state
     let CFG = { customFields: [], statusLabels: [], assetModels: [], categories: [], categorySubtypes: {}, manufacturers: [], departments: [], locations: [], companies: [], depreciation: [], invitations: [] };
     let activeCat = null;
+    let activeSubcategory = null;
     let inviteStep = 1;
 
     // Per-page state
@@ -5979,6 +6419,7 @@
       closeSidebar();
       closeAllDD();
       setBreadcrumb(page);
+      recordActivity("Viewed", page.replace(/_/g, " ").replace(/\b\w/g, char => char.toUpperCase()), "Opened section");
 
       const handlers = {
         dashboard: loadDashboard,
@@ -5990,6 +6431,7 @@
         movements: renderMovementsPage,
         dispatch: renderDispatchPage,
         verify: renderVerifyPage,
+        activity: renderActivityLog,
         Facilities: renderFacilitiesPage,
         alerts: renderAlertsPage,
         settings: renderSettingsPage,
@@ -6026,13 +6468,101 @@
 
     function gotoPage(p) { navigate(p); closeAllDD(); }
 
+    function renderActivityLog() {
+      const el = document.getElementById("page-activity");
+      if (!el) return;
+      const currentUser = getActivityUser();
+      const entries = getActivityEntries().filter(entry =>
+        !isFacilityScoped() || entry.actor === currentUser.actor
+      );
+      const escapeHtml = value => String(value ?? "").replace(/[&<>"']/g, char => ({
+        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;",
+      })[char]);
+      const actionOptions = [...new Set(entries.map(entry => entry.action).filter(Boolean))]
+        .map(action => `<option value="${escapeHtml(action.toLowerCase())}">${escapeHtml(action)}</option>`).join("");
+      const rows = entries.map(entry => {
+        const timestamp = new Date(entry.timestamp);
+        const timeLabel = Number.isNaN(timestamp.getTime()) ? "—" : timestamp.toLocaleString();
+        return `<tr data-action="${escapeHtml(entry.action || "").toLowerCase()}" data-search="${escapeHtml([entry.actor, entry.role, entry.action, entry.target, entry.detail].join(" ").toLowerCase())}">
+          <td>${escapeHtml(entry.actor || "Unknown user")}</td>
+          <td>${escapeHtml(entry.actor === currentUser.actor && currentUser.role !== "User" ? currentUser.role : (entry.role || (entry.actor === currentUser.actor ? currentUser.role : "—")))}</td>
+          <td><span class="badge b-info">${escapeHtml(entry.action || "Activity")}</span></td>
+          <td>${escapeHtml(entry.target || "—")}</td>
+          <td style="color:var(--muted)">${escapeHtml(entry.detail || "—")}</td>
+          <td style="font-family:var(--mono);font-size:11px;white-space:nowrap" title="${escapeHtml(timeLabel)}">${escapeHtml(timeLabel)}</td>
+        </tr>`;
+      }).join("");
+
+      el.innerHTML = `
+        <div class="ph">
+          <div class="ph-left">
+            <div class="ph-icon" style="background:var(--blue-lt)"><i class="ti ti-history" style="color:var(--blue)"></i></div>
+            <div><div class="ph-title">Activity Log</div><div class="ph-sub">Recent activity recorded in this browser</div></div>
+          </div>
+          <button class="btn btn-ghost" onclick="exportActivityLog()"><i class="ti ti-download"></i> Export CSV</button>
+        </div>
+        <div class="panel">
+          <div class="fbar">
+            <div class="sw"><i class="ti ti-search"></i><input id="activity-search" type="text" placeholder="Search user, activity, or record…" oninput="filterActivityLog()" autocomplete="off" /></div>
+            <select id="activity-action-filter" class="fsel" onchange="filterActivityLog()">
+              <option value="">All actions</option>${actionOptions}
+            </select>
+          </div>
+          <div class="tw"><table data-table-key="activity-log">
+            <thead><tr><th>User</th><th>Role</th><th>Activity</th><th>Record</th><th>Details</th><th>Date / Time</th></tr></thead>
+            <tbody id="activity-body">${rows || '<tr><td colspan="6" class="empty-td">No activity recorded yet.</td></tr>'}</tbody>
+          </table></div>
+          <div class="pg-bar"><div class="pg-info">Showing up to 500 recent events</div></div>
+        </div>`;
+      enhanceTableVisibilityControls(el);
+    }
+
+    function filterActivityLog() {
+      const query = (document.getElementById("activity-search")?.value || "").toLowerCase();
+      const action = (document.getElementById("activity-action-filter")?.value || "").toLowerCase();
+      document.querySelectorAll("#activity-body tr[data-action]").forEach(row => {
+        row.style.display = (!query || row.dataset.search.includes(query)) && (!action || row.dataset.action === action) ? "" : "none";
+      });
+    }
+
+    function exportActivityLog() {
+      const currentUser = getActivityUser();
+      const rows = getActivityEntries().filter(entry =>
+        !isFacilityScoped() || entry.actor === currentUser.actor
+      ).map(entry => ({
+        user: entry.actor || "",
+        role: entry.role || "",
+        activity: entry.action || "",
+        record: entry.target || "",
+        details: entry.detail || "",
+        timestamp: entry.timestamp || "",
+      }));
+      if (!rows.length) { toast("No activity to export", "info"); return; }
+      downloadFile(toCSV(rows, ["user", "role", "activity", "record", "details", "timestamp"]), "activity-log.csv", "text/csv");
+      recordActivity("Exported", "Activity Log", "Downloaded CSV");
+      toast("Activity log exported", "success");
+    }
+
     // ===================== DASHBOARD =====================
     async function loadDashboard() {
       document.getElementById("dash-activity").innerHTML = `<div class="loading-row"><i class="ti ti-loader-2"></i></div>`;
       document.getElementById("dash-Facility-bars").innerHTML = `<div class="loading-row"><i class="ti ti-loader-2"></i></div>`;
 
-      const scoped = isFacilityScoped() && CURRENT_USER_FACILITY_ID;
-      const assetQuery = scoped ? `?facility=${CURRENT_USER_FACILITY_ID}` : "";
+      const scoped = isFacilityScoped();
+      if (scoped && !CURRENT_USER_FACILITY_ID) {
+        ["kpi-total", "kpi-active", "kpi-maint", "kpi-fault", "ps-total", "ps-active", "nb-Facilities"].forEach(id => {
+          const element = document.getElementById(id);
+          if (element) element.textContent = "0";
+        });
+        document.getElementById("dash-activity").innerHTML = `<div class="empty-td">No facility is assigned to your account. Contact an Administrator.</div>`;
+        document.getElementById("dash-Facility-bars").innerHTML = `<div class="empty-td">Facility data is unavailable.</div>`;
+        document.getElementById("dash-status").innerHTML = "";
+        document.getElementById("nb-assets").textContent = "0";
+        document.getElementById("nb-tracking").textContent = "0";
+        toast("Your account has no assigned facility. Facility data is blocked until one is assigned.", "error");
+        return;
+      }
+      const assetQuery = scoped ? `?page_size=9999` : "";
 
       const [overview, Facilities, assets] = await Promise.all([
         DashboardAPI.getOverview(),
@@ -6042,10 +6572,7 @@
 
       const kData = scoped ? {} : (overview || {}); // scoped users compute KPIs from the filtered list, not the global overview
       let allAssets = (Array.isArray(assets) ? assets : assets?.results || []);
-      if (scoped) {
-        // Safety net in case the API ignores the ?facility= param
-        allAssets = allAssets.filter(a => String(a.facility || a.Facility || a.facility_id || a.Facility_id || "") === String(CURRENT_USER_FACILITY_ID));
-      }
+      if (scoped) allAssets = allAssets.filter(asset => recordMatchesCurrentFacility(asset, "assets"));
       const total = kData.total ?? allAssets.length;
       const active = kData.active ?? allAssets.filter(a => a.status === "Active").length;
       const maint = kData.maintenance ?? allAssets.filter(a => a.status === "Maintenance").length;
@@ -6073,8 +6600,8 @@
       </div>`).join("");
       }
 
-      _FacilitiesCache = Array.isArray(Facilities) ? Facilities : (Facilities?.results || []); // full list kept for forms/filters elsewhere
-      let FacilityList = scoped ? _FacilitiesCache.filter(s => String(s.id) === String(CURRENT_USER_FACILITY_ID)) : _FacilitiesCache;
+      _FacilitiesCache = Array.isArray(Facilities) ? Facilities : (Facilities?.results || []);
+      let FacilityList = scoped ? _FacilitiesCache.filter(facility => recordMatchesCurrentFacility(facility, "Facilities")) : _FacilitiesCache;
       document.getElementById("nb-Facilities").textContent = FacilityList.length;
 
       const subEl = document.querySelector("#page-dashboard .ph-sub");
@@ -6101,15 +6628,40 @@
 
     async function updateNavBadges(total, active, maint, fault) {
       document.getElementById("nb-assets").textContent = total ?? 0;
-      const verifyData = await AssetAPI.getAll("?verified=false&page_size=1");
+      document.getElementById("nb-tracking").textContent = total ?? 0;
+      const scoped = isFacilityScoped();
+      const inventoryQuery = scoped
+        ? "?page_size=9999"
+        : "?page_size=1";
+      const inventoryCounts = await Promise.all([
+        ["components", ComponentAPI],
+        ["consumables", ConsumableAPI],
+        ["accessories", AccessoryAPI],
+      ].map(async ([name, api]) => {
+        const data = await api.getAll(inventoryQuery);
+        if (data === null) {
+          console.error(`Could not load ${name} count for navigation.`);
+          return null;
+        }
+        return data.count ?? (Array.isArray(data) ? data.length : data.results?.length);
+      }));
+      ["nb-components", "nb-consumables", "nb-accessories"].forEach((id, index) => {
+        const badge = document.getElementById(id);
+        if (badge && inventoryCounts[index] !== null && inventoryCounts[index] !== undefined) {
+          badge.textContent = inventoryCounts[index];
+        }
+      });
+      const movementData = await API.get(scoped ? "/movements/?page_size=9999" : "/movements/?page_size=1");
+      if (movementData === null) {
+        console.error("Could not load movement count for navigation.");
+      } else {
+        const movementCount = movementData.count
+          ?? (Array.isArray(movementData) ? movementData.length : movementData.results?.length);
+        document.getElementById("nb-movements").textContent = movementCount ?? 0;
+      }
+      const verifyData = await AssetAPI.getAll(scoped ? "?verified=false&page_size=9999" : "?verified=false&page_size=1");
       const verifyCount = verifyData?.count ?? (Array.isArray(verifyData) ? verifyData.length : 0);
       document.getElementById("nb-verify").textContent = verifyCount ?? 0;
-      const alerts = await AlertAPI.getAll();
-      const alertList = Array.isArray(alerts) ? alerts : (alerts?.results || []);
-      const unread = alertList.filter(a => !a.resolved).length;
-      document.getElementById("nb-alerts").textContent = unread || 0;
-      document.getElementById("ndot").style.display = unread > 0 ? "block" : "none";
-      document.getElementById("nBadge").textContent = unread || 0;
       const reqs = await MaintenanceAPI.getRequests();
       const reqList = Array.isArray(reqs) ? reqs : (reqs?.results || []);
       document.getElementById("nb-maint-requests").textContent = reqList.length || 0;
@@ -6128,6 +6680,22 @@
       if (!_categoriesCache.length) {
         const c = await CategoryAPI.getAll();
         _categoriesCache = Array.isArray(c) ? c : (c?.results || []);
+      }
+      const subtypeResults = await Promise.all(_categoriesCache.map(async category => {
+        const data = await CategoryAPI.getSubtypes(category.id);
+        if (data === null) return { failed: true, types: [] };
+        const types = Array.isArray(data) ? data : (data?.results || []);
+        return { failed: false, types: types.map(type => ({ ...type, category_name: type.category_name || category.name })) };
+      }));
+      if (subtypeResults.some(result => result.failed)) {
+        toast("Some device types could not be loaded", "warning");
+      }
+      _inventoryDeviceTypes = subtypeResults.flatMap(result => result.types);
+      const deviceTypeFilter = document.getElementById(`subtype-${sk}`);
+      if (deviceTypeFilter) {
+        deviceTypeFilter.innerHTML = `<option value="">All Subcategories / Device Types</option>` +
+          _inventoryDeviceTypes.map(type => `<option value="${type.id}">${type.name}</option>`).join("");
+        deviceTypeFilter.value = PAGE_STATE[sk].subtype || "";
       }
 
       await drawInventoryTable(sk);
@@ -6168,8 +6736,19 @@
           <select onchange="applyFilter('${sk}','Facility',this.value)"><option value="">All Facilities</option>${FacilityOpts}</select>
           <select onchange="applyFilter('${sk}','status',this.value)"><option value="">All Status</option><option>Active</option><option>Maintenance</option><option>Inactive</option><option>In Storage</option></select>
           <select onchange="applyFilter('${sk}','condition',this.value)"><option value="">All Conditions</option><option>New</option><option>Good</option><option>Fair</option><option>Poor</option></select>
+          <select id="subtype-${sk}" aria-label="Filter by subcategory or device type" onchange="applyFilter('${sk}','subtype',this.value)">
+            <option value="">All Subcategories / Device Types</option>
+          </select>
+          <div class="filter-group-label"><i class="ti ti-arrows-sort"></i> Sort by</div>
+          <select id="sort-${sk}" aria-label="Sort by subcategory or device type" onchange="applyInventorySort('${sk}',this.value)">
+            <option value="" ${PAGE_STATE[sk].sortBy ? "" : "selected"}>Default order</option>
+            <option value="device-asc" ${PAGE_STATE[sk].sortBy === "device-asc" ? "selected" : ""}>Device Type (A–Z)</option>
+            <option value="device-desc" ${PAGE_STATE[sk].sortBy === "device-desc" ? "selected" : ""}>Device Type (Z–A)</option>
+            <option value="subcategory-asc" ${PAGE_STATE[sk].sortBy === "subcategory-asc" ? "selected" : ""}>Subcategory (A–Z)</option>
+            <option value="subcategory-desc" ${PAGE_STATE[sk].sortBy === "subcategory-desc" ? "selected" : ""}>Subcategory (Z–A)</option>
+          </select>
         </div>
-        ${(sk === "assets" || sk === "accessories")
+        ${(sk === "assets" || sk === "components" || sk === "accessories")
           ? `<button class="btn btn-ghost btn-sm" onclick="openLinkModal()" style="white-space:nowrap">
                <i class="ti ti-link"></i> Link Items
              </button>`
@@ -6208,6 +6787,12 @@
       drawInventoryTable(sk);
     }
 
+    function applyInventorySort(sk, sortBy) {
+      PAGE_STATE[sk].sortBy = sortBy;
+      PAGE_STATE[sk].page = 1;
+      drawInventoryTable(sk);
+    }
+
     async function drawInventoryTable(sk) {
       const state = PAGE_STATE[sk];
       const tbEl = document.getElementById(`tb-${sk}`);
@@ -6215,14 +6800,21 @@
       if (!tbEl) return;
 
       tbEl.innerHTML = loadingRow(9);
+      const scoped = isFacilityScoped();
 
       const params = new URLSearchParams();
       if (state.search) params.set("search", state.search);
       if (state.Facility) params.set("Facility", state.Facility);
       if (state.status) params.set("status", state.status);
       if (state.condition) params.set("condition", state.condition);
-      params.set("page", state.page);
-      params.set("page_size", PAGE_SIZE);
+      if (state.subtype) params.set("subtype", state.subtype);
+      if (state.sortBy || scoped) {
+        params.set("page", "1");
+        params.set("page_size", "9999");
+      } else {
+        params.set("page", state.page);
+        params.set("page_size", PAGE_SIZE);
+      }
 
       const apiMap = {
         assets: AssetAPI,
@@ -6232,8 +6824,50 @@
       };
       const data = await apiMap[sk].getAll(`?${params.toString()}`);
 
-      const rows = Array.isArray(data) ? data : (data?.results || []);
-      const total = data?.count ?? rows.length;
+      let rows = Array.isArray(data) ? data : (data?.results || []);
+      let total = data?.count ?? rows.length;
+      if (scoped) {
+        rows = rows.filter(item => recordMatchesCurrentFacility(item, sk));
+        total = rows.length;
+      }
+      if (!data) total = 0;
+      if (state.sortBy && !scoped) {
+        let nextPage = 2;
+        while (rows.length < total) {
+          params.set("page", nextPage);
+          const nextData = await apiMap[sk].getAll(`?${params.toString()}`);
+          const nextRows = Array.isArray(nextData) ? nextData : (nextData?.results || []);
+          if (!nextRows.length) {
+            console.error(`Could not load all inventory records while sorting ${sk}.`);
+            toast("Some inventory items could not be loaded for sorting", "error");
+            total = rows.length;
+            break;
+          }
+          rows.push(...nextRows);
+          nextPage += 1;
+        }
+        const getSortValue = item => {
+          const deviceType = item.subtype_name || item.device_type_name || item.subtype?.name || item.device_type?.name || item.subtype || item.device_type;
+          const matchedType = _inventoryDeviceTypes.find(type =>
+            String(type.id) === String(deviceType) ||
+            String(type.id) === String(item.subtype_id || item.device_type_id)
+          );
+          const deviceTypeName = matchedType?.name || (typeof deviceType === "object" ? deviceType?.name : deviceType);
+          const subcategory = item.subcategory_name || item.sub_category_name ||
+            item.subcategory?.name || item.sub_category?.name || item.subcategory || item.sub_category;
+          const value = state.sortBy.startsWith("subcategory") ? (subcategory || deviceTypeName) : deviceTypeName;
+          return String(value ?? "").toLocaleLowerCase();
+        };
+        const descending = state.sortBy.endsWith("desc");
+        rows.sort((a, b) => {
+          const result = getSortValue(a).localeCompare(getSortValue(b));
+          return descending ? -result : result;
+        });
+      }
+      if (state.sortBy || scoped) {
+        const start = (state.page - 1) * PAGE_SIZE;
+        rows = rows.slice(start, start + PAGE_SIZE);
+      }
 
       const subEl = document.getElementById(`sub-${sk}`);
       if (subEl) subEl.textContent = `${total} total record${total !== 1 ? "s" : ""}`;
@@ -6253,6 +6887,7 @@
           `<tr>${visibleCols.map(c => buildInventoryCell(sk, c.key, item)).join("")}</tr>`
         ).join("");
       }
+      pinActionsColumn(tbEl.closest("table"));
 
       const pgEl = document.getElementById(`pg-${sk}`);
       if (pgEl) {
@@ -6294,10 +6929,22 @@
                 _categoriesCache = Array.isArray(c) ? c : (c?.results || []);
               })
             : Promise.resolve(),
+          ManufacturerAPI.getAll().then(data => {
+            if (data === null) toast("Could not load manufacturers", "warning");
+            else _manufacturersCache = Array.isArray(data) ? data : (data?.results || []);
+          }),
+          DepartmentAPI.getAll().then(data => {
+            if (data === null) toast("Could not load departments", "warning");
+            else _departmentsCache = Array.isArray(data) ? data : (data?.results || []);
+          }),
         ]);
 
         _fillFacilitieselect();
         _fillCategorySelect();
+        _fillSubcategorySelect();
+        await _fillDeviceTypeSelect(document.getElementById("fmCategory").value);
+        _fillManufacturerSelect();
+        _fillDepartmentSelect();
         await _fillLinkedItemSelect(sk, null);
       } catch (err) {
         console.error("Failed to load form options", err);
@@ -6315,6 +6962,14 @@
       const apiMap = { assets: AssetAPI, components: ComponentAPI, consumables: ConsumableAPI, accessories: AccessoryAPI };
       const item = await apiMap[sk].getOne(id);
       if (!item) { toast("Could not load item", "error"); return; }
+      const [manufacturers, departments] = await Promise.all([
+        ManufacturerAPI.getAll(),
+        DepartmentAPI.getAll(),
+      ]);
+      if (manufacturers === null) toast("Could not load manufacturers", "warning");
+      else _manufacturersCache = Array.isArray(manufacturers) ? manufacturers : (manufacturers?.results || []);
+      if (departments === null) toast("Could not load departments", "warning");
+      else _departmentsCache = Array.isArray(departments) ? departments : (departments?.results || []);
 
       document.getElementById("fmEditId").value = id;
       document.getElementById("fmPageKey").value = sk;
@@ -6323,13 +6978,18 @@
       _prepareFormFields(sk);
       _fillFacilitieselect(item.facility || item.Facility || item.facility_id || item.Facility_id);
       _fillCategorySelect(item.category || item.category_id);
+      _fillSubcategorySelect(item.subcategory ?? item.sub_category ?? item.subcategory_id ?? item.sub_category_id);
+      await _fillDeviceTypeSelect(
+        document.getElementById("fmCategory").value,
+        item.device_type ?? item.device_type_id ?? item.device_type_name ?? item.subtype ?? item.subtype_id ?? item.subtype_name
+      );
+      _fillManufacturerSelect(item.manufacturer);
+      _fillDepartmentSelect(item.department);
       updateFormPlaceholders();
 
       document.getElementById("fmName").value = item.name || "";
-      document.getElementById("fmManufacturer").value = item.manufacturer || "";
       document.getElementById("fmModel").value = item.model || "";
       document.getElementById("fmSerial").value = item.serial || "";
-      document.getElementById("fmEngravingNo").value = item.engraving_no || "";
       document.getElementById("fmQty").value = item.qty || item.quantity || 1;
       document.getElementById("fmUnit").value = item.unit || "";
       document.getElementById("fmSpecs").value = item.specs || item.specifications || "";
@@ -6340,7 +7000,6 @@
       document.getElementById("fmStatus").value = item.status || "Active";
       document.getElementById("fmCond").value = item.condition || "New";
       document.getElementById("fmDate").value = item.date || item.date_acquired || "";
-      if (document.getElementById("fmDepartment")) document.getElementById("fmDepartment").value = item.department || "";
       if (document.getElementById("fmDistrict")) document.getElementById("fmDistrict").value = item.district || "";
       if (document.getElementById("fmRegion")) document.getElementById("fmRegion").value = item.region || "";
       if (document.getElementById("fmValue")) document.getElementById("fmValue").value = item.value || "";
@@ -6367,14 +7026,106 @@
 
     function _fillFacilitieselect(selected) {
       const sel = document.getElementById("fmFacility");
-      sel.innerHTML = `<option value="">— Select Facility —</option>` + _FacilitiesCache.map(s =>
-        `<option value="${s.id}" ${selected == s.id ? "selected" : ""}>${s.name}</option>`).join("");
+      const selectedId = getFacilityId(selected);
+      const facilities = isFacilityScoped()
+        ? _FacilitiesCache.filter(facility => recordMatchesCurrentFacility(facility, "Facilities"))
+        : _FacilitiesCache;
+      sel.innerHTML = `<option value="">— Select Facility —</option>` + facilities.map(s =>
+        `<option value="${s.id}" ${String(selectedId) === String(s.id) ? "selected" : ""}>${s.name}</option>`).join("");
+      if (isFacilityScoped()) sel.value = String(getFacilityId(CURRENT_USER_FACILITY_ID) || "");
     }
 
     function _fillCategorySelect(selected) {
       const sel = document.getElementById("fmCategory");
+      const selectedValue = _hierarchyValue(selected);
+      const matchedCategory = _categoriesCache.find(category =>
+        String(category.id) === String(selectedValue.id) ||
+        category.name === selectedValue.name ||
+        category.name === selected
+      );
+      const selectedId = matchedCategory?.id ?? selectedValue.id;
       sel.innerHTML = `<option value="">— Select category —</option>` + _categoriesCache.map(c =>
-        `<option value="${c.id}" ${selected == c.id ? "selected" : ""}>${c.name}</option>`).join("");
+        `<option value="${c.id}" ${String(selectedId) === String(c.id) ? "selected" : ""}>${c.name}</option>`).join("");
+    }
+
+    function _hierarchyValue(value) {
+      if (value && typeof value === "object") {
+        return {
+          id: value.id ?? value.pk ?? "",
+          name: value.name || value.label || "",
+        };
+      }
+      return { id: value ?? "", name: "" };
+    }
+
+    function _fillSubcategorySelect(selected) {
+      const select = document.getElementById("fmSubcategory");
+      if (!select) return;
+      const selectedValue = _hierarchyValue(selected);
+      select.replaceChildren(new Option("Subcategory options are not connected yet", ""));
+      if (selectedValue.id !== "" && selectedValue.id !== null) {
+        select.add(new Option(selectedValue.name || `Current subcategory (${selectedValue.id})`, selectedValue.id, true, true));
+      }
+      select.disabled = true;
+    }
+
+    async function _fillDeviceTypeSelect(categoryId, selected) {
+      const select = document.getElementById("fmDeviceType");
+      if (!select) return;
+      const selectedValue = _hierarchyValue(selected);
+      select.replaceChildren(new Option(categoryId ? "Loading device types…" : "— Select category first —", ""));
+      select.disabled = true;
+      if (!categoryId) return;
+
+      const data = await CategoryAPI.getSubtypes(categoryId);
+      if (String(document.getElementById("fmCategory").value) !== String(categoryId)) return;
+      if (data === null) {
+        select.replaceChildren(new Option("Device types could not be loaded", ""));
+        toast("Could not load device types for the selected category.", "warning");
+        return;
+      }
+      const deviceTypes = Array.isArray(data) ? data : (data?.results || []);
+      select.replaceChildren(new Option(deviceTypes.length ? "— Select device type —" : "No device types available", ""));
+      deviceTypes.forEach(type => {
+        select.add(new Option(type.name, type.id, String(type.id) === String(selectedValue.id), String(type.id) === String(selectedValue.id)));
+      });
+      if (selectedValue.id && !deviceTypes.some(type =>
+        String(type.id) === String(selectedValue.id) || type.name === selectedValue.id || type.name === selectedValue.name
+      )) {
+        select.add(new Option(selectedValue.name || `Current device type (${selectedValue.id})`, selectedValue.id, true, true));
+      }
+      select.disabled = deviceTypes.length === 0 && !selectedValue.id;
+    }
+
+    async function onFormCategoryChange() {
+      updateFormPlaceholders();
+      _fillSubcategorySelect();
+      await _fillDeviceTypeSelect(document.getElementById("fmCategory").value);
+    }
+
+    function _fillDirectorySelect(id, items, selected, label) {
+      const select = document.getElementById(id);
+      if (!select) return;
+      const selectedValue = typeof selected === "object" ? (selected?.name || selected?.id || "") : (selected || "");
+      const selectedName = items.find(item =>
+        String(item.id) === String(selectedValue) || item.name === selectedValue
+      )?.name || selectedValue;
+      select.replaceChildren(new Option(`— Select ${label} —`, ""));
+      items.forEach(item => {
+        if (item.name) select.add(new Option(item.name, item.name));
+      });
+      if (selectedName && !items.some(item => item.name === selectedName)) {
+        select.add(new Option(`${selectedName} (not in directory)`, selectedName));
+      }
+      select.value = selectedName;
+    }
+
+    function _fillManufacturerSelect(selected) {
+      _fillDirectorySelect("fmManufacturer", _manufacturersCache, selected, "Manufacturer");
+    }
+
+    function _fillDepartmentSelect(selected) {
+      _fillDirectorySelect("fmDepartment", _departmentsCache, selected, "Department");
     }
 
     async function _fillLinkedItemSelect(sk, selectedId) {
@@ -6384,28 +7135,85 @@
 
       // Fetch all inventory types except the current one to avoid self-linking
       const fetches = [
-        { label: "Assets", api: AssetAPI, prefix: "asset" },
-        { label: "Components", api: ComponentAPI, prefix: "comp" },
-        { label: "Consumables", api: ConsumableAPI, prefix: "cons" },
-        { label: "Accessories", api: AccessoryAPI, prefix: "acc" },
+        { label: "Assets", api: AssetAPI, prefix: "asset", page: "assets" },
+        { label: "Components", api: ComponentAPI, prefix: "comp", page: "components" },
+        { label: "Consumables", api: ConsumableAPI, prefix: "cons", page: "consumables" },
+        { label: "Accessories", api: AccessoryAPI, prefix: "acc", page: "accessories" },
       ];
 
-      for (const { label, api, prefix } of fetches) {
-        const data = await api.getAll("?page_size=9999");
-        const items = Array.isArray(data) ? data : (data?.results || []);
-        if (!items.length) continue;
+      const collections = await Promise.all(fetches.map(async entry => {
+        const data = await entry.api.getAll("?page_size=9999");
+        if (data === null) throw new Error(`Could not load ${entry.label.toLowerCase()} to check existing links.`);
+        return { ...entry, items: Array.isArray(data) ? data : (data?.results || []) };
+      }));
+      ASSET_LINKS = readAssetLinks();
+      if (!ASSET_LINKS) return;
+      const linkedReferences = new Set(collections.flatMap(collection =>
+        collection.items.map(item => getLinkedItemReference(item)).filter(Boolean)
+      ));
+      ASSET_LINKS.forEach(link => {
+        if (link.childType && link.childId !== undefined) {
+          linkedReferences.add(`${String(link.childType).toLowerCase()}:${link.childId}`);
+        }
+      });
 
+      for (const { label, page, prefix, items } of collections) {
+        if (page === sk || !items.length) continue;
         const group = document.createElement("optgroup");
         group.label = label;
         items.forEach(item => {
           const opt = document.createElement("option");
           opt.value = `${prefix}:${item.id}`;
           opt.textContent = `${item.name}${item.engraving_no ? " · " + item.engraving_no : ""}`;
+          if (linkedReferences.has(opt.value)) {
+            opt.disabled = true;
+            opt.textContent += " — Already linked";
+          }
           if (selectedId && selectedId === `${prefix}:${item.id}`) opt.selected = true;
           group.appendChild(opt);
         });
         sel.appendChild(group);
       }
+    }
+
+    function getLinkedItemReference(item) {
+      const value = item?.linked_item ?? item?.linkedItem;
+      if (value && typeof value === "object") {
+        const type = value.type || value.item_type || value.itemType;
+        const id = value.id ?? value.item_id ?? value.itemId;
+        if (type && id !== undefined && id !== null) {
+          const prefixes = { asset: "asset", assets: "asset", component: "comp", components: "comp", comp: "comp", consumable: "cons", consumables: "cons", cons: "cons", accessory: "acc", accessories: "acc", acc: "acc" };
+          const prefix = prefixes[String(type).toLowerCase()];
+          if (prefix) return `${prefix}:${id}`;
+        }
+        return "";
+      }
+      if (typeof value !== "string") return "";
+      const match = value.trim().match(/^(asset|comp(?:onent)?s?|cons(?:umable)?s?|acc(?:essory|essories)?)\s*:\s*(.+)$/i);
+      if (!match) return "";
+      const type = match[1].toLowerCase();
+      const prefix = type.startsWith("asset") ? "asset"
+        : type.startsWith("comp") ? "comp"
+          : type.startsWith("cons") ? "cons" : "acc";
+      return `${prefix}:${match[2].trim()}`;
+    }
+
+    async function isLinkedItemAlreadyAssigned(reference, currentPage, currentRecordId) {
+      const inventory = [
+        { page: "assets", api: AssetAPI },
+        { page: "components", api: ComponentAPI },
+        { page: "consumables", api: ConsumableAPI },
+        { page: "accessories", api: AccessoryAPI },
+      ];
+      const results = await Promise.all(inventory.map(async entry => {
+        const data = await entry.api.getAll("?page_size=9999");
+        if (data === null) throw new Error(`Could not check existing ${entry.page} links.`);
+        return { ...entry, items: Array.isArray(data) ? data : (data?.results || []) };
+      }));
+      return results.some(result => result.items.some(item =>
+        !(result.page === currentPage && String(item.id) === String(currentRecordId)) &&
+        getLinkedItemReference(item) === reference
+      ));
     }
 
     function generateTagNumber(sk) {
@@ -6417,7 +7225,7 @@
     }
 
     function _clearFormInputs() {
-      ["fmName", "fmManufacturer", "fmModel", "fmSerial", "fmEngravingNo",
+      ["fmName", "fmManufacturer", "fmModel", "fmSerial",
         "fmSpecs", "fmNotes", "fmAssignedName", "fmAssignedTitle", "fmAssignedTel"].forEach(id => {
           const e = document.getElementById(id); if (e) e.value = "";
         });
@@ -6432,10 +7240,8 @@
     const FORM_PLACEHOLDERS = {
       assets: {
         name: "e.g. Dell Latitude 5520",
-        manufacturer: "e.g. Dell",
         model: "e.g. Latitude 5520",
         serial: "Enter serial number",
-        engraving: "Enter tag number",
         specs: "e.g. 8GB RAM, 1TB SSD…",
         notes: "Additional remarks…",
         assignedName: "Person's full name",
@@ -6444,10 +7250,8 @@
       },
       consumables: {
         name: "e.g. A4 Paper Reams",
-        manufacturer: "e.g. Double A",
         model: "e.g. 80gsm White",
         serial: "Enter batch or lot number",
-        engraving: "Enter tag number",
         specs: "e.g. 500 sheets per ream",
         notes: "Storage or handling notes…",
         assignedName: "Department or person",
@@ -6456,10 +7260,8 @@
       },
       components: {
         name: "e.g. 8GB DDR4 RAM Module",
-        manufacturer: "e.g. Kingston",
         model: "e.g. KVR32N22S8/8",
         serial: "Enter component serial number",
-        engraving: "Enter tag number",
         specs: "e.g. DDR4, 3200MHz, 1.35V",
         notes: "Installation or compatibility notes…",
         assignedName: "Technician or asset name",
@@ -6468,10 +7270,8 @@
       },
       accessories: {
         name: "e.g. USB-C Docking Station",
-        manufacturer: "e.g. Anker",
         model: "e.g. A8396",
         serial: "Enter accessory serial number",
-        engraving: "Enter tag number",
         specs: "e.g. 7-in-1 hub, 100W PD",
         notes: "Pairing or usage notes…",
         assignedName: "Person's full name",
@@ -6485,10 +7285,8 @@
       const ph = FORM_PLACEHOLDERS[sk] || FORM_PLACEHOLDERS.assets;
       const set = (id, val) => { const el = document.getElementById(id); if (el) el.placeholder = val; };
       set("fmName", ph.name);
-      set("fmManufacturer", ph.manufacturer);
       set("fmModel", ph.model);
       set("fmSerial", ph.serial);
-      set("fmEngravingNo", ph.engraving);
       set("fmSpecs", ph.specs);
       set("fmNotes", ph.notes);
       set("fmAssignedName", ph.assignedName);
@@ -6509,7 +7307,6 @@
         manufacturer: document.getElementById("fmManufacturer").value.trim(),
         model: document.getElementById("fmModel").value.trim(),
         serial: document.getElementById("fmSerial").value.trim(),
-        engraving_no: document.getElementById("fmEngravingNo").value.trim(),
         qty: parseInt(document.getElementById("fmQty").value) || 1,
         unit: document.getElementById("fmUnit").value.trim(),
         specs: document.getElementById("fmSpecs").value.trim(),
@@ -6527,10 +7324,34 @@
         facility: document.getElementById("fmFacility").value || null,
         Facility: document.getElementById("fmFacility").value || null,
         category: document.getElementById("fmCategory").value || null,
+        subcategory: document.getElementById("fmSubcategory")?.value || null,
+        device_type: document.getElementById("fmDeviceType")?.value || null,
         status: document.getElementById("fmStatus").value,
         condition: document.getElementById("fmCond").value,
         date: document.getElementById("fmDate").value,
       };
+
+      const linkedReference = getLinkedItemReference({ linked_item: payload.linked_item });
+      if (linkedReference) {
+        const [, linkedId] = linkedReference.split(":");
+        const linkedType = linkedReference.split(":")[0];
+        ASSET_LINKS = readAssetLinks();
+        if (!ASSET_LINKS) return;
+        if (isItemLinkedInLocalStorage(linkedType, linkedId, editId)) {
+          toast("This item is already linked. Choose a different item.", "error");
+          return;
+        }
+        try {
+          if (await isLinkedItemAlreadyAssigned(linkedReference, sk, editId)) {
+            toast("This item is already linked. Choose a different item.", "error");
+            return;
+          }
+        } catch (error) {
+          console.error("Could not verify whether item is already linked.", error);
+          toast("Could not check whether this item is already linked. Try again.", "error");
+          return;
+        }
+      }
 
       const apiMap = { assets: AssetAPI, components: ComponentAPI, consumables: ConsumableAPI, accessories: AccessoryAPI };
       const btn = document.getElementById("fmSaveLbl");
@@ -6644,12 +7465,10 @@
       const apiMap = { assets: AssetAPI, components: ComponentAPI, consumables: ConsumableAPI, accessories: AccessoryAPI };
       const res = await apiMap[sk].delete(id);
       if (res !== null) {
-        toast("Deleted successfully", "success");
         closeOv("delOv");
+        toast("Deleted successfully", "success");
         drawInventoryTable(sk);
-      } else {
-        toast("Delete failed", "error");
-      }
+      } else toast("Delete failed", "error");
       _delTgt = null;
     }
 
@@ -6719,7 +7538,10 @@
       <button class="btn btn-primary" onclick="openScan()"><i class="ti ti-scan"></i> Scan / Lookup</button>
     </div>
     <div class="panel">
-      <div class="panel-hd"><div class="panel-title">Unverified Assets</div></div>
+      <div class="subtype-tabs" role="tablist">
+        <div class="subtype-tab" role="tab" aria-selected="false" onclick="setVerifyTab('verified')"><i class="ti ti-circle-check"></i>Verified</div>
+        <div class="subtype-tab active" role="tab" aria-selected="true" onclick="setVerifyTab('unverified')"><i class="ti ti-clock"></i>Unverified</div>
+      </div>
       <div class="fbar">
         <div class="sw">
           <i class="ti ti-search"></i>
@@ -6730,35 +7552,60 @@
           <option>Active</option><option>Maintenance</option><option>Inactive</option><option>In Storage</option>
         </select>
       </div>
-      <div id="verify-table-wrap"><div class="loading-row"><i class="ti ti-loader-2"></i></div></div>
+      <div id="unverified-section">
+        <div class="panel-hd"><div class="panel-title">Unverified Assets</div></div>
+        <div id="unverified-table-wrap"><div class="loading-row"><i class="ti ti-loader-2"></i></div></div>
+      </div>
+      <div id="verified-section" style="display:none">
+        <div class="panel-hd"><div class="panel-title">Verified Assets</div></div>
+        <div id="verified-table-wrap"><div class="loading-row"><i class="ti ti-loader-2"></i></div></div>
+      </div>
     </div>`;
 
-      const data = await AssetAPI.getAll("?verified=false&page_size=50");
-      const rows = Array.isArray(data) ? data : (data?.results || []);
-      const wrap = document.getElementById("verify-table-wrap");
+      const [unverifiedData, verifiedData] = await Promise.all([
+        AssetAPI.getAll("?verified=false&page_size=50"),
+        AssetAPI.getAll("?verified=true&page_size=50")
+      ]);
+      const unverifiedRows = Array.isArray(unverifiedData) ? unverifiedData : (unverifiedData?.results || []);
+      const verifiedRows = Array.isArray(verifiedData) ? verifiedData : (verifiedData?.results || []);
 
-      if (!rows.length) {
-        wrap.innerHTML = `<div class="empty-td"><i class="ti ti-circle-check"></i>All assets verified!</div>`;
-        return;
-      }
-      wrap.innerHTML = `<div class="tw"><table data-table-key="verify-assets">
-    <thead><tr><th>Name / Serial</th><th>Facility</th><th>Assigned To</th><th>Status</th><th>Action</th></tr></thead>
-    <tbody id="verify-tbody">${rows.map(item => `
+      const renderTable = (rows, tableKey, tbodyId, isVerified) => {
+        if (!rows.length) {
+          return `<div class="empty-td">${isVerified ? "No verified assets yet." : "All assets verified!"}</div>`;
+        }
+        return `<div class="tw"><table data-table-key="${tableKey}">
+    <thead><tr><th>Name / Serial</th><th>Facility</th><th>Assigned To</th><th>Status</th><th>Verification</th></tr></thead>
+    <tbody id="${tbodyId}" class="verify-tbody">${rows.map(item => `
       <tr data-name="${(item.name || "").toLowerCase()}" data-serial="${(item.serial || "").toLowerCase()}" data-facility="${(item.Facility_name || "").toLowerCase()}" data-assigned="${(item.assigned_name || "").toLowerCase()}" data-status="${(item.status || "Active").toLowerCase()}">
         <td><div class="acell"><div class="acell-ico" style="background:var(--blue-lt)"><i class="ti ti-device-laptop" style="color:var(--blue)"></i></div><div><div class="acell-name">${item.name}</div><div class="acell-id">${item.serial || "—"}</div></div></div></td>
         <td>${item.Facility_name || "—"}</td>
         <td>${item.assigned_name || "—"}</td>
         <td>${sBadge(item.status || "Active")}</td>
-        <td><button class="btn btn-success btn-sm" onclick="markVerified(${item.id},'${(item.serial || "").replace(/'/g, "\\'")}')"><i class="ti ti-circle-check"></i> Verify</button></td>
+        <td>${isVerified ? `<span class="badge b-verified"><i class="ti ti-circle-check"></i> Verified</span>` : `<button class="btn btn-success btn-sm" onclick="markVerified(${item.id},'${(item.serial || "").replace(/'/g, "\\'")}')"><i class="ti ti-circle-check"></i> Verify</button>`}</td>
       </tr>`).join("")}
     </tbody>
   </table></div>`;
+      };
+
+      document.getElementById("unverified-table-wrap").innerHTML = renderTable(unverifiedRows, "verify-unverified", "unverified-verify-tbody", false);
+      document.getElementById("verified-table-wrap").innerHTML = renderTable(verifiedRows, "verify-verified", "verified-verify-tbody", true);
+    }
+
+    function setVerifyTab(tab) {
+      const showVerified = tab === "verified";
+      document.getElementById("verified-section").style.display = showVerified ? "" : "none";
+      document.getElementById("unverified-section").style.display = showVerified ? "none" : "";
+      document.querySelectorAll("#page-verify .subtype-tab").forEach((item, index) => {
+        const active = (index === 0) === showVerified;
+        item.classList.toggle("active", active);
+        item.setAttribute("aria-selected", active ? "true" : "false");
+      });
     }
 
     function filterVerifyTable() {
       const q = (document.getElementById("verify-search")?.value || "").toLowerCase();
       const status = (document.getElementById("verify-status")?.value || "").toLowerCase();
-      document.querySelectorAll("#verify-tbody tr").forEach(row => {
+      document.querySelectorAll(".verify-tbody tr").forEach(row => {
         const matchQ = !q || row.dataset.name.includes(q) || row.dataset.serial.includes(q) || row.dataset.facility.includes(q) || row.dataset.assigned.includes(q);
         const matchSt = !status || row.dataset.status === status;
         row.style.display = matchQ && matchSt ? "" : "none";
@@ -6839,18 +7686,26 @@
 
     // ===================== Facilities =====================
     async function renderFacilitiesPage() {
-      document.getElementById("Facilities-grid").innerHTML = loadingRow(7);
+      document.getElementById("Facilities-grid").innerHTML = loadingRow(6);
       const data = await FacilityAPI.getAll();
-      const Facilities = Array.isArray(data) ? data : (data?.results || []);
+      const allFacilities = Array.isArray(data) ? data : (data?.results || []);
+      const Facilities = isFacilityScoped()
+        ? allFacilities.filter(facility => recordMatchesCurrentFacility(facility, "Facilities"))
+        : allFacilities;
+      const canManageFacilities = hasGlobalFacilityAccess();
+      document.getElementById("facilities-actions").style.display = canManageFacilities ? "" : "none";
+      const facilityTitle = document.querySelector("#page-Facilities .ph-title");
+      if (facilityTitle) facilityTitle.textContent = isFacilityScoped() ? "My Facility" : "All Facilities";
+      const facilityNav = document.querySelector('[data-page="Facilities"]');
+      const facilityNavLabel = Array.from(facilityNav?.childNodes || []).find(node =>
+        node.nodeType === Node.TEXT_NODE && node.textContent.trim()
+      );
+      if (facilityNavLabel) facilityNavLabel.textContent = isFacilityScoped() ? " My Facility " : " All Facilities ";
       _FacilitiesCache = Facilities;
       document.getElementById("nb-Facilities").textContent = Facilities.length;
-      document.getElementById("Facilities-sub").textContent = `${Facilities.length} Facilities registered`;
-
-      if (!Facilities.length) {
-        document.getElementById("Facilities-grid").innerHTML = `<div class="empty-td"><i class="ti ti-building-off"></i>No Facilities found. Add one!</div>`;
-        return;
-      }
-
+      document.getElementById("Facilities-sub").textContent = isFacilityScoped()
+        ? `${Facilities.length} assigned facility`
+        : `${Facilities.length} Facilities registered`;
       const locations = [...new Set(Facilities.map(s => (s.location || s.district || "").trim()).filter(Boolean))].sort();
 
       document.getElementById("Facilities-grid").innerHTML = `
@@ -6865,9 +7720,9 @@
           ${locations.map(loc => `<option value="${loc}">${loc}</option>`).join("")}
         </select>
       </div>
-      <div class="tw"><table data-table-key="facilities-list">
+      <div class="tw"><table class="facilities-list-table" data-table-key="facilities-list">
         <thead><tr><th>Facility Name</th><th>Location</th><th>Contact Person</th><th>Phone</th><th>Items</th><th>Actions</th></tr></thead>
-        <tbody id="facility-tbody">${Facilities.map(s => `
+        <tbody id="facility-tbody">${Facilities.length ? Facilities.map(s => `
           <tr data-name="${(s.name || "").toLowerCase()}" data-location="${((s.location || s.district || "").toLowerCase())}" data-contact="${((s.contact_person || s.contact || "").toLowerCase())}" data-phone="${((s.phone || "").toLowerCase())}">
             <td><div class="acell"><div class="acell-ico" style="background:var(--teal-lt)"><i class="ti ti-building-hospital" style="color:var(--teal)"></i></div><div><div class="acell-name">${s.name}</div><div class="acell-id">${s.id}</div></div></div></td>
             <td>${s.location || s.district || "—"}</td>
@@ -6876,10 +7731,12 @@
             <td><span class="badge b-teal">${s.item_count ?? "—"}</span></td>
             <td><div class="acts">
               <button class="act v" onclick="viewFacility(${s.id})" title="View"><i class="ti ti-eye"></i></button>
-              <button class="act e" onclick="editFacility(${s.id})" title="Edit"><i class="ti ti-pencil"></i></button>
-              <button class="act d" onclick="deleteFacility(${s.id},'${(s.name || "").replace(/'/g, "\\'")}')"><i class="ti ti-trash"></i></button>
+              ${canManageFacilities ? `<button class="act e" onclick="editFacility(${s.id})" title="Edit"><i class="ti ti-pencil"></i></button>
+              <button class="act d" onclick="deleteFacility(${s.id},'${(s.name || "").replace(/'/g, "\\'")}')"><i class="ti ti-trash"></i></button>` : ""}
             </div></td>
-          </tr>`).join("")}
+          </tr>`).join("") : `<tr><td colspan="6" class="empty-td"><i class="ti ti-building-off"></i>${isFacilityScoped()
+            ? "No facility is assigned to your account. Contact an Administrator."
+            : "No Facilities found. Add one!"}</td></tr>`}
         </tbody>
       </table></div>
     </div>`;
@@ -6907,6 +7764,10 @@
     }
 
     async function editFacility(id) {
+      if (!hasGlobalFacilityAccess()) {
+        toast("Only Administrators and System Managers can manage facilities.", "error");
+        return;
+      }
       const s = await FacilityAPI.getOne(id);
       if (!s) { toast("Could not load Facility", "error"); return; }
       document.getElementById("FacilityEditId").value = id;
@@ -6919,6 +7780,10 @@
     }
 
     async function deleteFacility(id, name) {
+      if (!hasGlobalFacilityAccess()) {
+        toast("Only Administrators and System Managers can manage facilities.", "error");
+        return;
+      }
       if (!confirm(`Delete Facility "${name}"?`)) return;
       const res = await FacilityAPI.delete(id);
       if (res !== null) { toast("Facility deleted", "info"); renderFacilitiesPage(); }
@@ -6926,6 +7791,10 @@
     }
 
     function openAddFacility() {
+      if (!hasGlobalFacilityAccess()) {
+        toast("Only Administrators and System Managers can manage facilities.", "error");
+        return;
+      }
       document.getElementById("FacilityEditId").value = "";
       document.getElementById("FacilityModalTitle").textContent = "Add Facility";
       ["snName", "snHosp", "snContact", "snPhone"].forEach(id => { document.getElementById(id).value = ""; });
@@ -6933,6 +7802,10 @@
     }
 
     async function saveFacility() {
+      if (!hasGlobalFacilityAccess()) {
+        toast("Only Administrators and System Managers can manage facilities.", "error");
+        return;
+      }
       const name = document.getElementById("snName").value.trim();
       const location = document.getElementById("snHosp").value.trim();
       const contact = document.getElementById("snContact").value.trim();
@@ -6972,8 +7845,12 @@
     FacilityAPI.getAll()
   ]);
 
-  const assets = Array.isArray(assetsData) ? assetsData : (assetsData?.results || []);
-  const Facilities = Array.isArray(FacilitiesData) ? FacilitiesData : (FacilitiesData?.results || []);
+  let assets = Array.isArray(assetsData) ? assetsData : (assetsData?.results || []);
+  if (isFacilityScoped()) assets = assets.filter(asset => recordMatchesCurrentFacility(asset, "assets"));
+  const allFacilities = Array.isArray(FacilitiesData) ? FacilitiesData : (FacilitiesData?.results || []);
+  const Facilities = isFacilityScoped()
+    ? allFacilities.filter(facility => recordMatchesCurrentFacility(facility, "Facilities"))
+    : allFacilities;
   const realAssetCount = Array.isArray(assets) ? assets.length : 0;
   const normalizeStatus = (value) => String(value || "").trim().toLowerCase();
   const inUseCount = assets.filter(a => ["active", "in use", "in_use", "assigned", "available"].includes(normalizeStatus(a.status || a.status_label || a.state || a.Status))).length;
@@ -7011,9 +7888,9 @@
         <button class="btn btn-ghost" onclick="exportTracking()">
           <i class="ti ti-download"></i> Export
         </button>
-        <button class="btn btn-primary" onclick="openDispatchModal()">
+        ${hasGlobalFacilityAccess() ? `<button class="btn btn-primary" onclick="openDispatchModal()">
           <i class="ti ti-send"></i> Dispatch Asset
-        </button>
+        </button>` : ""}
       </div>
     </div>
 
@@ -7050,10 +7927,10 @@
           <option>Active</option><option>In Use</option>
           <option>In Storage</option><option>Maintenance</option><option>Inactive</option>
         </select>
-        <select id="track-Facility" class="fsel" onchange="filterTrackingTable()">
+        ${hasGlobalFacilityAccess() ? `<select id="track-Facility" class="fsel" onchange="filterTrackingTable()">
           <option value="">All Facilities</option>
           ${Facilities.map(s => `<option value="${s.id}">${s.name}</option>`).join("")}
-        </select>
+        </select>` : ""}
       </div>
       <div class="tw">
         <table>
@@ -7153,8 +8030,9 @@
       if (!el) return;
       el.innerHTML = `<div class="loading-row"><i class="ti ti-loader-2"></i></div>`;
 
-      const data = await API.get("/movements/");
-    const movements = Array.isArray(data) ? data : (data?.results || []);
+      const data = await API.get("/movements/?page_size=9999");
+      const movements = Array.isArray(data) ? data : (data?.results || []);
+      const movementCount = data?.count ?? movements.length;
 
     // Normalize movement field names
     // Normalize movement field names
@@ -7166,7 +8044,7 @@
       m._to   = m.to_facility_name   || m.to_facility   || m.to_Facility   || m.to   || "—";
     });
 
-      document.getElementById("nb-movements").textContent = movements.length;
+      document.getElementById("nb-movements").textContent = movementCount ?? 0;
 
       el.innerHTML = `
     <div class="ph">
@@ -7176,7 +8054,7 @@
         </div>
         <div>
           <div class="ph-title">Movement Log</div>
-          <div class="ph-sub">${movements.length} transfer records — full audit trail</div>
+          <div class="ph-sub">${movementCount} transfer records — full audit trail</div>
         </div>
       </div>
       <div class="ph-actions">
@@ -7286,6 +8164,10 @@
     async function renderDispatchPage() {
       const el = document.getElementById("page-dispatch");
       if (!el) return;
+      if (isFacilityScoped()) {
+        el.innerHTML = `<div class="panel"><div class="empty-td"><i class="ti ti-lock"></i>Cross-facility dispatch is available to Administrators and System Managers only.</div></div>`;
+        return;
+      }
       el.innerHTML = `
     <div class="ph">
       <div class="ph-left">
@@ -7348,6 +8230,10 @@
 
     // ── DISPATCH MODAL (works with existing modal system) ──────────────
     async function openDispatchModal(preAssetId) {
+      if (isFacilityScoped()) {
+        toast("Cross-facility dispatch is available to Administrators and System Managers only.", "error");
+        return;
+      }
       // Reuse existing formOv modal adapted for dispatch
       // OR use a new dedicated modal added in Step 4 below
       openOv("dispatchOv");
@@ -7471,6 +8357,10 @@
     }
 
     async function saveDispatch() {
+      if (isFacilityScoped()) {
+        toast("Cross-facility dispatch is available to Administrators and System Managers only.", "error");
+        return;
+      }
       const assetId = document.getElementById("disp-asset").value;
       const toFacilityId = document.getElementById("disp-to-Facility").value;
       const reason = document.getElementById("disp-reason").value;
@@ -7531,17 +8421,35 @@
 
     // ===================== LINK ITEMS =====================
     let ASSET_LINKS = [];
+    let LINKABLE_ITEMS = [];
+    const LINKED_ITEM_STORAGE_KEY = "linkedInventoryItems";
 
     async function openLinkModal() {
       // Load assets and accessories/components fresh
-      const [assetsData, accData, compData] = await Promise.all([
+      const [assetsData, accData, compData, consumablesData] = await Promise.all([
         AssetAPI.getAll("?page_size=9999"),
         AccessoryAPI.getAll("?page_size=9999"),
         ComponentAPI.getAll("?page_size=9999"),
+        ConsumableAPI.getAll("?page_size=9999"),
       ]);
       const assets = Array.isArray(assetsData) ? assetsData : (assetsData?.results || []);
       const accs = Array.isArray(accData) ? accData : (accData?.results || []);
       const comps = Array.isArray(compData) ? compData : (compData?.results || []);
+      const consumables = Array.isArray(consumablesData) ? consumablesData : (consumablesData?.results || []);
+      if (assetsData === null || accData === null || compData === null || consumablesData === null) {
+        toast("Could not load items for linking.", "error");
+        return;
+      }
+
+      ASSET_LINKS = readAssetLinks();
+      if (!ASSET_LINKS) return;
+      LINKABLE_ITEMS = [
+        ...accs.map(item => ({ ...item, linkType: "acc" })),
+        ...comps.map(item => ({ ...item, linkType: "comp" })),
+      ];
+      const alreadyLinkedReferences = new Set([
+        ...assets, ...accs, ...comps, ...consumables,
+      ].map(item => getLinkedItemReference(item)).filter(Boolean));
 
       document.getElementById("linkParent").innerHTML =
         '<option value="">— Select Asset —</option>' +
@@ -7551,18 +8459,57 @@
 
       document.getElementById("linkChild").innerHTML =
         '<option value="">— Select Item —</option>' +
-        [...accs, ...comps].map(a =>
-          `<option value="${a.id}">[${accs.includes(a) ? "Acc" : "Comp"}] ${a.name}</option>`
-        ).join("");
+        LINKABLE_ITEMS.map(item => {
+          const itemReference = `${item.linkType}:${item.id}`;
+          const linked = alreadyLinkedReferences.has(itemReference) || isItemLinkedInLocalStorage(item.linkType, item.id);
+          const label = `[${item.linkType === "acc" ? "Acc" : "Comp"}] ${item.name}${linked ? " — Already linked" : ""}`;
+          return `<option value="${item.linkType}:${item.id}" ${linked ? "disabled" : ""}>${label}</option>`;
+        }).join("");
 
       document.getElementById("linkNote").value = "";
       renderCurrentLinks();
       openOv("linkOv");
     }
 
+    function readAssetLinks() {
+      try {
+        const links = JSON.parse(localStorage.getItem(LINKED_ITEM_STORAGE_KEY) || "[]");
+        if (!Array.isArray(links)) throw new Error("Saved item links are not a list.");
+        return links;
+      } catch (error) {
+        console.error("Could not load item links.", error);
+        toast("Could not load existing item links.", "error");
+        return null;
+      }
+    }
+
+    function saveAssetLinks() {
+      try {
+        localStorage.setItem(LINKED_ITEM_STORAGE_KEY, JSON.stringify(ASSET_LINKS));
+        return true;
+      } catch (error) {
+        console.error("Could not save item links.", error);
+        toast("Could not save item links in this browser.", "error");
+        return false;
+      }
+    }
+
+    function isItemLinkedInLocalStorage(type, id, excludedParentId = null) {
+      return ASSET_LINKS.some(link => {
+        if (excludedParentId !== null && String(link.parentId) === String(excludedParentId)) return false;
+        if (link.childType) {
+          return String(link.childType).toLowerCase() === String(type).toLowerCase() &&
+            String(link.childId) === String(id);
+        }
+        return String(link.childId) === String(id);
+      });
+    }
+
     function renderCurrentLinks() {
       const el = document.getElementById("linkCurrentLinks");
       if (!el) return;
+      ASSET_LINKS = readAssetLinks();
+      if (!ASSET_LINKS) return;
       if (!ASSET_LINKS.length) { el.innerHTML = ""; return; }
       el.innerHTML =
         `<div style="font-size:11px;font-weight:700;color:var(--muted);
@@ -7587,31 +8534,61 @@
         ).join("");
     }
 
-    function saveLinkage() {
+    async function saveLinkage() {
       const pEl = document.getElementById("linkParent");
       const cEl = document.getElementById("linkChild");
-      const pId = pEl.value, cId = cEl.value;
+      const parentId = pEl.value;
+      const [childType, childId] = cEl.value.split(":");
 
-      if (!pId || !cId) { toast("Select both an asset and an item.", "error"); return; }
-      if (ASSET_LINKS.find(l => l.parentId === pId && l.childId === cId)) {
-        toast("Already linked.", "error"); return;
+      if (!parentId || !childId) { toast("Select both an asset and an item.", "error"); return; }
+      ASSET_LINKS = readAssetLinks();
+      if (!ASSET_LINKS) return;
+      if (isItemLinkedInLocalStorage(childType, childId)) {
+        toast("This item is already linked. Remove its existing link before linking it again.", "error");
+        return;
       }
 
-      const pName = pEl.options[pEl.selectedIndex].text;
-      const cName = cEl.options[cEl.selectedIndex].text;
+      try {
+        if (await isLinkedItemAlreadyAssigned(`${childType}:${childId}`, null, null)) {
+          toast("This item is already linked. Remove its existing link before linking it again.", "error");
+          return;
+        }
+      } catch (error) {
+        console.error("Could not verify whether item is already linked.", error);
+        toast("Could not check whether this item is already linked. Try again.", "error");
+        return;
+      }
+
+      const parentName = pEl.options[pEl.selectedIndex].text;
+      const child = LINKABLE_ITEMS.find(item =>
+        item.linkType === childType && String(item.id) === String(childId)
+      );
+      if (!child) {
+        toast("Select a valid item to link.", "error");
+        return;
+      }
 
       ASSET_LINKS.push({
         id: "lnk" + Date.now(),
-        parentId: pId, parentName: pName,
-        childId: cId, childName: cName,
+        parentId, parentName,
+        childId, childName: child.name, childType,
         note: document.getElementById("linkNote").value || "Linked item",
       });
+      if (!saveAssetLinks()) {
+        ASSET_LINKS.pop();
+        return;
+      }
+      cEl.options[cEl.selectedIndex].disabled = true;
+      cEl.options[cEl.selectedIndex].text += " — Already linked";
       renderCurrentLinks();
-      toast(`Linked "${cName}" → "${pName}".`, "success");
+      toast(`Linked "${child.name}" → "${parentName}".`, "success");
     }
 
     function removeLink(id) {
+      ASSET_LINKS = readAssetLinks();
+      if (!ASSET_LINKS) return;
       ASSET_LINKS = ASSET_LINKS.filter(l => l.id !== id);
+      if (!saveAssetLinks()) return;
       renderCurrentLinks();
       toast("Link removed.", "info");
     }
@@ -7731,7 +8708,6 @@
         items: [{
           name:      assetName,
           serial:    asset?.serial || "",
-          tag:       asset?.engraving_no || "",
           qty:       asset?.qty || asset?.quantity || 1,
           condition: asset?.condition || "Good",
           value:     asset?.value || asset?.purchase_value || null,
@@ -7741,11 +8717,12 @@
       _receiptLiveData = receiptData;
       renderReceiptModal(receiptData);
 
-      if (action === "pdf" || action === "print") {
+      if (action === "print") {
         openOv("receiptOv");
       } else if (action === "word") {
-        openOv("receiptOv");
-        setTimeout(() => receiptDownloadWord(), 200);
+        await receiptDownloadWord();
+      } else if (action === "pdf") {
+        await receiptDownloadPdf();
       }
     }
 
@@ -7778,14 +8755,13 @@
         tr.innerHTML = `
           <td style="border:1px solid #000;padding:3px 5px;text-align:center;font-weight:bold;height:22px">${item.qty||1}</td>
           <td style="border:1px solid #000;padding:3px 5px;height:22px">${item.name||"—"}</td>
-          <td style="border:1px solid #000;padding:3px 5px;font-family:'Courier New',monospace;font-size:9.5pt;height:22px">${item.serial||"—"}</td>
-          <td style="border:1px solid #000;padding:3px 5px;font-family:'Courier New',monospace;font-size:9.5pt;height:22px">${item.tag||item.engraving||"—"}</td>`;
+          <td style="border:1px solid #000;padding:3px 5px;font-family:'Courier New',monospace;font-size:9.5pt;height:22px">${item.serial||"—"}</td>`;
         tbody.appendChild(tr);
       });
 
       for (let i = items.length; i < BLANK; i++) {
         const tr = document.createElement("tr");
-        tr.innerHTML = `<td style="border:1px solid #000;padding:3px 5px;height:22px"></td><td style="border:1px solid #000;padding:3px 5px;height:22px"></td><td style="border:1px solid #000;padding:3px 5px;height:22px"></td><td style="border:1px solid #000;padding:3px 5px;height:22px"></td>`;
+        tr.innerHTML = `<td style="border:1px solid #000;padding:3px 5px;height:22px"></td><td style="border:1px solid #000;padding:3px 5px;height:22px"></td><td style="border:1px solid #000;padding:3px 5px;height:22px"></td>`;
         tbody.appendChild(tr);
       }
     }
@@ -7810,6 +8786,50 @@
       win.document.close();
     }
 
+    async function receiptDownloadPdf() {
+      const source = document.getElementById("receipt-print-area");
+      if (!source || !_receiptLiveData) { toast("No receipt data loaded.", "error"); return; }
+      if (!window.html2pdf) { toast("PDF download library is unavailable.", "error"); return; }
+
+      const exportArea = source.cloneNode(true);
+      exportArea.id = "receipt-pdf-export-area";
+      exportArea.style.position = "fixed";
+      exportArea.style.left = "-10000px";
+      exportArea.style.top = "0";
+      exportArea.style.width = "700px";
+      document.body.appendChild(exportArea);
+
+      const ref = _receiptCurrentRef || "receipt";
+      try {
+        await window.html2pdf().set({
+          margin: 8,
+          filename: `MOH-Receipt-${ref}.pdf`,
+          image: { type: "jpeg", quality: 0.98 },
+          html2canvas: {
+            scale: 2,
+            useCORS: true,
+            backgroundColor: "#ffffff",
+            windowWidth: 700,
+            onclone: clonedDocument => {
+              const clonedArea = clonedDocument.getElementById("receipt-pdf-export-area");
+              if (!clonedArea) return;
+              clonedArea.style.position = "relative";
+              clonedArea.style.left = "0";
+              clonedArea.style.top = "0";
+            },
+          },
+          jsPDF: { unit: "mm", format: "a4", orientation: "portrait" },
+          pagebreak: { mode: ["css", "legacy"] },
+        }).from(exportArea).save();
+        toast("Receipt downloaded as PDF", "success");
+      } catch (error) {
+        console.error("Receipt PDF download failed:", error);
+        toast("Could not download receipt as PDF.", "error");
+      } finally {
+        exportArea.remove();
+      }
+    }
+
     async function receiptDownloadWord() {
       if (!window.docx) { toast("Word library loading, try again in a moment.", "error"); return; }
       const data = _receiptLiveData;
@@ -7831,9 +8851,9 @@
       const items = data.items || [];
       const BLANK = 14;
       const tableRows = [
-        new TableRow({ children:["Qty","Description","Serial no","No.Engraved"].map(h => new TableCell({children:[para([bold(h,18)])]})) }),
-        ...items.map(item => new TableRow({ children:[String(item.qty||1),item.name||"—",item.serial||"—",item.tag||"—"].map(txt => new TableCell({children:[para([norm(txt,18)],AlignmentType.LEFT,{after:20})]})) })),
-        ...Array.from({length:Math.max(0,BLANK-items.length)}, ()=> new TableRow({ children:Array(4).fill("").map(()=> new TableCell({children:[para([norm("",18)],AlignmentType.LEFT,{after:20})]})) })),
+        new TableRow({ children:["Qty","Description","Serial no"].map(h => new TableCell({children:[para([bold(h,18)])]})) }),
+        ...items.map(item => new TableRow({ children:[String(item.qty||1),item.name||"—",item.serial||"—"].map(txt => new TableCell({children:[para([norm(txt,18)],AlignmentType.LEFT,{after:20})]})) })),
+        ...Array.from({length:Math.max(0,BLANK-items.length)}, ()=> new TableRow({ children:Array(3).fill("").map(()=> new TableCell({children:[para([norm("",18)],AlignmentType.LEFT,{after:20})]})) })),
       ];
 
       const doc = new Document({ sections:[{ properties:{ page:{ margin:{top:1080,right:1080,bottom:1080,left:1080} } },
@@ -7875,13 +8895,202 @@
     // ===================== ALERTS =====================
     async function renderAlertsPage() {
       document.getElementById("alerts-list").innerHTML = `<div class="loading-row"><i class="ti ti-loader-2"></i></div>`;
-      const data = await AlertAPI.getAll();
-      _allAlerts = Array.isArray(data) ? data : (data?.results || []);
+      const loaded = await refreshNotifications({ notifyNew: false });
+      if (!loaded) {
+        const list = document.getElementById("alerts-list");
+        if (list) list.innerHTML = `<div class="empty-td"><i class="ti ti-alert-circle"></i>Could not load alerts. Check your connection and try again.</div>`;
+        return;
+      }
       renderAlertsList();
     }
 
+    function normalizeAlertList(data) {
+      if (Array.isArray(data)) return data;
+      for (const key of ["results", "alerts", "items", "data"]) {
+        if (Array.isArray(data?.[key])) return data[key];
+      }
+      return [];
+    }
+
+    function alertFlagIsTrue(value) {
+      return value === true || value === 1 || value === "1" || String(value).toLowerCase() === "true";
+    }
+
+    function isAlertUnread(alert) {
+      return !alertFlagIsTrue(alert?.resolved) &&
+        !alertFlagIsTrue(alert?.is_resolved) &&
+        !alertFlagIsTrue(alert?.read) &&
+        !alertFlagIsTrue(alert?.is_read) &&
+        !alert?.read_at && !alert?.readAt;
+    }
+
+    function getAlertIdentity(alert) {
+      if (alert?.id !== undefined && alert?.id !== null) return String(alert.id);
+      return [
+        alert?.created_at || alert?.createdAt || alert?.time || "",
+        alert?.title || "",
+        alert?.message || "",
+      ].join("|");
+    }
+
+    function getAlertTitle(alert) {
+      return String(alert?.title || alert?.message || alert?.description || "New alert");
+    }
+
+    function updateNotificationIndicators(unreadCount) {
+      const count = Number(unreadCount) || 0;
+      const navBadge = document.getElementById("nb-alerts");
+      const topBadge = document.getElementById("nBadge");
+      const dot = document.getElementById("ndot");
+      if (navBadge) navBadge.textContent = String(count);
+      if (topBadge) topBadge.textContent = String(count);
+      if (dot) dot.style.display = count > 0 ? "block" : "none";
+    }
+
+    function renderNotificationList(unreadAlerts) {
+      const list = document.getElementById("notifList");
+      if (!list) return;
+      if (!unreadAlerts.length) {
+        list.innerHTML = `<div style="padding:20px;text-align:center;color:var(--muted);font-size:13px">No new notifications</div>`;
+        return;
+      }
+      list.replaceChildren(...unreadAlerts.slice(0, 6).map(alert => {
+        const item = document.createElement("div");
+        item.className = "ni";
+        const icon = document.createElement("div");
+        icon.className = "ni-icon";
+        icon.style.cssText = "background:var(--orange-lt);color:var(--orange)";
+        icon.innerHTML = '<i class="ti ti-alert-triangle"></i>';
+        const body = document.createElement("div");
+        body.className = "ni-body";
+        const title = document.createElement("div");
+        title.className = "ni-text";
+        title.textContent = getAlertTitle(alert);
+        const time = document.createElement("div");
+        time.className = "ni-time";
+        time.textContent = timeAgo(alert.created_at || alert.createdAt || alert.time);
+        body.append(title, time);
+        const dot = document.createElement("div");
+        dot.className = "ni-dot";
+        item.append(icon, body, dot);
+        return item;
+      }));
+    }
+
+    async function refreshNotifications({ notifyNew = true } = {}) {
+      if (_notificationRefreshPromise) return _notificationRefreshPromise;
+      _notificationRefreshPromise = (async () => {
+        const data = await AlertAPI.getAll("?page_size=100");
+        if (data === null) {
+          const list = document.getElementById("notifList");
+          if (list && document.getElementById("notifMenu")?.classList.contains("open")) {
+            list.innerHTML = `<div style="padding:20px;text-align:center;color:var(--red);font-size:13px">Could not load notifications. Check your connection and try again.</div>`;
+          }
+          return false;
+        }
+
+        const alerts = normalizeAlertList(data);
+        const unreadAlerts = alerts.filter(isAlertUnread);
+        const newlyArrived = _notificationBaselineReady
+          ? unreadAlerts.filter(alert => !_knownNotificationIds.has(getAlertIdentity(alert)))
+          : [];
+        _allAlerts = alerts;
+        alerts.forEach(alert => _knownNotificationIds.add(getAlertIdentity(alert)));
+        if (_knownNotificationIds.size > 500) {
+          _knownNotificationIds = new Set(alerts.slice(0, 500).map(getAlertIdentity));
+        }
+        _notificationBaselineReady = true;
+        updateNotificationIndicators(unreadAlerts.length);
+        if (document.getElementById("notifMenu")?.classList.contains("open")) {
+          renderNotificationList(unreadAlerts);
+        }
+        if (curPage === "alerts") renderAlertsList();
+
+        if (notifyNew && newlyArrived.length) {
+          const count = newlyArrived.length;
+          toast(count === 1 ? "You have a new notification." : `You have ${count} new notifications.`, "info");
+          if ("Notification" in window && Notification.permission === "granted") {
+            newlyArrived.slice(0, 3).forEach(alert => {
+              try {
+                const notification = new Notification(getAlertTitle(alert), {
+                  body: String(alert.description || alert.desc || alert.message || "Open ResourceHub to view this alert."),
+                  tag: `alert-${getAlertIdentity(alert)}`,
+                });
+                notification.onclick = () => {
+                  window.focus();
+                  navigate("alerts");
+                  notification.close();
+                };
+              } catch (error) {
+                console.error("Could not display a desktop notification.", error);
+              }
+            });
+          }
+        }
+        return true;
+      })();
+      try {
+        return await _notificationRefreshPromise;
+      } finally {
+        _notificationRefreshPromise = null;
+      }
+    }
+
+    async function enableDesktopNotifications() {
+      if (!("Notification" in window)) {
+        toast("Desktop notifications are not supported by this browser.", "error");
+        return;
+      }
+      if (Notification.permission === "granted") {
+        toast("Desktop notifications are already enabled.", "info");
+        return;
+      }
+      if (Notification.permission === "denied") {
+        toast("Desktop notifications are blocked. Allow them in your browser site settings.", "error");
+        return;
+      }
+      try {
+        const permission = await Notification.requestPermission();
+        if (permission === "granted") {
+          toast("Desktop notifications enabled.", "success");
+          updateDesktopNotificationButton();
+        } else {
+          toast("Desktop notification permission was not granted.", "info");
+          updateDesktopNotificationButton();
+        }
+      } catch (error) {
+        console.error("Could not request desktop notification permission.", error);
+        toast("Could not enable desktop notifications in this browser.", "error");
+      }
+    }
+
+    function updateDesktopNotificationButton() {
+      const button = document.getElementById("enable-desktop-notifications");
+      if (!button) return;
+      if (!("Notification" in window)) {
+        button.textContent = "Desktop unavailable";
+        button.disabled = true;
+      } else if (Notification.permission === "granted") {
+        button.textContent = "Desktop enabled";
+        button.disabled = true;
+      } else if (Notification.permission === "denied") {
+        button.textContent = "Desktop blocked";
+        button.disabled = true;
+      }
+    }
+
+    function startNotificationPolling() {
+      if (_notificationPollTimer) clearInterval(_notificationPollTimer);
+      _notificationPollTimer = setInterval(() => {
+        if (document.visibilityState === "visible") refreshNotifications();
+      }, NOTIFICATION_POLL_INTERVAL);
+      document.addEventListener("visibilitychange", () => {
+        if (document.visibilityState === "visible") refreshNotifications();
+      });
+    }
+
     function renderAlertsList() {
-      const filtered = _allAlerts.filter(a => !a.resolved && (alertFilter === "all" || a.type === alertFilter || a.severity === alertFilter));
+      const filtered = _allAlerts.filter(a => !alertFlagIsTrue(a.resolved) && !alertFlagIsTrue(a.is_resolved) && (alertFilter === "all" || a.type === alertFilter || a.severity === alertFilter));
       const sub = document.getElementById("alerts-sub");
       if (sub) sub.textContent = `${filtered.length} active alert${filtered.length !== 1 ? "s" : ""}`;
       const list = document.getElementById("alerts-list");
@@ -7911,17 +9120,25 @@
     async function resolveAlert(id) {
       const res = await AlertAPI.resolve(id);
       if (res !== null) {
-        const idx = _allAlerts.findIndex(a => a.id === id);
+        const idx = _allAlerts.findIndex(a => String(a.id) === String(id));
         if (idx > -1) _allAlerts[idx].resolved = true;
         renderAlertsList();
+        updateNotificationIndicators(_allAlerts.filter(isAlertUnread).length);
+        if (document.getElementById("notifMenu")?.classList.contains("open")) {
+          renderNotificationList(_allAlerts.filter(isAlertUnread));
+        }
         toast("Alert resolved", "success");
       } else toast("Failed to resolve alert", "error");
     }
 
     async function resolveAll() {
-      toast("Resolving all alerts…", "info");
-      for (const a of _allAlerts.filter(a => !a.resolved)) await AlertAPI.resolve(a.id);
+      const activeAlerts = _allAlerts.filter(a => !alertFlagIsTrue(a.resolved) && !alertFlagIsTrue(a.is_resolved));
+      let failed = 0;
+      for (const alert of activeAlerts) {
+        if (await AlertAPI.resolve(alert.id) === null) failed += 1;
+      }
       await renderAlertsPage();
+      toast(failed ? `${failed} alert${failed === 1 ? "" : "s"} could not be resolved.` : "All alerts resolved.", failed ? "error" : "success");
     }
 
     function filterAlerts(type, el) {
@@ -7932,31 +9149,21 @@
     }
 
     async function markAllAlertsRead() {
-      await AlertAPI.markAllRead();
+      const result = await AlertAPI.markAllRead();
+      if (result === null) {
+        toast("Could not mark notifications as read.", "error");
+        return;
+      }
+      _allAlerts.forEach(alert => { alert.read = true; alert.is_read = true; });
+      updateNotificationIndicators(0);
       renderAlertsList();
+      renderNotificationList([]);
       toast("All marked as read", "info");
       closeAllDD();
     }
 
     async function loadNotifications() {
-      const data = await AlertAPI.getAll();
-      const list = Array.isArray(data) ? data : (data?.results || []);
-      const unread = list.filter(a => !a.resolved).slice(0, 6);
-      const notifList = document.getElementById("notifList");
-      if (!notifList) return;
-      if (!unread.length) {
-        notifList.innerHTML = `<div style="padding:20px;text-align:center;color:var(--muted);font-size:13px">No new notifications</div>`;
-        return;
-      }
-      notifList.innerHTML = unread.map(n => `
-    <div class="ni">
-      <div class="ni-icon" style="background:var(--orange-lt);color:var(--orange)"><i class="ti ti-alert-triangle"></i></div>
-      <div class="ni-body">
-        <div class="ni-text">${n.title || n.message}</div>
-        <div class="ni-time">${timeAgo(n.created_at)}</div>
-      </div>
-      ${!n.resolved ? `<div class="ni-dot"></div>` : ""}
-    </div>`).join("");
+      await refreshNotifications();
     }
 
     // ===================== SETTINGS (rebuilt, all tabs fetch live data) =====================
@@ -7984,9 +9191,14 @@
     function getFacilityForUser(u) {
       const overrides = getFacilityOverrides();
       const o = overrides[String(u.id)] || overrides[String(u.email)];
+      const facility = u.facility || u.Facility || u.facility_id || o?.facilityId || null;
+      const facilityId = getFacilityId(facility);
+      const facilityName = typeof facility === "object"
+        ? facility.name || facility.facility_name || ""
+        : "";
       return {
-        facilityId: u.facility || u.Facility || u.facility_id || o?.facilityId || null,
-        facilityName: u.facility_name || u.Facility_name || o?.facilityName || "",
+        facilityId,
+        facilityName: u.facility_name || u.Facility_name || facilityName || o?.facilityName || "",
         location: u.location || u.district || o?.location || "",
       };
     }
@@ -8012,21 +9224,168 @@
       if (!table) return;
       const toolbar = table.closest(".tw")?.previousElementSibling;
       const searchInput = toolbar?.querySelector('input[type="text"]');
-      const filterSelect = toolbar?.querySelector('select');
-      const q = (searchInput?.value || "").toLowerCase();
+      const filterSelect = toolbar?.querySelector("select");
+      const query = (searchInput?.value || "").toLowerCase();
       const filterValue = (filterSelect?.value || "").toLowerCase();
+      const filterColumn = Number(filterSelect?.dataset.filterColumn || 0);
+      const columnCount = table.querySelectorAll("thead th").length;
+
       table.querySelectorAll("tbody > tr").forEach(row => {
+        if (row.children.length !== columnCount) return;
         const rowText = row.textContent.toLowerCase();
-        const matchSearch = !q || rowText.includes(q);
-        const matchFilter = !filterValue || rowText.includes(filterValue);
-        row.style.display = matchSearch && matchFilter ? "" : "none";
+        const cellValue = (row.children[filterColumn]?.textContent || "").trim().toLowerCase();
+        row.style.display = (!query || rowText.includes(query)) && (!filterValue || cellValue === filterValue) ? "" : "none";
       });
     }
 
-   
+    function filterSettingsTableFromControl(control) {
+      const table = control.closest(".fbar")?.nextElementSibling?.querySelector("table");
+      filterSettingsTable(table);
+    }
+
+    function populateSettingsFilter(select) {
+      const toolbar = select.closest(".fbar");
+      const table = toolbar?.nextElementSibling?.querySelector("table");
+      const columnIndex = Number(select.dataset.filterColumn || 0);
+      const header = table?.querySelectorAll("thead th")[columnIndex]?.textContent.trim() || "Values";
+      const selectedValue = select.value;
+      const values = [...new Set(Array.from(table?.querySelectorAll("tbody tr") || [])
+        .filter(row => row.children.length === table.querySelectorAll("thead th").length)
+        .map(row => row.children[columnIndex]?.textContent.trim())
+        .filter(Boolean))].sort((a, b) => a.localeCompare(b));
+
+      select.replaceChildren(new Option(`All ${header}`, ""));
+      values.forEach(value => select.add(new Option(value, value.toLowerCase())));
+      if (values.some(value => value.toLowerCase() === selectedValue)) select.value = selectedValue;
+    }
+
+    function enhanceSettingsTableControls(root = document) {
+      const filterColumns = {
+        "user-body": 2, "inv-body": 1, "cf-body": 2, "sl-body": 2,
+        "am-body": 1, "cat-body": 0, "cat-subcategory-body": 1, "cat-sub-body": 2, "mfg-body": 0,
+        "sup-body": 0, "dept-body": 2, "loc-body": 3, "comp-body": 0,
+        "depr-body": 1
+      };
+
+      root.querySelectorAll(".settings-section .tw").forEach((wrapper, index) => {
+        const table = wrapper.querySelector("table");
+        const headers = Array.from(table?.querySelectorAll("thead th") || []);
+        if (!table || !headers.length) return;
+
+        const tbody = table.querySelector("tbody");
+        const tableKey = `settings-${tbody?.id || table.id || index}`;
+        table.dataset.tableKey = tableKey;
+        wrapper.dataset.tableKey = tableKey;
+
+        let toolbar = wrapper.previousElementSibling;
+        if (!toolbar?.classList.contains("settings-table-toolbar")) {
+          toolbar = document.createElement("div");
+          toolbar.className = "fbar settings-table-toolbar";
+          const filterColumn = filterColumns[tbody?.id] ?? 0;
+          const filterLabel = headers[filterColumn]?.textContent.trim() || "Values";
+          toolbar.innerHTML = `
+            <div class="sw">
+              <i class="ti ti-search"></i>
+              <input type="text" placeholder="Search table…" oninput="filterSettingsTableFromControl(this)" spellcheck="false" autocomplete="off" />
+            </div>
+            <select class="fsel" data-filter-column="${filterColumn}" onfocus="populateSettingsFilter(this)" onchange="filterSettingsTableFromControl(this)">
+              <option value="">All ${filterLabel}</option>
+            </select>
+            <div class="col-vis-panel" id="col-dd-${tableKey}">
+              <button class="col-vis-btn" onclick="toggleTableColumnMenu('${tableKey}', event)">
+                <i class="ti ti-columns"></i> Columns
+              </button>
+              <div class="col-vis-dropdown" id="col-menu-${tableKey}"></div>
+            </div>`;
+          wrapper.parentElement.insertBefore(toolbar, wrapper);
+        }
+
+        if (!toolbar.querySelector(".col-vis-panel")) {
+          const columnsPanel = document.createElement("div");
+          columnsPanel.className = "col-vis-panel";
+          columnsPanel.id = `col-dd-${tableKey}`;
+          columnsPanel.innerHTML = `
+            <button class="col-vis-btn" onclick="toggleTableColumnMenu('${tableKey}', event)">
+              <i class="ti ti-columns"></i> Columns
+            </button>
+            <div class="col-vis-dropdown" id="col-menu-${tableKey}"></div>`;
+          toolbar.appendChild(columnsPanel);
+        }
+
+        applyTableColumnVisibility(tableKey, table);
+      });
+    }
+
+    function enhanceMaintenanceTableControls(root = document) {
+      const filterColumns = {
+        "maintenance-overview": 5,
+        "maintenance-scheduled": 5,
+        "maintenance-history": 2,
+        "maintenance-requests": 5,
+      };
+
+      root.querySelectorAll(".page[id^='page-maintenance_'] .tw").forEach(wrapper => {
+        const table = wrapper.querySelector("table");
+        const headers = Array.from(table?.querySelectorAll("thead th") || []);
+        if (!table || !headers.length) return;
+
+        const tableKey = table.dataset.tableKey || table.id;
+        if (!tableKey) return;
+        table.dataset.tableKey = tableKey;
+        wrapper.dataset.tableKey = tableKey;
+
+        let toolbar = wrapper.previousElementSibling;
+        if (!toolbar?.classList.contains("maintenance-table-toolbar")) {
+          toolbar = document.createElement("div");
+          toolbar.className = "fbar maintenance-table-toolbar";
+          const filterColumn = filterColumns[tableKey] ?? 0;
+          const filterLabel = headers[filterColumn]?.textContent.trim() || "Values";
+          toolbar.innerHTML = `
+            <div class="sw">
+              <i class="ti ti-search"></i>
+              <input type="text" placeholder="Search table…" oninput="filterSettingsTableFromControl(this)" spellcheck="false" autocomplete="off" />
+            </div>
+            <select class="fsel" data-filter-column="${filterColumn}" onfocus="populateSettingsFilter(this)" onchange="filterSettingsTableFromControl(this)">
+              <option value="">All ${filterLabel}</option>
+            </select>
+            <div class="col-vis-panel" id="col-dd-${tableKey}">
+              <button class="col-vis-btn" onclick="toggleTableColumnMenu('${tableKey}', event)">
+                <i class="ti ti-columns"></i> Columns
+              </button>
+              <div class="col-vis-dropdown" id="col-menu-${tableKey}"></div>
+            </div>`;
+          wrapper.parentElement.insertBefore(toolbar, wrapper);
+        }
+
+        applyTableColumnVisibility(tableKey, table);
+      });
+    }
+
 
     // ── Orchestrator: called by navigate() ──
     async function renderSettingsPage() {
+      const hasGlobalAccess = hasGlobalFacilityAccess();
+      const canManageUsers = hasUserManagementAccess();
+      document.getElementById("invite-user-button").style.display = canManageUsers ? "" : "none";
+      document.getElementById("user-access-notice").style.display = canManageUsers ? "none" : "";
+      document.getElementById("settings-save-button").style.display = hasGlobalAccess ? "" : "none";
+      if (!hasGlobalAccess) {
+        document.querySelectorAll(".settings-nav .sn-group-label, .settings-nav .sn-item").forEach(item => {
+          item.style.display = item.getAttribute("onclick")?.includes("'users'") ? "" : "none";
+        });
+        document.querySelectorAll(".settings-section").forEach(section => {
+          section.classList.toggle("active", section.id === "ss-users");
+        });
+        document.getElementById("pending-invitations-section").style.display = "none";
+        const usersSection = document.getElementById("ss-users");
+        const description = usersSection?.querySelector(".desc");
+        if (description) description.textContent = "Users assigned to your facility.";
+        await renderUserSettings();
+        enhanceSettingsTableControls(document);
+        return;
+      }
+      document.querySelectorAll(".settings-nav .sn-group-label, .settings-nav .sn-item").forEach(item => { item.style.display = ""; });
+      document.getElementById("pending-invitations-section").style.display = "";
       await Promise.all([
         loadGeneralSettings(), loadNotifSettings(), loadBackupStatus(),
         renderUserSettings(), loadInvitations(),
@@ -8034,6 +9393,7 @@
         renderSupplierSettings(),
         loadManufacturers(), loadDepartments(), loadLocations(), loadCompanies(), loadDepreciation(),
       ]);
+      renderRoleDefinitions();
       enhanceSettingsTableControls(document);
     }
 
@@ -8066,6 +9426,10 @@
       el.innerHTML = `<i class="ti ti-database" style="margin-right:6px"></i>Last backup: <strong>${when}</strong> — ${size}`;
     }
     async function saveSettings() {
+      if (!hasGlobalFacilityAccess()) {
+        toast("System settings are available to Administrators and System Managers only.", "error");
+        return;
+      }
       const generalEl = document.getElementById("gen-system-name");
       if (!generalEl) { toast("Settings saved", "success"); return; }
       const general = {
@@ -8089,39 +9453,313 @@
     function changeAccent(c) { document.documentElement.style.setProperty("--blue", c); }
 
     function switchSettings(s, el) {
+      if (!hasGlobalFacilityAccess() && s !== "users") {
+        toast("System settings are available to Administrators and System Managers only.", "error");
+        return;
+      }
       document.querySelectorAll(".sn-item").forEach(i => i.classList.remove("active")); el.classList.add("active");
       document.querySelectorAll(".settings-section").forEach(x => x.classList.remove("active"));
       document.getElementById(`ss-${s}`)?.classList.add("active");
     }
 
+    function setRolesTab(tab, selectedTab) {
+      const showRequests = tab === "service-requests";
+      document.getElementById("roles-responsibilities-panel").style.display = showRequests ? "none" : "";
+      document.getElementById("roles-service-requests-panel").style.display = showRequests ? "" : "none";
+      document.querySelectorAll("#ss-roles .subtype-tab").forEach(item => {
+        const active = item === selectedTab;
+        item.classList.toggle("active", active);
+        item.setAttribute("aria-selected", active ? "true" : "false");
+      });
+    }
+
+    function hasUserManagementAccess() { return hasGlobalFacilityAccess(); }
+
+    const ROLE_RESPONSIBILITY_OPTIONS = [
+      { key: "view_records", label: "View records in the assigned area" },
+      { key: "manage_department_users", label: "Add and edit users in the assigned department" },
+      { key: "manage_inventory", label: "Add and edit assets and inventory in the assigned area" },
+      { key: "manage_stock", label: "Manage and track stock" },
+      { key: "request_user_deletion", label: "Request user deletion approval" },
+      { key: "approve_user_deletion", label: "Approve or reject user deletion requests" },
+    ];
+    const DEFAULT_ROLE_DEFINITIONS = [
+      {
+        name: "General Facility In-Charge",
+        scope: "facility",
+        department: "",
+        responsibilities: ["manage_department_users", "manage_inventory", "manage_stock", "approve_user_deletion"],
+      },
+      {
+        name: "Department In-Charge",
+        scope: "department",
+        department: "",
+        responsibilities: ["manage_department_users", "manage_inventory", "request_user_deletion"],
+      },
+      {
+        name: "Stores Person",
+        scope: "facility_department",
+        department: "",
+        responsibilities: ["manage_inventory", "manage_stock"],
+      },
+    ];
+
+    function escapeRoleText(value) {
+      return String(value ?? "").replace(/[&<>"']/g, char => ({
+        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;",
+      })[char]);
+    }
+
+    function getRoleDefinitions() {
+      try {
+        const stored = localStorage.getItem("roleDefinitions");
+        if (stored === null) return DEFAULT_ROLE_DEFINITIONS.map(role => ({ ...role, responsibilities: [...role.responsibilities] }));
+        const roles = JSON.parse(stored);
+        if (!Array.isArray(roles)) throw new Error("Saved role definitions are not a list.");
+        return roles;
+      } catch (error) {
+        console.error("Could not load role definitions.", error);
+        toast("Could not load saved role definitions.", "error");
+        return [];
+      }
+    }
+
+    function saveRoleDefinitions(roles) {
+      try {
+        localStorage.setItem("roleDefinitions", JSON.stringify(roles));
+        return true;
+      } catch (error) {
+        console.error("Could not save role definitions.", error);
+        toast("Could not save role definitions in this browser.", "error");
+        return false;
+      }
+    }
+
+    function getRoleScopeLabel(role) {
+      const scopeLabels = {
+        facility: "Assigned facility",
+        department: role.department ? `Department: ${role.department}` : "Assigned department",
+        facility_department: "Assigned facility or department",
+      };
+      return scopeLabels[role.scope] || "Not specified";
+    }
+
+    function renderRoleDefinitions() {
+      const tbody = document.getElementById("role-definitions-body");
+      if (!tbody) return;
+      const roles = getRoleDefinitions();
+      if (!roles.length) {
+        tbody.innerHTML = emptyRow(4, "No roles defined");
+        return;
+      }
+      tbody.innerHTML = roles.map((role, index) => {
+        const responsibilities = ROLE_RESPONSIBILITY_OPTIONS
+          .filter(option => (role.responsibilities || []).includes(option.key))
+          .map(option => option.label);
+        return `<tr>
+          <td><strong>${escapeRoleText(role.name)}</strong></td>
+          <td>${escapeRoleText(getRoleScopeLabel(role))}</td>
+          <td>${responsibilities.length ? responsibilities.map(escapeRoleText).join("<br>") : "—"}</td>
+          <td>${cfgActBtns(`editRole(${index})`, `deleteRole(${index})`, `viewRole(${index})`)}</td>
+        </tr>`;
+      }).join("");
+    }
+
+    function ensureRoleEditorModal() {
+      if (document.getElementById("roleEditorOv")) return;
+      const overlay = document.createElement("div");
+      overlay.className = "ov";
+      overlay.id = "roleEditorOv";
+      overlay.setAttribute("onclick", "bgClose(event,'roleEditorOv')");
+      overlay.innerHTML = `
+        <div class="modal">
+          <div class="mhd">
+            <div class="mhd-l">
+              <div class="m-ico" style="background:var(--blue-lt)"><i class="ti ti-shield-check" style="color:var(--blue)"></i></div>
+              <div><div class="m-title" id="role-editor-title">Add Role</div><div class="m-sub">Define role scope and responsibilities</div></div>
+            </div>
+            <button class="close-btn" onclick="closeOv('roleEditorOv')"><i class="ti ti-x"></i></button>
+          </div>
+          <div class="mbody">
+            <div class="fg" style="margin-bottom:14px">
+              <label for="role-editor-name">Role name *</label>
+              <input class="fi" id="role-editor-name" type="text" maxlength="100" placeholder="e.g. In-Charge — Female Ward" />
+            </div>
+            <div class="fgrid" style="margin-bottom:14px">
+              <div class="fg">
+                <label for="role-editor-scope">Access scope *</label>
+                <select class="fi" id="role-editor-scope">
+                  <option value="facility">Assigned facility</option>
+                  <option value="department">Assigned department</option>
+                  <option value="facility_department">Assigned facility or department</option>
+                </select>
+              </div>
+              <div class="fg">
+                <label for="role-editor-department">Department</label>
+                <input class="fi" id="role-editor-department" type="text" maxlength="100" placeholder="e.g. Female Ward" />
+              </div>
+            </div>
+            <div class="fg">
+              <label>Responsibilities</label>
+              <div id="role-editor-responsibilities" style="display:grid;gap:10px;margin-top:4px"></div>
+            </div>
+          </div>
+          <div class="mft">
+            <button class="btn btn-ghost" onclick="closeOv('roleEditorOv')">Cancel</button>
+            <button class="btn btn-primary" id="role-editor-save" onclick="saveRoleDefinition()"><i class="ti ti-check"></i> Save Role</button>
+          </div>
+        </div>`;
+      document.body.appendChild(overlay);
+      document.getElementById("role-editor-responsibilities").innerHTML = ROLE_RESPONSIBILITY_OPTIONS.map(option => `
+        <label style="display:flex;align-items:flex-start;gap:8px;text-transform:none;font-size:13px;font-weight:400;color:var(--text)">
+          <input type="checkbox" value="${option.key}" style="margin-top:2px" />
+          <span>${escapeRoleText(option.label)}</span>
+        </label>`).join("");
+    }
+
+    let _roleEditorIndex = null;
+
+    function openRoleEditor(index = null, mode = "edit") {
+      ensureRoleEditorModal();
+      const roles = getRoleDefinitions();
+      const role = index === null ? null : roles[index];
+      if (index !== null && !role) {
+        toast("Role not found.", "error");
+        return;
+      }
+      _roleEditorIndex = index;
+      document.getElementById("role-editor-title").textContent =
+        mode === "view" ? "View Role" : (index === null ? "Add Role" : "Edit Role");
+      document.getElementById("role-editor-name").value = role?.name || "";
+      document.getElementById("role-editor-scope").value = role?.scope || "department";
+      document.getElementById("role-editor-department").value = role?.department || "";
+      document.querySelectorAll("#role-editor-responsibilities input").forEach(input => {
+        input.checked = (role?.responsibilities || []).includes(input.value);
+        input.disabled = mode === "view";
+      });
+      document.getElementById("role-editor-name").disabled = mode === "view";
+      document.getElementById("role-editor-scope").disabled = mode === "view";
+      document.getElementById("role-editor-department").disabled = mode === "view";
+      document.getElementById("role-editor-save").style.display = mode === "view" ? "none" : "";
+      openOv("roleEditorOv");
+    }
+
+    function viewRole(index) { openRoleEditor(index, "view"); }
+    function editRole(index) { openRoleEditor(index, "edit"); }
+
+    function saveRoleDefinition() {
+      const name = document.getElementById("role-editor-name").value.trim();
+      const scope = document.getElementById("role-editor-scope").value;
+      const department = document.getElementById("role-editor-department").value.trim();
+      const responsibilities = Array.from(document.querySelectorAll("#role-editor-responsibilities input:checked"))
+        .map(input => input.value);
+      if (!name) {
+        toast("Enter a role name.", "error");
+        return;
+      }
+      if (scope === "department" && !department) {
+        toast("Enter the department for this role.", "error");
+        return;
+      }
+      const roles = getRoleDefinitions();
+      const duplicateRole = roles.some((role, index) =>
+        index !== _roleEditorIndex && String(role.name || "").trim().toLowerCase() === name.toLowerCase()
+      );
+      if (duplicateRole) {
+        toast("A role with this name already exists.", "error");
+        return;
+      }
+      if (!responsibilities.length) {
+        toast("Select at least one responsibility.", "error");
+        return;
+      }
+
+      const role = { name, scope, department, responsibilities };
+      if (_roleEditorIndex === null) roles.push(role);
+      else roles[_roleEditorIndex] = role;
+      if (!saveRoleDefinitions(roles)) return;
+      closeOv("roleEditorOv");
+      renderRoleDefinitions();
+      toast(_roleEditorIndex === null ? "Role added." : "Role updated.", "success");
+    }
+
+    function deleteRole(index) {
+      const roles = getRoleDefinitions();
+      const role = roles[index];
+      if (!role) {
+        toast("Role not found.", "error");
+        return;
+      }
+      if (!confirm(`Delete the "${role.name}" role definition?`)) return;
+      roles.splice(index, 1);
+      if (!saveRoleDefinitions(roles)) return;
+      renderRoleDefinitions();
+      toast("Role deleted.", "success");
+    }
+
     // ── Users (real API, real edit/delete modal) ──
     async function renderUserSettings() {
       const tbody = document.getElementById("user-body"); if (!tbody) return;
-      tbody.innerHTML = loadingRow(5);
-      const users = await UserAPI.getAll();
-      _usersCache = Array.isArray(users) ? users : (users?.results || []);
+      tbody.innerHTML = loadingRow(6);
+      const users = await UserAPI.getAll(`?page=${USER_PAGE}&page_size=${PAGE_SIZE}`);
+      const allUsers = Array.isArray(users) ? users : (users?.results || []);
+      const total = users?.count ?? allUsers.length;
+      const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
+      if (USER_PAGE > totalPages) {
+        USER_PAGE = totalPages;
+        return renderUserSettings();
+      }
+      const pageUsers = Array.isArray(users)
+        ? allUsers.slice((USER_PAGE - 1) * PAGE_SIZE, USER_PAGE * PAGE_SIZE)
+        : allUsers;
+      _usersCache = pageUsers;
       const summary = document.getElementById("user-summary");
-      if (summary) summary.textContent = `${_usersCache.length} user${_usersCache.length === 1 ? "" : "s"}`;
-      if (!_usersCache.length) { tbody.innerHTML = emptyRow(5, "No users found"); return; }
+      if (summary) summary.textContent = `${total} user${total === 1 ? "" : "s"}`;
+      const pagination = document.getElementById("user-pg");
+      if (pagination) {
+        pagination.innerHTML = paginationBar(
+          USER_PAGE, total, PAGE_SIZE,
+          "changeUserPage(-1)", "changeUserPage(1)"
+        );
+      }
+      if (!_usersCache.length) {
+        tbody.innerHTML = emptyRow(6, "No users found");
+        return;
+      }
       tbody.innerHTML = _usersCache.map(u => {
         const role = getRoleDisplay(u);
-        const lastLogin = u.last_login
-          ? `<span title="${new Date(u.last_login).toLocaleString()}">${timeAgo(u.last_login)}</span>`
+        const apiLoginAt = [u.last_login, u.lastLogin, u.last_login_at, u.lastLoginAt, u.last_login_time, u.lastLoginTime]
+          .find(value => value && Number.isFinite(Date.parse(value)));
+        const isCurrentUser = getUserLoginIdentity(u) && getUserLoginIdentity(u) === localStorage.getItem("lastLoginUser");
+        const localLoginAt = isCurrentUser ? localStorage.getItem("lastLoginAt") : null;
+        const loginAt = apiLoginAt || localLoginAt;
+        const lastLogin = loginAt
+          ? `<span title="${new Date(loginAt).toLocaleString()}${apiLoginAt ? "" : " (this browser's sign-in time)"}">${timeAgo(loginAt)}</span>`
           : `<span style="color:var(--light);font-style:italic">Never</span>`;
         return `<tr>
+      <td style="font-family:var(--mono);font-size:11px;white-space:nowrap">${u.id ?? "—"}</td>
       <td><div class="acell">
         <div class="acell-ico" style="background:var(--blue-lt)"><i class="ti ti-user" style="color:var(--blue)"></i></div>
-        <div><div class="acell-name">${u.email || u.username}</div><div class="acell-id">ID: ${u.id} · ${u.first_name || ""} ${u.last_name || ""}</div></div>
+        <div><div class="acell-name">${u.email || u.username}</div><div class="acell-id">${u.first_name || ""} ${u.last_name || ""}</div></div>
       </div></td>
       <td><span class="badge ${getRoleBadgeClass(role)}">${role}</span></td>
       <td style="font-family:var(--mono);font-size:11px;color:var(--muted)">${lastLogin}</td>
       <td><span class="badge ${u.is_active !== false ? "b-active" : "b-inactive"}">${u.is_active !== false ? "Active" : "Inactive"}</span></td>
-      <td>${cfgActBtns(`editUser(${u.id})`, `deleteUser(${u.id},'${(u.email || "").replace(/'/g, "\\'")}')`)}</td>
+      <td>${hasUserManagementAccess() ? cfgActBtns(`editUser(${u.id})`, `deleteUser(${u.id},'${(u.email || "").replace(/'/g, "\\'")}')`) : "—"}</td>
     </tr>`;
       }).join("");
     }
 
+    function changeUserPage(direction) {
+      USER_PAGE = Math.max(1, USER_PAGE + direction);
+      renderUserSettings();
+    }
+
     function openAddUser() {
+      if (!hasUserManagementAccess()) {
+        toast("Only Administrators and System Managers can create accounts.", "error");
+        return;
+      }
       document.getElementById("userEditId").value = "";
       document.getElementById("userEmail").value = "";
       document.getElementById("userRole").value = "Viewer";
@@ -8130,6 +9768,10 @@
     }
 
     function editUser(id) {
+      if (!hasUserManagementAccess()) {
+        toast("Only Administrators and System Managers can manage user accounts.", "error");
+        return;
+      }
       const u = _usersCache.find(x => x.id === id);
       if (!u) return;
       document.getElementById("userEditId").value = id;
@@ -8143,6 +9785,10 @@
       const email = document.getElementById("userEmail").value.trim();
       const role = document.getElementById("userRole").value;
       const editId = document.getElementById("userEditId").value;
+      if (!hasUserManagementAccess()) {
+        toast("Only Administrators and System Managers can manage user accounts.", "error");
+        return;
+      }
       if (!email) { toast("Email required", "error"); return; }
 
       let res;
@@ -8171,6 +9817,10 @@
       }
     }
     async function deleteUser(id, email) {
+      if (!hasUserManagementAccess()) {
+        toast("Only Administrators and System Managers can manage user accounts.", "error");
+        return;
+      }
       if (!confirm(`Remove user "${email}"?`)) return;
       const res = await UserAPI.delete(id);
       if (res !== null) {
@@ -8256,10 +9906,10 @@
       renderCatTable();
       if (CFG.categories.length) {
         const keep = CFG.categories.find(c => c.id === activeCat);
-        await selectCat(keep ? activeCat : CFG.categories[0].id);
+        await selectCat(keep ? activeCat : CFG.categories[0].id, null);
       } else {
         activeCat = null;
-        const btn = document.getElementById("catSubAddBtn"); if (btn) btn.disabled = true;
+        activeSubcategory = null;
         const subBody = document.getElementById("cat-sub-body"); if (subBody) subBody.innerHTML = emptyRow(5, "No categories yet");
       }
     }
@@ -8267,24 +9917,42 @@
       const b = document.getElementById("cat-body"); if (!b) return;
       b.innerHTML = CFG.categories.length ? CFG.categories.map(c => `<tr class="cat-row${c.id === activeCat ? " row-active" : ""}" id="cat-row-${c.id}" onclick="selectCat('${c.id}')">
     <td><div style="display:flex;align-items:center;gap:9px"><i class="ti ${c.icon || "ti-category"}" style="font-size:17px;color:var(--${c.color || "blue"})"></i><strong>${c.name}</strong></div></td>
-    <td><span class="badge b-info">${c.subtypeCount ?? 0}</span></td>
     <td><span class="badge b-teal">${c.assetCount ?? 0}</span></td>
     <td onclick="event.stopPropagation()">${cfgActBtns(`cfEdit('topcat','${c.id}')`, `cfDel('topcat','${c.id}')`)}</td>
-  </tr>`).join("") : emptyRow(4, "No categories yet");
+  </tr>`).join("") : emptyRow(3, "No categories yet");
     }
-    async function selectCat(catId) {
+    function switchCategoryTab(tab) {
+      const showCategories = tab === "categories";
+      const showSubCategories = tab === "sub-categories";
+      const showDeviceTypes = tab === "device-types";
+      document.getElementById("category-list-section").style.display = showCategories ? "" : "none";
+      document.getElementById("category-subcategories-section").style.display = showSubCategories ? "" : "none";
+      document.getElementById("category-device-types-section").style.display = showDeviceTypes ? "" : "none";
+      document.querySelectorAll("#ss-categories [data-category-tab]").forEach(item => {
+        const active = item.dataset.categoryTab === tab;
+        item.classList.toggle("active", active);
+        item.setAttribute("aria-selected", active ? "true" : "false");
+      });
+    }
+    async function selectCat(catId, nextTab = "sub-categories") {
       activeCat = catId;
+      activeSubcategory = null;
       document.querySelectorAll(".cat-row").forEach(r => r.classList.remove("row-active"));
       document.getElementById("cat-row-" + catId)?.classList.add("row-active");
-      const btn = document.getElementById("catSubAddBtn"); if (btn) btn.disabled = false;
-      const meta = CFG.categories.find(c => c.id === catId);
       const titleEl = document.getElementById("sub-table-title");
-      if (meta && titleEl) titleEl.innerHTML = `<i class="ti ${meta.icon || "ti-category"}" style="color:var(--${meta.color || "blue"})"></i> ${meta.name} — Device Types`;
+      if (titleEl) titleEl.innerHTML = `<i class="ti ti-box"></i> Select a sub category to manage its device types`;
       const body = document.getElementById("cat-sub-body");
-      if (!body) return;
-      body.innerHTML = loadingRow(5);
-      CFG.categorySubtypes[catId] = await fetchListSafe(() => CategoryAPI.getSubtypes(catId), "device types");
-      renderCatSubTable();
+      if (body) body.innerHTML = emptyRow(5, "Select a sub category to view its device types");
+      if (nextTab) switchCategoryTab(nextTab);
+    }
+    function selectSubcategory(subcategoryId, subcategoryName) {
+      activeSubcategory = { id: subcategoryId, name: subcategoryName };
+      const titleEl = document.getElementById("sub-table-title");
+      if (titleEl) titleEl.innerHTML = `<i class="ti ti-box"></i> ${activeCat ? `${CFG.categories.find(category => category.id === activeCat)?.name || "Category"} — ` : ""}${subcategoryName} — Device Types`;
+      const body = document.getElementById("cat-sub-body");
+      if (body) body.innerHTML = emptyRow(5, "Device types for this sub category will appear when the endpoint is available");
+      const btn = document.getElementById("catSubAddBtn"); if (btn) btn.disabled = false;
+      switchCategoryTab("device-types");
     }
     function renderCatSubTable() {
       const b = document.getElementById("cat-sub-body"); if (!b) return;
@@ -8471,7 +10139,7 @@
     <td style="color:var(--muted);font-size:12px">${inv.invitedBy || "—"}</td>
     <td style="font-family:var(--mono);font-size:11px;color:var(--muted)">${inv.expires || "—"}</td>
     <td><div class="cfg-actions"><button class="cfg-act s" onclick="resendInvite('${inv.id}')" title="Resend"><i class="ti ti-send"></i></button>
-    <button class="cfg-act d" onclick="cfDel('inv','${inv.id}')" title="Revoke"><i class="ti ti-x"></i></button></div></td>
+    <button class="cfg-act d" onclick="cfDel('inv','${inv.id}')" title="Revoke"><i class="ti ti-trash"></i></button></div></td>
   </tr>`).join("") : emptyRow(5, "No pending invitations");
     }
     async function resendInvite(id) {
@@ -8486,6 +10154,10 @@
     }
 
     async function openInviteModal() {
+      if (!hasUserManagementAccess()) {
+        toast("Only Administrators and System Managers can create accounts.", "error");
+        return;
+      }
       inviteStep = 1;
       ["inv-first", "inv-last", "inv-email", "inv-phone", "inv-empid", "inv-pwd", "inv-cpwd", "inv-note", "inv-location"].forEach(id => { const el = document.getElementById(id); if (el) el.value = ""; });
       const roleEl = document.getElementById("inv-role"); if (roleEl) roleEl.value = "";
@@ -8534,7 +10206,9 @@
       } else if (step === 2) {
         const first = document.getElementById("inv-first").value.trim();
         const last = document.getElementById("inv-last").value.trim();
-        const email = document.getElementById("inv-email").value.trim();
+        const emailInput = document.getElementById("inv-email");
+        const email = emailInput.value.trim();
+        emailInput.value = email;
         const role = document.getElementById("inv-role").value;
         document.getElementById("inv-email-preview").textContent = email || "—";
         document.getElementById("inv-name-preview").textContent = `${first} ${last}`.trim() || "—";
@@ -8545,7 +10219,6 @@
         if (expPrev) expPrev.textContent = document.getElementById("inv-expires")?.value || "—";
         const empidPrev = document.getElementById("inv-empid-preview");
         if (empidPrev) empidPrev.textContent = document.getElementById("inv-empid")?.value || "—";
-        document.getElementById("inv-login-url").textContent = `→ ${window.location.origin}/login`;
         btn.innerHTML = '<i class="ti ti-send"></i> Send Invitation';
         btn.style.display = ""; footer.querySelector(".btn-ghost").style.display = "";
       } else {
@@ -8561,20 +10234,26 @@
       }
     }
     async function inviteNext() {
+      if (!hasUserManagementAccess()) {
+        toast("Only Administrators and System Managers can create accounts.", "error");
+        return;
+      }
       if (inviteStep === 1) {
         const first = document.getElementById("inv-first").value.trim();
-        const email = document.getElementById("inv-email").value.trim();
+        const emailInput = document.getElementById("inv-email");
+        const email = emailInput.value.trim();
+        emailInput.value = email;
         const role = document.getElementById("inv-role").value;
         const facility = document.getElementById("inv-facility")?.value || "";
         if (!first) { toast("Please enter the first name.", "error"); return; }
-        if (!email || !email.includes("@")) { toast("Please enter a valid email address.", "error"); return; }
+        if (!emailInput.checkValidity()) { toast("Please enter a valid email address.", "error"); return; }
         if (!role) { toast("Please select a role.", "error"); return; }
         if (!UNSCOPED_ROLES.includes(role) && !facility) { toast("Please select a facility for this role.", "error"); return; }
         updateInviteStep(2);
       } else if (inviteStep === 2) {
         const first = document.getElementById("inv-first").value.trim();
         const last = document.getElementById("inv-last").value.trim();
-        const email = document.getElementById("inv-email").value.trim();
+        const recipientEmail = document.getElementById("inv-email").value.trim();
         const role = document.getElementById("inv-role").value;
         const phone = document.getElementById("inv-phone").value.trim();
         const empid = document.getElementById("inv-empid").value.trim();
@@ -8585,14 +10264,15 @@
         const facilityName = facilityEl?.options[facilityEl.selectedIndex]?.text || "";
         const location = document.getElementById("inv-location")?.value.trim() || "";
         const res = await UserAPI.invite({
-          email, role, first_name: first, last_name: last, phone,
+          email: recipientEmail, role, first_name: first, last_name: last, phone,
           employee_id: empid, invited_by: invitedBy, expires: expires,
           facility: facilityId || null, Facility: facilityId || null,
           facility_name: facilityName || "", location: location || "",
         });
         if (!res) { toast("Failed to send invitation.", "error"); return; }
-        setRoleOverride(res.id || res.user?.id || email, role);
-        setFacilityOverride(res.id || res.user?.id || email, facilityId, facilityName, location);
+        setRoleOverride(res.id || res.user?.id || recipientEmail, role);
+        setFacilityOverride(res.id || res.user?.id || recipientEmail, facilityId, facilityName, location);
+        document.getElementById("inv-done-email").textContent = recipientEmail;
         updateInviteStep(3);
       }
     }
@@ -8851,7 +10531,51 @@
 
 
     function catAdd() { openCfgModal("Category", "category"); }
-    function catSubAdd() { if (!activeCat) { toast("Select a category first.", "error"); return; } openCfgModal("Device Type", "box"); }
+    function openHierarchyDraft(type) {
+      const isSubcategory = type === "subcategory";
+      const categoryName = CFG.categories.find(category => category.id === activeCat)?.name || "No category selected";
+      const title = isSubcategory ? "Sub Category" : "Device Type";
+
+      document.getElementById("cfgTitle").textContent = `Add ${title}`;
+      document.getElementById("cfgSub").textContent = isSubcategory
+        ? "Add a sub category under the selected category"
+        : "Add a device type under the selected sub category";
+      document.getElementById("cfgIcoI").className = isSubcategory ? "ti ti-folders" : "ti ti-box";
+      document.getElementById("cfgBody").innerHTML = isSubcategory
+        ? `<div class="fg"><label>Parent Category *</label><select class="fi" id="hierarchyDraftCategory"></select></div>
+           <div class="fg" style="margin-top:12px"><label>Sub Category Name *</label><input type="text" class="fi" id="hierarchyDraftName" placeholder="e.g. Networking" /></div>`
+        : `<div class="fg"><label>Parent Category</label><input class="fi" value="${categoryName}" readonly /></div>
+           <div class="fg" style="margin-top:12px"><label>Parent Sub Category</label><select class="fi" id="hierarchyDraftSubcategory"></select></div>
+           <div class="fg" style="margin-top:12px"><label>Device Type Name *</label><input type="text" class="fi" id="hierarchyDraftName" placeholder="e.g. Switch" /></div>
+           <div class="fgrid" style="margin-top:12px"><div class="fg"><label>Tabler Icon Class</label><input type="text" class="fi" id="hierarchyDraftIcon" placeholder="e.g. ti-switch-2" /></div>
+           <div class="fg"><label>ID Prefix</label><input type="text" class="fi" id="hierarchyDraftPrefix" maxlength="4" placeholder="e.g. SW" /></div></div>`;
+      if (isSubcategory) {
+        const categorySelect = document.getElementById("hierarchyDraftCategory");
+        categorySelect.add(new Option("Select a category", ""));
+        CFG.categories.forEach(category => categorySelect.add(new Option(category.name, category.id)));
+        categorySelect.value = activeCat || "";
+      } else {
+        const subcategorySelect = document.getElementById("hierarchyDraftSubcategory");
+        const subcategories = Array.from(document.querySelectorAll("#cat-subcategory-body tr"))
+          .filter(row => row.children.length === 3 && (!row.dataset.categoryId || String(row.dataset.categoryId) === String(activeCat)))
+          .map(row => {
+            const name = row.children[0].textContent.trim();
+            return { id: row.dataset.subcategoryId || name, name };
+          })
+          .filter(item => item.name);
+
+        subcategorySelect.add(new Option(subcategories.length ? "Select a sub category" : "No sub categories available", ""));
+        subcategories.forEach(item => subcategorySelect.add(new Option(item.name, item.id)));
+        if (activeSubcategory) subcategorySelect.value = String(activeSubcategory.id);
+        subcategorySelect.onchange = () => {
+          activeSubcategory = subcategories.find(item => String(item.id) === subcategorySelect.value) || null;
+        };
+      }
+      document.getElementById("cfgSaveBtn").onclick = () => {
+        toast(`${title} endpoint is not connected yet.`, "info");
+      };
+      openOv("cfgOv");
+    }
     function mfgAdd() {
       document.getElementById("cfgTitle").textContent = "Add Manufacturer";
       document.getElementById("cfgSub").textContent = "Register a hardware or software manufacturer";
@@ -9402,8 +11126,8 @@
     async function cfDel(type, id) {
       if (!confirm("Are you sure you want to delete this item?")) return;
       const res = await DELETE_HANDLERS[type](id);
-      if (res !== null) { toast("Item removed.", "success"); RELOAD_AFTER_DELETE[type](); }
-      else toast("Failed to remove item.", "error");
+      if (res !== null) { toast("Item removed.", "success"); RELOAD_AFTER_DELETE[type]?.(); }
+      else toast("Delete failed", "error");
     }
 
     // ===================== PROFILE =====================
@@ -9517,6 +11241,7 @@
       </div></td>
     </tr>`).join("")}
   </tbody></table>`;
+      enhanceMaintenanceTableControls(el);
     }
 
     async function renderMaintenanceScheduled() {
@@ -9545,6 +11270,7 @@
       </div></td>
     </tr>`).join("")}
   </tbody></table>`;
+      enhanceMaintenanceTableControls(el);
     }
 
     async function renderMaintenanceHistory() {
@@ -9568,6 +11294,7 @@
       <td style="color:var(--muted)">${r.notes || "—"}</td>
     </tr>`).join("")}
   </tbody></table>`;
+      enhanceMaintenanceTableControls(el);
     }
 
     async function exportMaintHistory() {
@@ -9608,19 +11335,20 @@
       </div></td>
     </tr>`).join("")}
   </tbody></table>`;
+      enhanceMaintenanceTableControls(el);
     }
 
     async function deleteMaintScheduled(id) {
-      if (!confirm("Delete this task?")) return;
+      if (!confirm("Delete this scheduled task?")) return;
       const res = await MaintenanceAPI.deleteScheduled(id);
-      if (res !== null) { toast("Task deleted", "info"); renderMaintenanceScheduled(); }
+      if (res !== null) { toast("Task deleted", "success"); renderMaintenanceScheduled(); }
       else toast("Delete failed", "error");
     }
 
     async function deleteMaintRequest(id) {
-      if (!confirm("Delete this request?")) return;
+      if (!confirm("Delete this maintenance request?")) return;
       const res = await MaintenanceAPI.deleteRequest(id);
-      if (res !== null) { toast("Request deleted", "info"); renderMaintenanceRequests(); }
+      if (res !== null) { toast("Request deleted", "success"); renderMaintenanceRequests(); }
       else toast("Delete failed", "error");
     }
 
@@ -9915,8 +11643,11 @@
     let CURRENT_USER_ROLE = "User";
     let CURRENT_USER_FACILITY_ID = null;
     let CURRENT_USER_FACILITY_NAME = "";
-    const UNSCOPED_ROLES = ["Administrator", "System Manager"];
-    function isFacilityScoped() { return !UNSCOPED_ROLES.includes(CURRENT_USER_ROLE); }
+    const UNSCOPED_ROLES = ["administrator", "system manager", "general system manager"];
+    function hasGlobalFacilityAccess() {
+      return UNSCOPED_ROLES.includes(String(CURRENT_USER_ROLE || "").trim().toLowerCase());
+    }
+    function isFacilityScoped() { return !hasGlobalFacilityAccess(); }
 
     async function loadUserProfile() {
       const p = await UserAPI.getProfile();
@@ -9926,10 +11657,20 @@
       const role = p.role || "User";
       const email = p.email || "";
 
-      const fac = getFacilityForUser({ ...p, id: p.id || email });
+      const profileFacility = p.facility || p.Facility || p.facility_id || p.facilityId || null;
+      const profileFacilityId = getFacilityId(profileFacility);
+      const profileFacilityName = typeof profileFacility === "object"
+        ? profileFacility.name || profileFacility.facility_name || ""
+        : "";
       CURRENT_USER_ROLE = role;
-      CURRENT_USER_FACILITY_ID = fac.facilityId;
-      CURRENT_USER_FACILITY_NAME = fac.facilityName;
+      CURRENT_USER_FACILITY_ID = profileFacilityId;
+      CURRENT_USER_FACILITY_NAME = p.facility_name || p.Facility_name || profileFacilityName;
+      try {
+        const storedUser = JSON.parse(localStorage.getItem("user") || "{}");
+        localStorage.setItem("user", JSON.stringify({ ...storedUser, ...p, role }));
+      } catch (e) {
+        console.warn("Could not cache the profile role", e);
+      }
 
       document.getElementById("sb-av").textContent = av;
       document.getElementById("sb-name").textContent = name;
@@ -9956,6 +11697,7 @@
     function closeAllDD() { document.querySelectorAll(".dd-menu").forEach(m => m.classList.remove("open")); }
     function openSignOut() { document.getElementById("signoutOv")?.classList.add("open"); closeAllDD(); }
     function doSignOut() {
+      recordActivity("Signed out", "Session", "User signed out");
       localStorage.removeItem("token");
       localStorage.removeItem("refreshToken");
       localStorage.removeItem("user");
@@ -10018,6 +11760,9 @@
 
       // Load initial dashboard
       await loadDashboard();
+      updateDesktopNotificationButton();
+      await refreshNotifications({ notifyNew: false });
+      startNotificationPolling();
     });
   </script>
 </body>

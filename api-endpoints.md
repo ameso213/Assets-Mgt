@@ -37,9 +37,21 @@ This file documents the recommended backend endpoints for the Resource Managemen
 ## Facilities
 - `GET /api/Facilities`
 
+## Facility-scoped access
+- Administrators and System Managers (including General System Manager) may access system-wide data.
+- For every other role, derive the permitted facility from the authenticated user's server-side profile, which must expose a facility ID as `facility_id` or `facility.id`. Scope asset, component, consumable, accessory, movement, maintenance, alert, user-directory, dashboard, and analysis reads to that facility.
+- Enforce this scope on the server for collection, detail, export, and write endpoints. Treat a client-supplied `facility` query parameter as a filter only; never use it to grant access. Reject requests for another facility and force newly created records to the authenticated user's permitted facility.
+- Return facility identifiers on scoped inventory, movement, maintenance, alert, and user records so the frontend can apply its display-level scope as a defense in depth.
+
+The frontend adds `?facility=<assigned facility id>` to facility-owned reads, filters returned records before rendering, and fails closed when a scoped user has no assigned facility. Server-side authorization is required; client-side filtering alone is not an access-control boundary.
+
 ## Alerts
-- `GET /api/alerts`
-- `POST /api/alerts`
+- `GET /api/alerts/?page_size=100` — Return alerts for the authenticated user as a list or paginated `results` list. Each alert should include an `id`, title/message, creation time, severity/type, and read/resolved state.
+- `POST /api/alerts/` — Create an alert for its intended recipient(s). The backend must create alert records when configured events occur; polling the endpoint cannot create alerts by itself.
+- `POST /api/alerts/mark_all_read/` — Mark the authenticated user's alerts as read.
+- `PATCH /api/alerts/:id/` — Update an alert, including `{ "resolved": true }`.
+
+The frontend checks for new alerts on startup, when the notification menu opens, when the tab becomes visible, and every 30 seconds while the app is open. Desktop notifications require the user to enable browser permission from the notification menu. Email delivery and generating alerts for events must be implemented by the backend.
 
 ## Settings
 - `GET /api/settings/categories`
@@ -47,6 +59,10 @@ This file documents the recommended backend endpoints for the Resource Managemen
 - `GET /api/settings/users`
 - `GET /api/settings/suppliers`
 - `PUT /api/settings/:section`
+
+## Invitations
+- `POST /api/invitations/` — Create an invitation, generate a secure activation link, and email it to the address in the `email` field.
+- `POST /api/invitations/:id/resend/` — Resend the invitation link to the email address associated with the invitation.
 
 ## Account Settings
 - `GET /api/account-settings`

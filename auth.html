@@ -571,13 +571,10 @@
           </span>
         </button>
 
-        <div class="link-row">
-          Don't have an account? <button class="as-link" onclick="showPage('register')">Create account</button>
-        </div>
       </div>
 
       <!-- PAGE: REGISTER -->
-      <div class="page" id="page-register">
+      <template id="disabled-registration-template">
         <button class="back-btn" onclick="showPage('login')">
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
           Back to sign in
@@ -754,7 +751,7 @@
         <div class="link-row">
           Already have an account? <button class="as-link" onclick="showPage('login')">Sign in</button>
         </div>
-      </div>
+      </template>
 
       <!-- PAGE: VERIFY OTP -->
       <div class="page" id="page-verify">
@@ -964,7 +961,6 @@
 // ─── Page navigation ───────────────────────────────────────────────
 const headerMap = {
   login:         { title: 'Welcome to Hospital Resource Mgt', sub: 'Secure patient & clinical management' },
-  register:      { title: 'Create Your Account',             sub: 'Join Hospital Resource Mgt today' },
   verify:        { title: 'Verify Your Email',               sub: 'One last step to activate your account' },
   forgot:        { title: 'Forgot Password?',                sub: "We'll help you recover access" },
   'forgot-sent': { title: 'Email Sent!',                     sub: 'Check your inbox for the reset link' },
@@ -973,16 +969,17 @@ const headerMap = {
 };
 
 function showPage(id) {
+  if (id === 'register') {
+    showPage('login');
+    showAlert('login-alert', 'info', 'Accounts are created by an Administrator or System Manager after sign-in.');
+    return;
+  }
   document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
   document.getElementById('page-' + id).classList.add('active');
   const h = headerMap[id] || headerMap.login;
   document.getElementById('header-title').textContent = h.title;
   document.getElementById('header-sub').textContent   = h.sub;
   document.querySelectorAll('.alert').forEach(a => { a.className = 'alert'; a.textContent = ''; });
-  if (id === 'register') {
-    const el = document.getElementById('reg-empid');
-    if (el && !el.value) el.value = generateEmpId();
-  }
 }
 
 function showAlert(id, type, msg) {
@@ -1019,7 +1016,6 @@ function applyStrength(barId, textId, val) {
   if (textId) document.getElementById(textId).textContent = val ? strengthLabels[s] + ' password' : 'Enter a password';
 }
 
-function checkStrength(v)      { applyStrength('strength-bar', 'strength-text', v); }
 function checkStrengthReset(v) {
   applyStrength('reset-strength-bar', null, v);
   const rules = [
@@ -1090,22 +1086,10 @@ function resendCode() {
   startCountdown();
 }
 
-// ─── Employee ID generator ─────────────────────────────────────────
-function generateEmpId() {
-  const rand = Math.floor(Math.random() * 90000) + 10000;
-  const year = new Date().getFullYear();
-  return `EMP-${year}-${rand}`;
-}
-
-function regenerateEmpId() {
-  document.getElementById('reg-empid').value = generateEmpId();
-}
-
 // ─── API config ────────────────────────────────────────────────────
 const API_BASE_URL = "https://esthernagawa.pythonanywhere.com/api/auth";
 const API = {
   login:         `${API_BASE_URL}/login/`,
-  register:      `${API_BASE_URL}/register/`,
   refresh:       `${API_BASE_URL}/refresh/`,
   verify:        `${API_BASE_URL}/verify/`,
   forgotPassword:`${API_BASE_URL}/forgot-password/`,
@@ -1113,6 +1097,25 @@ const API = {
 };
 
 // ─── Handlers ──────────────────────────────────────────────────────
+function recordAuthActivity(action, actor, role, detail) {
+  try {
+    const entries = JSON.parse(localStorage.getItem('activityLog') || '[]');
+    const activity = Array.isArray(entries) ? entries : [];
+    activity.unshift({
+      id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+      timestamp: new Date().toISOString(),
+      actor: actor || 'Unknown user',
+      role: role || '',
+      action,
+      target: 'Account',
+      detail,
+    });
+    localStorage.setItem('activityLog', JSON.stringify(activity.slice(0, 500)));
+  } catch (err) {
+    console.warn('Could not save activity log entry', err);
+  }
+}
+
 async function handleLogin(btn) {
   const email    = document.getElementById('login-email').value.trim();
   const password = document.getElementById('login-pwd').value;
@@ -1128,7 +1131,12 @@ async function handleLogin(btn) {
     const refreshToken = data.refresh || data.refresh_token;
     if (authToken)    localStorage.setItem('token', authToken);
     if (refreshToken) localStorage.setItem('refreshToken', refreshToken);
-    localStorage.setItem('user', JSON.stringify(data.user || data));
+    const signedInUser = data.user || data;
+    localStorage.setItem('user', JSON.stringify(signedInUser));
+    const loginIdentity = String(signedInUser.email || signedInUser.username || email).trim().toLowerCase();
+    localStorage.setItem('lastLoginAt', new Date().toISOString());
+    localStorage.setItem('lastLoginUser', `email:${loginIdentity}`);
+    recordAuthActivity('Signed in', signedInUser.email || signedInUser.username || email, signedInUser.role, 'Successful login');
     window.location.href = 'index.html';
   } catch (err) {
     showAlert('login-alert', 'error', err.message);
@@ -1139,52 +1147,6 @@ async function handleLogin(btn) {
 function handleGoogleSSO() {
   showAlert('login-alert', 'info', 'Redirecting to Google sign-in…');
   setTimeout(() => { window.location.href = 'index.html'; }, 1200);
-}
-
-async function handleRegister(btn) {
-  const firstName      = document.getElementById('reg-first').value.trim();
-  const lastName       = document.getElementById('reg-last').value.trim();
-  const email          = document.getElementById('reg-email').value.trim();
-  const phone          = document.getElementById('reg-phone').value.trim();
-  const role           = document.getElementById('reg-role').value;
-  const dept           = document.getElementById('reg-dept').value;
-  const empid          = document.getElementById('reg-empid').value;
-  const password       = document.getElementById('reg-pwd').value;
-  const confirmPassword= document.getElementById('reg-cpwd').value;
-  const agreed         = document.getElementById('agree-terms').checked;
-
-  if (!firstName || !lastName || !email || !password) {
-    showAlert('reg-alert', 'error', 'Please fill all required fields');
-    return;
-  }
-  if (password !== confirmPassword) {
-    showAlert('reg-alert', 'error', 'Passwords do not match');
-    return;
-  }
-  if (!agreed) {
-    // Flash the checkbox with an error ring and scroll it into view
-    const box = document.getElementById('agree-terms');
-    box.style.outline = '2px solid var(--error)';
-    document.getElementById('terms-label').scrollIntoView({ behavior: 'smooth', block: 'center' });
-    showAlert('reg-alert', 'error', 'You must agree to the Terms of Service and Privacy Policy to continue.');
-    return;
-  }
-
-  btn.classList.add('loading');
-  try {
-    const payload = { username:email, first_name:firstName, last_name:lastName, email, password, phone, department:dept, employee_id:empid };
-    if (role) payload.role = role;
-
-    const res  = await fetch(API.register, { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(payload) });
-    const data = await res.json();
-    if (!res.ok) throw new Error(JSON.stringify(data));
-
-    showAlert('reg-alert', 'success', 'Account created successfully! Please sign in.');
-    setTimeout(() => showPage('login'), 1500);
-  } catch (err) {
-    showAlert('reg-alert', 'error', err.message);
-  }
-  btn.classList.remove('loading');
 }
 
 async function handleVerify(btn) {
@@ -1238,10 +1200,6 @@ async function handleReset(btn) {
   btn.classList.remove('loading');
 }
 
-// ─── Boot ──────────────────────────────────────────────────────────
-document.addEventListener('DOMContentLoaded', () => {
-  document.getElementById('reg-empid').value = generateEmpId();
-});
 </script>
 </body>
 </html>
