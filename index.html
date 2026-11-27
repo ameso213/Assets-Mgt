@@ -1003,7 +1003,50 @@
     .settings-section .tw {
       border: 1px solid var(--border);
       border-radius: var(--rlg);
-      overflow: hidden;
+      overflow-x: auto;
+      overflow-y: hidden;
+    }
+
+    /* ── User Access: roomier, same look as the other tables ── */
+    #ss-users {
+      padding: 20px;
+    }
+
+    #ss-users .cfg-table {
+      min-width: 900px;
+      font-size: 13px;
+    }
+
+    #ss-users .cfg-table th {
+      padding: 12px 18px;
+      white-space: nowrap;
+    }
+
+    #ss-users .cfg-table td {
+      padding: 14px 18px;
+      white-space: nowrap;
+      vertical-align: middle;
+    }
+
+    #ss-users .cfg-table th:first-child,
+    #ss-users .cfg-table td:first-child {
+      width: 70px;
+    }
+
+    #ss-users .cfg-table th:nth-child(2),
+    #ss-users .cfg-table td:nth-child(2) {
+      min-width: 260px;
+    }
+
+    #ss-users .cfg-table th:last-child,
+    #ss-users .cfg-table td:last-child {
+      width: 110px;
+    }
+
+    #ss-users .pg-bar {
+      border: 1px solid var(--border);
+      border-top: 0;
+      border-radius: 0 0 var(--rlg) var(--rlg);
     }
 
     .settings-table-toolbar {
@@ -3172,6 +3215,46 @@
       background: var(--purple);
       color: #fff;
     }
+        .act-link.linked {
+      background: var(--green-lt);
+      border-color: var(--green-bd);
+      color: var(--green);
+    }
+
+    .act-link.linked:hover {
+      background: var(--green);
+      color: #fff;
+    }
+
+    .link-chips {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      align-items: flex-start;
+    }
+
+    .link-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 2px 8px;
+      background: var(--green-lt);
+      color: var(--green);
+      border: 1px solid var(--green-bd);
+      border-radius: 20px;
+      font-size: 11px;
+      font-weight: 600;
+      white-space: nowrap;
+      max-width: 200px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .link-chip.more {
+      background: var(--bg);
+      color: var(--muted);
+      border-color: var(--border);
+    }
 
     .link-count-badge {
       display: inline-flex;
@@ -3236,6 +3319,28 @@
     }
 
 
+#mov-tbody td {
+  padding-top: 6px;
+  padding-bottom: 6px;
+  white-space: nowrap;
+}
+
+#mov-tbody .badge {
+  padding: 2px 8px;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
+#mov-tbody .act {
+  width: 26px;
+  height: 26px;
+}
+
+#mov-tbody .act i {
+  font-size: 13px;
+}
+     .rp-edit { cursor: text; min-height: 1.3em; outline: none; }
+    .rp-edit:hover, .rp-edit:focus { background: #fff8d6; }
 
 
 
@@ -3558,7 +3663,7 @@
       <i class="ti ti-transfer"></i> Movement Log
       <span class="nav-badge" id="nb-movements">0</span>
     </div>
-    <div class="nav-item" data-page="dispatch" style="display:none">
+    <div class="nav-item" data-page="dispatch">
       <i class="ti ti-send"></i> Dispatch Asset
     </div>
 
@@ -3590,7 +3695,7 @@
       <div class="nav-item sub" data-page="analysis_reports"><i class="ti ti-file-text"></i> Reports &amp; Export</div>
     </div>
     <div class="sb-section">System</div>
-    <div class="nav-item" data-page="Facilities" style="display:none"><i class="ti ti-building-hospital"></i> All Facilities <span
+    <div class="nav-item" data-page="Facilities"><i class="ti ti-building-hospital"></i> All Facilities <span
         class="nav-badge" id="nb-Facilities">0</span></div>
     <div class="nav-item" data-page="alerts"><i class="ti ti-alert-triangle"></i> Alerts <span class="nav-badge red"
         id="nb-alerts">0</span></div>
@@ -3775,7 +3880,6 @@
           </div>
           <div class="ph-actions" id="facilities-actions" style="display:none">
             <button class="btn btn-primary" onclick="openAddFacility()"><i class="ti ti-plus"></i><span> Add Facility</span></button>
-            <button class="btn btn-ghost" onclick="openInviteModal()"><i class="ti ti-user-plus"></i><span> Invite User</span></button>
             <button class="btn btn-ghost" onclick="exportFacilities()"><i class="ti ti-download"></i> Export</button>
           </div>
         </div>
@@ -4528,9 +4632,6 @@
                     <option value="">Select role</option>
                     <option>Administrator</option>
                     <option>System Manager</option>
-                    <option>General Facility In-Charge</option>
-                    <option>Department In-Charge</option>
-                    <option>Stores Person</option>
                     <option>Technician</option>
                     <option>Viewer</option>
                     <option>Department Head</option>
@@ -4943,7 +5044,18 @@
             </select>
             <div style="font-size:11px;color:var(--muted);margin-top:4px">
               <i class="ti ti-info-circle" style="font-size:11px"></i>
-              Link this item to a related asset, component, or accessory for tracking purposes.
+                            Link this item to a related asset, component, or accessory for tracking purposes.
+            </div>
+          </div>
+          <div class="fg full">
+            <label>Link Capacity</label>
+            <select class="fi" id="fmLinkMode">
+              <option value="">Default for this item type</option>
+              <option value="single">Single: can be linked to only one item</option>
+              <option value="multiple">Multiple: can be linked to many items</option>
+            </select>
+            <div style="font-size:11px;color:var(--muted);margin-top:4px">
+              Defaults: Assets and Consumables = multiple. Components and Accessories = single.
             </div>
           </div>
         </div>
@@ -5002,6 +5114,57 @@
     </div>
   </div>
 
+    <!-- DELETE USER -->
+  <div class="ov" id="userDelOv" onclick="bgClose(event,'userDelOv')">
+    <div class="modal sm">
+      <div class="mhd">
+        <div class="mhd-l">
+          <div class="m-ico" style="background:var(--red-lt)"><i class="ti ti-user-x" style="color:var(--red)"></i></div>
+          <div>
+            <div class="m-title">Remove User</div>
+            <div class="m-sub">Cannot be undone</div>
+          </div>
+        </div>
+        <button class="close-btn" onclick="closeOv('userDelOv')"><i class="ti ti-x"></i></button>
+      </div>
+      <div class="del-body">
+        <div class="del-ico"><i class="ti ti-user-x"></i></div>
+        <div class="del-title">Remove User?</div>
+        <div class="del-msg">This will permanently remove <span id="userDelName" style="font-weight:700;color:var(--text)"></span> and revoke their access to the system.</div>
+      </div>
+      <div class="mft">
+        <button class="btn btn-ghost" onclick="closeOv('userDelOv')">Cancel</button>
+        <button class="btn btn-danger" id="userDelBtn" onclick="confirmDeleteUser()"><i class="ti ti-trash"></i> Remove User</button>
+      </div>
+    </div>
+  </div>
+
+    <!-- REVOKE INVITATION -->
+  <div class="ov" id="invRevokeOv" onclick="bgClose(event,'invRevokeOv')">
+    <div class="modal sm">
+      <div class="mhd">
+        <div class="mhd-l">
+          <div class="m-ico" style="background:var(--red-lt)"><i class="ti ti-mail-off" style="color:var(--red)"></i></div>
+          <div>
+            <div class="m-title">Revoke Invitation</div>
+            <div class="m-sub">Cannot be undone</div>
+          </div>
+        </div>
+        <button class="close-btn" onclick="closeOv('invRevokeOv')"><i class="ti ti-x"></i></button>
+      </div>
+      <div class="del-body">
+        <div class="del-ico"><i class="ti ti-mail-off"></i></div>
+        <div class="del-title">Revoke Invitation?</div>
+        <div class="del-msg">The invitation sent to <span id="invRevokeEmail" style="font-weight:700;color:var(--text)"></span> will be cancelled and its activation link will stop working.</div>
+      </div>
+      <div class="mft">
+        <button class="btn btn-ghost" onclick="closeOv('invRevokeOv')">Cancel</button>
+        <button class="btn btn-danger" id="invRevokeBtn" onclick="confirmRevokeInvite()"><i class="ti ti-trash"></i> Revoke</button>
+      </div>
+    </div>
+  </div>
+
+  
   <!-- Facility -->
   <div class="ov" id="FacilityOv" onclick="bgClose(event,'FacilityOv')">
     <div class="modal sm">
@@ -5414,23 +5577,25 @@
           </div>
         </div>
 
-      </div><!-- /receipt-print-area -->
+            </div><!-- /receipt-print-area -->
     </div><!-- /mbody -->
     <div class="mft">
       <button class="btn btn-ghost" onclick="closeOv('receiptOv')">Close</button>
-      <button class="btn btn-ghost" onclick="receiptDownloadWord()"><i class="ti ti-download"></i> Download</button>
-      <button class="btn btn-primary" onclick="receiptPrint()"><i class="ti ti-printer"></i> Print / PDF</button>
+      <button class="btn btn-ghost" onclick="receiptPrintWord()"><i class="ti ti-file-word"></i> Print Word</button>
+      <button class="btn btn-primary" onclick="receiptPrintPdf()"><i class="ti ti-file-type-pdf"></i> Print PDF</button>
     </div>
-  </div>
-</div>
+    
+  </div><!-- /modal -->
+</div><!-- /receiptOv -->
 
   <!-- Receipt download dropdown menu -->
-  <div class="dd-menu" id="receiptMenu" style="position:fixed;min-width:180px;z-index:700">
+    <div class="dd-menu" id="receiptMenu" style="position:fixed;min-width:180px;z-index:700">
     <div class="dd-item" onclick="receiptAction('pdf')"><i class="ti ti-file-type-pdf"></i> Download PDF</div>
     <div class="dd-item" onclick="receiptAction('word')"><i class="ti ti-file-word"></i> Download Word</div>
-    <div class="dd-item" onclick="receiptAction('print')"><i class="ti ti-printer"></i> Print</div>
+    <div class="dd-item" onclick="receiptAction('view')"><i class="ti ti-eye"></i> View</div>
   </div>
 
+  
 
   <!-- LINK ITEMS -->
   <div class="ov" id="linkOv" onclick="bgClose(event,'linkOv')">
@@ -5480,6 +5645,34 @@
   <!-- ============================= SCRIPT ============================= -->
   <script>
     // ===================== API LAYER =====================
+    const API_CACHE = new Map();
+const CACHE_PREFIX = "apiCache:";
+
+function readSavedCache(key) {
+  try {
+    const raw = localStorage.getItem(CACHE_PREFIX + key);
+    return raw ? JSON.parse(raw) : null;
+  } catch (e) {
+    return null;
+  }
+}
+
+function saveCache(key, entry) {
+  try {
+    localStorage.setItem(CACHE_PREFIX + key, JSON.stringify({ data: entry.data, time: entry.time }));
+  } catch (e) {
+    // storage full or unavailable; caching is optional
+  }
+}
+
+function clearApiCache() {
+  API_CACHE.clear();
+  try {
+    Object.keys(localStorage)
+      .filter(k => k.startsWith(CACHE_PREFIX))
+      .forEach(k => localStorage.removeItem(k));
+  } catch (e) { }
+}
     const API_BASE = "https://esthernagawa.pythonanywhere.com/api";
 
     let authToken = localStorage.getItem("token");
@@ -5678,12 +5871,52 @@
         if (authToken) h.Authorization = `Bearer ${authToken}`;
         return h;
       },
-      async request(endpoint, options = {}, requestConfig = {}) {
+      async request(endpoint, options = {}) {
         const method = String(options.method || "GET").toUpperCase();
-        const skipFacilityScope = requestConfig.skipFacilityScope === true;
+        if (method !== "GET") {
+          const result = await this._fetch(endpoint, options);
+          if (result !== null) clearApiCache();   // data changed, so drop old copies
+          return result;
+        }
+        const resource = endpoint.split("?")[0].split("/").filter(Boolean)[0];
+        let key = endpoint;
+        if (FACILITY_SCOPED_API_RESOURCES.has(resource) && isFacilityScoped()) {
+          key = appendFacilityScope(endpoint);
+          if (!key) return null;
+        }
+        if (resource === "alerts") return this._fetch(endpoint, options); // notifications must stay live
+
+        let hit = API_CACHE.get(key);
+        if (!hit) {                                   // not in memory: try the saved copy
+          hit = readSavedCache(key);
+          if (hit) API_CACHE.set(key, hit);
+        }
+        if (hit) {
+          if (!hit.refreshing && Date.now() - hit.time > 15000) {
+            hit.refreshing = true;
+            this._fetch(endpoint, options).then(fresh => {
+              if (fresh !== null) {
+                const entry = { data: fresh, time: Date.now() };
+                API_CACHE.set(key, entry);
+                saveCache(key, entry);
+              } else hit.refreshing = false;
+            });
+          }
+          return structuredClone(hit.data);
+        }
+        const data = await this._fetch(endpoint, options);
+        if (data !== null) {
+          const entry = { data: structuredClone(data), time: Date.now() };
+          API_CACHE.set(key, entry);
+          saveCache(key, entry);
+        }
+        return data;
+      },
+      async _fetch(endpoint, options = {}) {
+        const method = String(options.method || "GET").toUpperCase();
         const resource = endpoint.split("?")[0].split("/").filter(Boolean)[0];
         let requestEndpoint = endpoint;
-        if (method === "GET" && !skipFacilityScope && FACILITY_SCOPED_API_RESOURCES.has(resource) && isFacilityScoped()) {
+        if (method === "GET" && FACILITY_SCOPED_API_RESOURCES.has(resource) && isFacilityScoped()) {
           requestEndpoint = appendFacilityScope(endpoint);
           if (!requestEndpoint) return null;
         }
@@ -5693,7 +5926,7 @@
             ...options
           });
           if (res.status === 401) {
-            localStorage.removeItem("authToken");
+              localStorage.removeItem("token");
             toast("Session expired – please log in again.", "error");
             setTimeout(() => window.location.href = "auth.html", 1200);
             return null;
@@ -5708,7 +5941,7 @@
           }
           const data = await res.json();
           recordApiActivity(method, requestEndpoint);
-          return method === "GET" && !skipFacilityScope ? filterFacilityScopedResponse(requestEndpoint, data) : data;
+          return method === "GET" ? filterFacilityScopedResponse(requestEndpoint, data) : data;
         } catch (e) {
           console.error("API Error:", requestEndpoint, e.message);
           return null;
@@ -5757,7 +5990,6 @@
 
     const FacilityAPI = {
       getAll: () => API.get("/Facilities/"),
-      getDispatchDestinations: () => API.request("/Facilities/?purpose=dispatch", { method: "GET" }, { skipFacilityScope: true }),
       getOne: (id) => API.get(`/Facilities/${id}/`),
       create: (data) => API.post("/Facilities/", data),
       update: (id, data) => API.put(`/Facilities/${id}/`, data),
@@ -5940,19 +6172,36 @@
         { key: "actions", label: "Actions" },
       ],
     };
-    function getVisibleColumns(sk) {
+    
+        Object.values(TABLE_COLUMN_DEFS).forEach(cols => {
+      if (!cols.some(c => c.key === "linked")) {
+        cols.splice(cols.length - 1, 0, { key: "linked", label: "Linked To" });
+      }
+    });
+
+        function getVisibleColumns(sk) {
       const stored = localStorage.getItem(`visibleCols-${sk}`);
       if (stored) {
         try {
           const parsed = JSON.parse(stored);
           if (Array.isArray(parsed)) {
-            const columns = parsed.filter(key => key !== "id");
+            let columns = parsed.filter(key => key !== "id");
+            if (!localStorage.getItem(`linkedColAdded-${sk}`)) {
+              localStorage.setItem(`linkedColAdded-${sk}`, "1");
+              if (!columns.includes("linked")) {
+                columns = columns.filter(key => key !== "actions");
+                columns.push("linked", "actions");
+              }
+              saveVisibleColumns(sk, ["id", ...columns]);
+            }
             return ["id", ...columns, ...(columns.includes("actions") ? [] : ["actions"])];
           }
         } catch (e) { }
       }
       return TABLE_COLUMN_DEFS[sk].map(c => c.key);
     }
+
+
     function saveVisibleColumns(sk, cols) {
       localStorage.setItem(`visibleCols-${sk}`, JSON.stringify(cols));
     }
@@ -6287,9 +6536,21 @@
           return `<td><span class="badge ${cls}" title="${w}">${w}<br><small>${label}</small></span></td>`;
         }
 
+                case "linked": {
+          const links = LINK_INDEX.get(`${LINK_PREFIX[sk]}:${item.id}`) || [];
+          if (!links.length) return `<td><span style="color:var(--light);font-size:12px">—</span></td>`;
+          const chips = links.slice(0, 2).map(l =>
+            `<span class="link-chip" title="${LINK_TYPE_LABEL[l.type] || ""}: ${escapeRoleText(l.name)}"><i class="ti ti-link"></i>${escapeRoleText(l.name)}</span>`
+          ).join("");
+          const more = links.length > 2 ? `<span class="link-chip more">+${links.length - 2} more</span>` : "";
+          return `<td style="min-width:150px"><div class="link-chips">${chips}${more}</div></td>`;
+        }
+
         case "actions": {
-          const linkedText = item.linked_item || "";
-          const linkBtn = `<button class="act-link" onclick="handleLinkClick('${sk}', '${item.id}', '${linkedText}')" title="${linkedText ? 'Linked to: ' + linkedText : 'Assign Link'}" style="color:${linkedText ? 'var(--green)' : 'inherit'}">
+          const itemLinks = LINK_INDEX.get(`${LINK_PREFIX[sk]}:${item.id}`) || [];
+          const isLinked = itemLinks.length > 0;
+          const linkTip = isLinked ? `Linked to: ${itemLinks.map(l => l.name).join(", ")}` : "Assign Link";
+          const linkBtn = `<button class="act-link${isLinked ? " linked" : ""}" onclick="handleLinkClick('${sk}', '${item.id}')" title="${escapeRoleText(linkTip)}">
              <i class="ti ti-link"></i>
            </button>`;
           return `<td><div class="acts">
@@ -6414,16 +6675,6 @@
 
     // ===================== NAV =====================
     async function navigate(page) {
-      if (page === "Facilities" && !hasGlobalFacilityAccess()) {
-        toast("The Facilities section is available to Administrators and System Managers only.", "error");
-        if (curPage !== "dashboard") await navigate("dashboard");
-        return;
-      }
-      if (page === "dispatch" && !canDispatchAssets()) {
-        toast("Dispatch is available to Stores Personnel and Administrators/System Managers.", "error");
-        if (curPage !== "dashboard") await navigate("dashboard");
-        return;
-      }
       if (curPage === page) return;
       document.querySelectorAll(".page").forEach(p => p.classList.remove("active"));
       const el = document.getElementById(`page-${page}`);
@@ -6561,8 +6812,11 @@
 
     // ===================== DASHBOARD =====================
     async function loadDashboard() {
-      document.getElementById("dash-activity").innerHTML = `<div class="loading-row"><i class="ti ti-loader-2"></i></div>`;
-      document.getElementById("dash-Facility-bars").innerHTML = `<div class="loading-row"><i class="ti ti-loader-2"></i></div>`;
+            if (!localStorage.getItem("dashHtml")) {
+        document.getElementById("dash-activity").innerHTML = `<div class="loading-row"><i class="ti ti-loader-2"></i></div>`;
+        document.getElementById("dash-Facility-bars").innerHTML = `<div class="loading-row"><i class="ti ti-loader-2"></i></div>`;
+      }
+     
 
       const scoped = isFacilityScoped();
       if (scoped && !CURRENT_USER_FACILITY_ID) {
@@ -6600,6 +6854,7 @@
       document.getElementById("kpi-fault").textContent = fault || 0;
       document.getElementById("ps-total").textContent = total || 0;
       document.getElementById("ps-active").textContent = active || 0;
+            try { localStorage.setItem("dashCache", JSON.stringify({ total: total || 0, active: active || 0, maint: maint || 0, fault: fault || 0 })); } catch (e) { }
 
       const recent = allAssets.slice().sort((a, b) => new Date(b.created_at || b.date || 0) - new Date(a.created_at || a.date || 0)).slice(0, 6);
       const actEl = document.getElementById("dash-activity");
@@ -6638,6 +6893,15 @@
         { label: "Maintenance", count: maint, color: "var(--orange)" },
         { label: "Inactive/Facilityd", count: fault, color: "var(--red)" },
       ].map(s => `<div style="display:flex;justify-content:space-between;align-items:center"><span>${s.label}</span><span style="font-weight:700;color:${s.color}">${s.count}</span></div>`).join("");
+
+            try {
+        localStorage.setItem("dashHtml", JSON.stringify({
+          activity: document.getElementById("dash-activity").innerHTML,
+          bars: document.getElementById("dash-Facility-bars").innerHTML,
+          status: document.getElementById("dash-status").innerHTML,
+          sub: document.querySelector("#page-dashboard .ph-sub")?.textContent || "",
+        }));
+      } catch (e) { }
 
       updateNavBadges(total, active, maint, fault);
     }
@@ -6681,6 +6945,12 @@
       const reqs = await MaintenanceAPI.getRequests();
       const reqList = Array.isArray(reqs) ? reqs : (reqs?.results || []);
       document.getElementById("nb-maint-requests").textContent = reqList.length || 0;
+      try {
+        const ids = ["nb-assets", "nb-components", "nb-consumables", "nb-accessories", "nb-verify", "nb-tracking", "nb-movements", "nb-maint-requests", "nb-Facilities"];
+        const badges = {};
+        ids.forEach(id => { badges[id] = document.getElementById(id)?.textContent || "0"; });
+        localStorage.setItem("badgeCache", JSON.stringify(badges));
+      } catch (e) { }
     }
 
     // ===================== INVENTORY PAGE =====================
@@ -6885,6 +7155,7 @@
         rows = rows.slice(start, start + PAGE_SIZE);
       }
 
+            await loadLinkIndex();
       const subEl = document.getElementById(`sub-${sk}`);
       if (subEl) subEl.textContent = `${total} total record${total !== 1 ? "s" : ""}`;
 
@@ -7021,7 +7292,9 @@
       if (document.getElementById("fmValue")) document.getElementById("fmValue").value = item.value || "";
       if (document.getElementById("fmWarranty")) document.getElementById("fmWarranty").value = "";
       if (document.getElementById("fmSupplier")) document.getElementById("fmSupplier").value = "";
-      await _fillLinkedItemSelect(sk, null);
+            await _fillLinkedItemSelect(sk, getLinkedItemReference(item), id);
+      const modeSel = document.getElementById("fmLinkMode");
+      if (modeSel) modeSel.value = getLinkModeOverride(`${LINK_PREFIX[sk]}:${id}`);
       openOv("formOv");
     }
 
@@ -7144,52 +7417,43 @@
       _fillDirectorySelect("fmDepartment", _departmentsCache, selected, "Department");
     }
 
-    async function _fillLinkedItemSelect(sk, selectedId) {
+    async function _fillLinkedItemSelect(sk, selectedRef, editId) {
       const sel = document.getElementById("fmLinkedItem");
       if (!sel) return;
       sel.innerHTML = `<option value="">— None —</option>`;
+      await loadLinkIndex();
 
-      // Fetch all inventory types except the current one to avoid self-linking
-      const fetches = [
-        { label: "Assets", api: AssetAPI, prefix: "asset", page: "assets" },
-        { label: "Components", api: ComponentAPI, prefix: "comp", page: "components" },
-        { label: "Consumables", api: ConsumableAPI, prefix: "cons", page: "consumables" },
-        { label: "Accessories", api: AccessoryAPI, prefix: "acc", page: "accessories" },
+      const selfRef = editId ? `${LINK_PREFIX[sk]}:${editId}` : "";
+      const prevRef = getOwnFieldTarget(selfRef);
+      const groups = [
+        ["Assets", "asset", "assets"],
+        ["Components", "comp", "components"],
+        ["Consumables", "cons", "consumables"],
+        ["Accessories", "acc", "accessories"],
       ];
 
-      const collections = await Promise.all(fetches.map(async entry => {
-        const data = await entry.api.getAll("?page_size=9999");
-        if (data === null) throw new Error(`Could not load ${entry.label.toLowerCase()} to check existing links.`);
-        return { ...entry, items: Array.isArray(data) ? data : (data?.results || []) };
-      }));
-      ASSET_LINKS = readAssetLinks();
-      if (!ASSET_LINKS) return;
-      const linkedReferences = new Set(collections.flatMap(collection =>
-        collection.items.map(item => getLinkedItemReference(item)).filter(Boolean)
-      ));
-      ASSET_LINKS.forEach(link => {
-        if (link.childType && link.childId !== undefined) {
-          linkedReferences.add(`${String(link.childType).toLowerCase()}:${link.childId}`);
-        }
-      });
-
-      for (const { label, page, prefix, items } of collections) {
-        if (page === sk || !items.length) continue;
+      groups.forEach(([label, prefix, page]) => {
+        if (page === sk) return;
+        const items = _linkCollections.find(c => c.prefix === prefix)?.items || [];
+        if (!items.length) return;
         const group = document.createElement("optgroup");
         group.label = label;
         items.forEach(item => {
+          const ref = `${prefix}:${item.id}`;
           const opt = document.createElement("option");
-          opt.value = `${prefix}:${item.id}`;
+          opt.value = ref;
           opt.textContent = `${item.name}${item.engraving_no ? " · " + item.engraving_no : ""}`;
-          if (linkedReferences.has(opt.value)) {
+          const error = linkCapacityError(selfRef, ref, prevRef);
+          if (error && ref !== selectedRef) {
             opt.disabled = true;
-            opt.textContent += " — Already linked";
+            opt.textContent += " — unavailable";
+            opt.title = error;
           }
-          if (selectedId && selectedId === `${prefix}:${item.id}`) opt.selected = true;
+          if (selectedRef && selectedRef === ref) opt.selected = true;
           group.appendChild(opt);
         });
         sel.appendChild(group);
-      }
+      });
     }
 
     function getLinkedItemReference(item) {
@@ -7250,7 +7514,9 @@
       document.getElementById("fmStatus").value = "Active";
       document.getElementById("fmCond").value = "New";
       const linkedSel = document.getElementById("fmLinkedItem");
-      if (linkedSel) linkedSel.value = "";
+            if (linkedSel) linkedSel.value = "";
+      const modeSel = document.getElementById("fmLinkMode");
+      if (modeSel) modeSel.value = "";
     }
 
     const FORM_PLACEHOLDERS = {
@@ -7349,24 +7615,10 @@
 
       const linkedReference = getLinkedItemReference({ linked_item: payload.linked_item });
       if (linkedReference) {
-        const [, linkedId] = linkedReference.split(":");
-        const linkedType = linkedReference.split(":")[0];
-        ASSET_LINKS = readAssetLinks();
-        if (!ASSET_LINKS) return;
-        if (isItemLinkedInLocalStorage(linkedType, linkedId, editId)) {
-          toast("This item is already linked. Choose a different item.", "error");
-          return;
-        }
-        try {
-          if (await isLinkedItemAlreadyAssigned(linkedReference, sk, editId)) {
-            toast("This item is already linked. Choose a different item.", "error");
-            return;
-          }
-        } catch (error) {
-          console.error("Could not verify whether item is already linked.", error);
-          toast("Could not check whether this item is already linked. Try again.", "error");
-          return;
-        }
+        await loadLinkIndex();
+        const selfRef = editId ? `${LINK_PREFIX[sk]}:${editId}` : "";
+        const linkError = linkCapacityError(selfRef, linkedReference, getOwnFieldTarget(selfRef));
+        if (linkError) { toast(linkError, "error"); return; }
       }
 
       const apiMap = { assets: AssetAPI, components: ComponentAPI, consumables: ConsumableAPI, accessories: AccessoryAPI };
@@ -7384,8 +7636,10 @@
         else toast("Create failed", "error");
       }
 
-      btn.textContent = editId ? "Update" : "Save";
+            btn.textContent = editId ? "Update" : "Save";
       if (result) {
+        const savedId = editId || result.id || result.pk;
+        if (savedId) setLinkMode(`${LINK_PREFIX[sk]}:${savedId}`, document.getElementById("fmLinkMode")?.value || "");
         closeOv("formOv");
         drawInventoryTable(sk);
       }
@@ -7702,10 +7956,6 @@
 
     // ===================== Facilities =====================
     async function renderFacilitiesPage() {
-      if (!hasGlobalFacilityAccess()) {
-        if (curPage !== "dashboard") await navigate("dashboard");
-        return;
-      }
       document.getElementById("Facilities-grid").innerHTML = loadingRow(6);
       const data = await FacilityAPI.getAll();
       const allFacilities = Array.isArray(data) ? data : (data?.results || []);
@@ -7908,7 +8158,7 @@
         <button class="btn btn-ghost" onclick="exportTracking()">
           <i class="ti ti-download"></i> Export
         </button>
-        ${canDispatchAssets() ? `<button class="btn btn-primary" onclick="openDispatchModal()">
+        ${hasGlobalFacilityAccess() ? `<button class="btn btn-primary" onclick="openDispatchModal()">
           <i class="ti ti-send"></i> Dispatch Asset
         </button>` : ""}
       </div>
@@ -8017,10 +8267,10 @@
                     <button class="act v" onclick="openViewItem('assets','${a.id}')" title="View">
                       <i class="ti ti-eye"></i>
                     </button>
-                    ${canDispatchAssets() ? `<button class="act" style="color:var(--purple);border-color:var(--purple-bd);background:var(--purple-lt)"
+                    <button class="act" style="color:var(--purple);border-color:var(--purple-bd);background:var(--purple-lt)"
                       onclick="openDispatchModal('${a.id}')" title="Dispatch">
                       <i class="ti ti-send"></i>
-                    </button>` : ""}
+                    </button>
                   </div>
                 </td>
               </tr>`;
@@ -8131,9 +8381,7 @@
                   </td>
                   <td style="font-family:var(--mono);font-size:11px;color:var(--muted)">${m.date || m.transferred_at || m.created_at || "—"}</td>
                   <td style="font-size:12px">${byN}</td>
-                  <td>
-                    <span class="devtype-tag" style="font-size:10px">${m.reason || "—"}</span>
-                  </td>
+                  <td style="font-size:12px;white-space:nowrap">${m.reason || "—"}</td>
                   <td><span class="badge b-active"><i class="ti ti-circle-check"></i>Completed</span></td>
                   <td>
                     <button class="act v" onclick="viewMovement(${m.id})" title="View evidence">
@@ -8184,8 +8432,8 @@
     async function renderDispatchPage() {
       const el = document.getElementById("page-dispatch");
       if (!el) return;
-      if (!canDispatchAssets()) {
-        el.innerHTML = `<div class="panel"><div class="empty-td"><i class="ti ti-lock"></i>Dispatch is available to Stores Personnel and Administrators/System Managers.</div></div>`;
+      if (isFacilityScoped()) {
+        el.innerHTML = `<div class="panel"><div class="empty-td"><i class="ti ti-lock"></i>Cross-facility dispatch is available to Administrators and System Managers only.</div></div>`;
         return;
       }
       el.innerHTML = `
@@ -8250,39 +8498,27 @@
 
     // ── DISPATCH MODAL (works with existing modal system) ──────────────
     async function openDispatchModal(preAssetId) {
-      if (!canDispatchAssets()) {
-        toast("Dispatch is available to Stores Personnel and Administrators/System Managers.", "error");
+      if (isFacilityScoped()) {
+        toast("Cross-facility dispatch is available to Administrators and System Managers only.", "error");
         return;
       }
       // Reuse existing formOv modal adapted for dispatch
       // OR use a new dedicated modal added in Step 4 below
       openOv("dispatchOv");
 
-      let dispatchFacilities = _FacilitiesCache;
-      if (isFacilityScoped()) {
-        const facilityData = await FacilityAPI.getDispatchDestinations();
-        if (facilityData === null) {
-          toast("Could not load dispatch destinations.", "error");
-          return;
-        }
-        dispatchFacilities = Array.isArray(facilityData) ? facilityData : (facilityData.results || []);
-      } else if (!dispatchFacilities.length) {
-        const facilityData = await FacilityAPI.getAll();
-        dispatchFacilities = Array.isArray(facilityData) ? facilityData : (facilityData?.results || []);
-        _FacilitiesCache = dispatchFacilities;
+      if (!_FacilitiesCache.length) {
+        const s = await FacilityAPI.getAll();
+        _FacilitiesCache = Array.isArray(s) ? s : (s?.results || []);
       }
 
       const assets = await AssetAPI.getAll("?page_size=9999");
-      const allAssets = Array.isArray(assets) ? assets : (assets?.results || []);
-      const assetList = isFacilityScoped()
-        ? allAssets.filter(asset => recordMatchesCurrentFacility(asset, "assets"))
-        : allAssets;
+      const assetList = Array.isArray(assets) ? assets : (assets?.results || []);
 
       document.getElementById("disp-asset").innerHTML =
         `<option value="">— Select asset —</option>` +
         assetList.map(a => {
-          const facilityId = getFacilityId(a.facility || a.Facility || a.facility_id || a.Facility_id || "");
-          const facilityName = a.facility_name || a.Facility_name || dispatchFacilities.find(s => String(s.id) === String(facilityId))?.name || "—";
+          const facilityId = a.facility || a.Facility || a.facility_id || a.Facility_id || "";
+          const facilityName = a.facility_name || a.Facility_name || _FacilitiesCache.find(s => s.id == facilityId)?.name || "—";
           const assignedName = a.assigned_name || a.assigned_to_name || a.assignedTo || "";
           const label = `${a.name} (${a.engraving_no || a.serial || "—"}) · ${facilityName}${assignedName ? " · " + assignedName : ""}`;
           return `<option value="${a.id}"
@@ -8306,14 +8542,12 @@
 
       document.getElementById("disp-to-Facility").innerHTML =
         `<option value="">— Select destination —</option>` +
-        dispatchFacilities
-          .filter(facility => !isFacilityScoped() || String(facility.id) !== String(getFacilityId(CURRENT_USER_FACILITY_ID)))
-          .map(s => `<option value="${s.id}">${s.name} — ${s.location || ""}</option>`).join("");
+        _FacilitiesCache.map(s => `<option value="${s.id}">${s.name} — ${s.location || ""}</option>`).join("");
 
       document.getElementById("disp-date").value = new Date().toISOString().slice(0, 10);
 
       if (preAssetId) {
-        updateDispatchAssetInfo(preAssetId, assetList, dispatchFacilities);
+        updateDispatchAssetInfo(preAssetId, assetList);
       }
 
       document.getElementById("disp-asset").onchange = function () {
@@ -8324,11 +8558,11 @@
         if (assignToEl) assignToEl.value = "";
         if (deptEl) deptEl.value = "";
         if (telEl) telEl.value = "";
-        updateDispatchAssetInfo(this.value, assetList, dispatchFacilities);
+        updateDispatchAssetInfo(this.value, assetList);
       };
     }
 
-    function updateDispatchAssetInfo(assetId, assetList, facilities = _FacilitiesCache) {
+    function updateDispatchAssetInfo(assetId, assetList) {
       const a = assetList.find(x => x.id == assetId);
       const infoEl = document.getElementById("disp-asset-info");
       if (!infoEl) return;
@@ -8336,7 +8570,7 @@
 
       // Resolve facility — try name field first, then look up from cache by id
       const facilityId = a.facility || a.Facility || a.facility_id || a.Facility_id || null;
-      const facilityFromCache = facilities.find(s => String(s.id) === String(getFacilityId(facilityId)));
+      const facilityFromCache = _FacilitiesCache.find(s => s.id == facilityId);
       const facilityName = a.facility_name || a.Facility_name || a.facility_display || facilityFromCache?.name || "—";
       const facilityLocation = facilityFromCache?.location || facilityFromCache?.district || a.district || a.region || "";
 
@@ -8391,8 +8625,8 @@
     }
 
     async function saveDispatch() {
-      if (!canDispatchAssets()) {
-        toast("Dispatch is available to Stores Personnel and Administrators/System Managers.", "error");
+      if (isFacilityScoped()) {
+        toast("Cross-facility dispatch is available to Administrators and System Managers only.", "error");
         return;
       }
       const assetId = document.getElementById("disp-asset").value;
@@ -8410,19 +8644,8 @@
       }
 
       const dispSel = document.getElementById("disp-asset");
-      const selectedFromFacilityId = dispSel?.dataset?.currentFacility || null;
-      const fromFacilityId = isFacilityScoped()
-        ? getFacilityId(CURRENT_USER_FACILITY_ID)
-        : selectedFromFacilityId;
+      const fromFacilityId = dispSel?.dataset?.currentFacility || null;
       const fromFacilityName = dispSel?.dataset?.currentFacilityName || "—";
-      if (isFacilityScoped() && String(selectedFromFacilityId) !== String(getFacilityId(CURRENT_USER_FACILITY_ID))) {
-        toast("You can dispatch only assets from your assigned facility.", "error");
-        return;
-      }
-      if (isFacilityScoped() && String(toFacilityId) === String(getFacilityId(CURRENT_USER_FACILITY_ID))) {
-        toast("Choose a destination other than your assigned facility.", "error");
-        return;
-      }
       const toFacilityEl = document.getElementById("disp-to-Facility");
      
 
@@ -8458,65 +8681,138 @@
         if (curPage === "movements") renderMovementsPage();
         if (curPage === "dispatch") renderDispatchPage();
         if (curPage === "Facilities") renderFacilitiesPage();
-      } else {
+            } else {
         toast("Dispatch failed — check API connection", "error");
       }
     }
 
-
+ 
     // ===================== LINK ITEMS =====================
     let ASSET_LINKS = [];
     let LINKABLE_ITEMS = [];
     const LINKED_ITEM_STORAGE_KEY = "linkedInventoryItems";
 
-    async function openLinkModal() {
-      // Load assets and accessories/components fresh
-      const [assetsData, accData, compData, consumablesData] = await Promise.all([
-        AssetAPI.getAll("?page_size=9999"),
-        AccessoryAPI.getAll("?page_size=9999"),
-        ComponentAPI.getAll("?page_size=9999"),
-        ConsumableAPI.getAll("?page_size=9999"),
-      ]);
-      const assets = Array.isArray(assetsData) ? assetsData : (assetsData?.results || []);
-      const accs = Array.isArray(accData) ? accData : (accData?.results || []);
-      const comps = Array.isArray(compData) ? compData : (compData?.results || []);
-      const consumables = Array.isArray(consumablesData) ? consumablesData : (consumablesData?.results || []);
-      if (assetsData === null || accData === null || compData === null || consumablesData === null) {
-        toast("Could not load items for linking.", "error");
-        return;
-      }
+    // ===================== LINK ENGINE =====================
+    const LINK_RULES_KEY = "linkRules";
+    const LINK_PREFIX = { assets: "asset", components: "comp", consumables: "cons", accessories: "acc" };
+    const LINK_TYPE_LABEL = { asset: "Asset", comp: "Component", cons: "Consumable", acc: "Accessory" };
+    const DEFAULT_LINK_MODE = { asset: "multiple", comp: "single", cons: "multiple", acc: "single" };
 
+    let LINK_INDEX = new Map();   // ref -> [{ ref, name, type, note, source, owner }]
+    let LINK_ITEMS = new Map();   // ref -> record
+    let _linkCollections = null;
+
+    function getLinkModeOverrides() {
+      try { return JSON.parse(localStorage.getItem(LINK_RULES_KEY) || "{}") || {}; }
+      catch (e) { return {}; }
+    }
+    function getLinkModeOverride(ref) { return getLinkModeOverrides()[ref] || ""; }
+    function setLinkMode(ref, mode) {
+      try {
+        const overrides = getLinkModeOverrides();
+        if (mode) overrides[ref] = mode; else delete overrides[ref];
+        localStorage.setItem(LINK_RULES_KEY, JSON.stringify(overrides));
+      } catch (e) { console.warn("Could not save link capacity", e); }
+    }
+    function getLinkMode(ref) {
+      return getLinkModeOverride(ref) || DEFAULT_LINK_MODE[String(ref).split(":")[0]] || "multiple";
+    }
+    function linkName(ref) { return LINK_ITEMS.get(ref)?.name || "This item"; }
+
+    function getOwnFieldTarget(selfRef) {
+      if (!selfRef) return "";
+      return (LINK_INDEX.get(selfRef) || []).find(l => l.source === "field" && l.owner === selfRef)?.ref || "";
+    }
+
+    // Returns "" if a and b may be linked, otherwise the reason they can't.
+    // a may be "" (a brand-new record). ignore = a's current link target that is being replaced.
+    function linkCapacityError(a, b, ignore = "") {
+      if (!b) return "";
+      if (a && a === b) return "An item cannot be linked to itself.";
+      if (a && b !== ignore && (LINK_INDEX.get(a) || []).some(l => l.ref === b)) {
+        return "These two items are already linked.";
+      }
+      for (const [x, y] of [[a, b], [b, a]]) {
+        if (!x || getLinkMode(x) !== "single") continue;
+        const skip = x === a ? ignore : "";
+        const existing = (LINK_INDEX.get(x) || []).filter(l => l.ref !== y && l.ref !== skip);
+        if (existing.length) {
+          return `${linkName(x)} can only be linked to one item and is already linked to ${existing[0].name}.`;
+        }
+      }
+      return "";
+    }
+
+    async function loadLinkIndex() {
+      const defs = [["asset", AssetAPI], ["comp", ComponentAPI], ["cons", ConsumableAPI], ["acc", AccessoryAPI]];
+      _linkCollections = await Promise.all(defs.map(async ([prefix, api]) => {
+        const data = await api.getAll("?page_size=9999");
+        return { prefix, items: Array.isArray(data) ? data : (data?.results || []) };
+      }));
+      rebuildLinkIndex();
+    }
+
+    function rebuildLinkIndex() {
+      LINK_INDEX = new Map();
+      LINK_ITEMS = new Map();
+      if (!_linkCollections) return;
+      _linkCollections.forEach(c => c.items.forEach(item => LINK_ITEMS.set(`${c.prefix}:${item.id}`, item)));
+
+      const seen = new Set();
+      const add = (owner, a, b, note, source) => {
+        if (!LINK_ITEMS.has(a) || !LINK_ITEMS.has(b)) return;   // deleted or not visible to this user
+        const key = [a, b].sort().join("|");
+        if (seen.has(key)) return;
+        seen.add(key);
+        if (!LINK_INDEX.has(a)) LINK_INDEX.set(a, []);
+        if (!LINK_INDEX.has(b)) LINK_INDEX.set(b, []);
+        LINK_INDEX.get(a).push({ ref: b, name: LINK_ITEMS.get(b).name, type: b.split(":")[0], note, source, owner });
+        LINK_INDEX.get(b).push({ ref: a, name: LINK_ITEMS.get(a).name, type: a.split(":")[0], note, source, owner });
+      };
+
+      // 1) links saved on the record itself (linked_item field)
+      _linkCollections.forEach(c => c.items.forEach(item => {
+        const ref = getLinkedItemReference(item);
+        if (ref) add(`${c.prefix}:${item.id}`, `${c.prefix}:${item.id}`, ref, "", "field");
+      }));
+
+      // 2) links made from the Link Items modal (saved in this browser)
+      let local = [];
+      try { local = JSON.parse(localStorage.getItem(LINKED_ITEM_STORAGE_KEY) || "[]"); } catch (e) { }
+      if (Array.isArray(local)) {
+        local.forEach(l => add("local", `asset:${l.parentId}`, `${l.childType}:${l.childId}`, l.note || "", "local"));
+      }
+    }
+
+    async function openLinkModal() {
+      await loadLinkIndex();
       ASSET_LINKS = readAssetLinks();
       if (!ASSET_LINKS) return;
+
+      const get = prefix => _linkCollections.find(c => c.prefix === prefix)?.items || [];
       LINKABLE_ITEMS = [
-        ...accs.map(item => ({ ...item, linkType: "acc" })),
-        ...comps.map(item => ({ ...item, linkType: "comp" })),
+        ...get("acc").map(item => ({ ...item, linkType: "acc" })),
+        ...get("comp").map(item => ({ ...item, linkType: "comp" })),
+        ...get("cons").map(item => ({ ...item, linkType: "cons" })),
       ];
-      const alreadyLinkedReferences = new Set([
-        ...assets, ...accs, ...comps, ...consumables,
-      ].map(item => getLinkedItemReference(item)).filter(Boolean));
 
-      document.getElementById("linkParent").innerHTML =
+      const parentEl = document.getElementById("linkParent");
+      parentEl.innerHTML =
         '<option value="">— Select Asset —</option>' +
-        assets.map(a =>
-          `<option value="${a.id}">${a.name} (${a.engraving_no || a.serial || "—"})</option>`
+        get("asset").map(a =>
+          `<option value="${a.id}">${escapeRoleText(a.name)} (${escapeRoleText(a.engraving_no || a.serial || "—")})</option>`
         ).join("");
-
-      document.getElementById("linkChild").innerHTML =
-        '<option value="">— Select Item —</option>' +
-        LINKABLE_ITEMS.map(item => {
-          const itemReference = `${item.linkType}:${item.id}`;
-          const linked = alreadyLinkedReferences.has(itemReference) || isItemLinkedInLocalStorage(item.linkType, item.id);
-          const label = `[${item.linkType === "acc" ? "Acc" : "Comp"}] ${item.name}${linked ? " — Already linked" : ""}`;
-          return `<option value="${item.linkType}:${item.id}" ${linked ? "disabled" : ""}>${label}</option>`;
-        }).join("");
+      parentEl.onchange = refreshLinkChoices;
 
       document.getElementById("linkNote").value = "";
+      refreshLinkChoices();
       renderCurrentLinks();
       openOv("linkOv");
     }
 
-    function readAssetLinks() {
+    function readAssetLinks() { 
+
+
       try {
         const links = JSON.parse(localStorage.getItem(LINKED_ITEM_STORAGE_KEY) || "[]");
         if (!Array.isArray(links)) throw new Error("Saved item links are not a list.");
@@ -8579,6 +8875,30 @@
         ).join("");
     }
 
+    
+    function refreshLinkChoices() {
+      const parentId = document.getElementById("linkParent").value;
+      const parentRef = parentId ? `asset:${parentId}` : "";
+      const childEl = document.getElementById("linkChild");
+      const previous = childEl.value;
+
+      childEl.innerHTML =
+        '<option value="">— Select Item —</option>' +
+        LINKABLE_ITEMS.map(item => {
+          const ref = `${item.linkType}:${item.id}`;
+          const existing = LINK_INDEX.get(ref) || [];
+          const error = linkCapacityError(parentRef, ref);
+          const mode = getLinkMode(ref) === "single" ? "single" : "multi";
+          let label = `[${LINK_TYPE_LABEL[item.linkType]} · ${mode}] ${item.name}`;
+          if (existing.length) {
+            label += ` — linked to ${existing[0].name}${existing.length > 1 ? ` +${existing.length - 1}` : ""}`;
+          }
+          return `<option value="${ref}" ${error ? "disabled" : ""} title="${escapeRoleText(error)}">${escapeRoleText(label)}</option>`;
+        }).join("");
+
+      if (previous) childEl.value = previous;
+    }
+
     async function saveLinkage() {
       const pEl = document.getElementById("linkParent");
       const cEl = document.getElementById("linkChild");
@@ -8588,19 +8908,12 @@
       if (!parentId || !childId) { toast("Select both an asset and an item.", "error"); return; }
       ASSET_LINKS = readAssetLinks();
       if (!ASSET_LINKS) return;
-      if (isItemLinkedInLocalStorage(childType, childId)) {
-        toast("This item is already linked. Remove its existing link before linking it again.", "error");
-        return;
-      }
 
-      try {
-        if (await isLinkedItemAlreadyAssigned(`${childType}:${childId}`, null, null)) {
-          toast("This item is already linked. Remove its existing link before linking it again.", "error");
-          return;
-        }
-      } catch (error) {
-        console.error("Could not verify whether item is already linked.", error);
-        toast("Could not check whether this item is already linked. Try again.", "error");
+      await loadLinkIndex();
+      const linkError = linkCapacityError(`asset:${parentId}`, `${childType}:${childId}`);
+      if (linkError) {
+        toast(linkError, "error");
+        refreshLinkChoices();
         return;
       }
 
@@ -8623,9 +8936,11 @@
         ASSET_LINKS.pop();
         return;
       }
-      cEl.options[cEl.selectedIndex].disabled = true;
-      cEl.options[cEl.selectedIndex].text += " — Already linked";
+
+      rebuildLinkIndex();
+      refreshLinkChoices();
       renderCurrentLinks();
+      if (PAGE_STATE[curPage]) drawInventoryTable(curPage);
       toast(`Linked "${child.name}" → "${parentName}".`, "success");
     }
 
@@ -8634,7 +8949,10 @@
       if (!ASSET_LINKS) return;
       ASSET_LINKS = ASSET_LINKS.filter(l => l.id !== id);
       if (!saveAssetLinks()) return;
+      rebuildLinkIndex();
+      refreshLinkChoices();
       renderCurrentLinks();
+      if (PAGE_STATE[curPage]) drawInventoryTable(curPage);
       toast("Link removed.", "info");
     }
 
@@ -8732,8 +9050,8 @@
       const toFac  = _FacilitiesCache.find(s => String(s.id) === String(toId));
       const fromFac= _FacilitiesCache.find(s => String(s.id) === String(fromId));
 
-      const facilityName = movement.to_facility_name   || toFac?.name   || movement.to   || "—";
-      const fromFacName  = movement.from_facility_name || fromFac?.name || movement.from || "—";
+      const facilityName = movement.to_facility_name   || toFac?.name   || movement.to   || "";
+      const fromFacName  = movement.from_facility_name || fromFac?.name || movement.from || "";
       const district     = toFac?.location || toFac?.district || asset?.district || "";
       const assetName    = movement.asset_name || movement.assetName
         || (asset?.name) || (typeof movement.asset === "string" ? movement.asset : "") || "—";
@@ -8762,7 +9080,7 @@
       _receiptLiveData = receiptData;
       renderReceiptModal(receiptData);
 
-      if (action === "print") {
+                if (action === "view") {
         openOv("receiptOv");
       } else if (action === "word") {
         await receiptDownloadWord();
@@ -8809,69 +9127,161 @@
         tr.innerHTML = `<td style="border:1px solid #000;padding:3px 5px;height:22px"></td><td style="border:1px solid #000;padding:3px 5px;height:22px"></td><td style="border:1px solid #000;padding:3px 5px;height:22px"></td>`;
         tbody.appendChild(tr);
       }
-    }
 
     let _receiptCurrentRef = "";
 
-    function receiptPrint() {
-      const area = document.getElementById("receipt-print-area");
-      if (!area) return;
-      const win = window.open("", "_blank", "width=800,height=1000");
-      win.document.write(`<!DOCTYPE html><html><head><title>Receipt ${_receiptCurrentRef}</title>
-        <style>
-          * { margin:0; padding:0; box-sizing:border-box; }
-          body { font-family:'Times New Roman',Times,serif; font-size:12pt; background:#fff; color:#000; }
-          table { border-collapse:collapse; width:100%; }
-          td, th { border:1px solid #000; padding:3px 5px; font-size:10.5pt; }
-          @media print { button { display:none; } }
-        </style></head><body>
-        ${area.innerHTML}
-        <br><button onclick="window.print()" style="padding:10px 24px;background:#2563eb;color:#fff;border:none;border-radius:6px;cursor:pointer;font-size:14px;margin:16px">Print / Save as PDF</button>
-        </body></html>`);
-      win.document.close();
+    // Prints HTML straight from a hidden frame (no popup, no extra button)
+    function printHtmlInFrame(html) {
+      const frame = document.createElement("iframe");
+      frame.style.cssText = "position:fixed;right:0;bottom:0;width:0;height:0;border:0;visibility:hidden";
+      document.body.appendChild(frame);
+      const doc = frame.contentWindow.document;
+      doc.open();
+      doc.write(html);
+      doc.close();
+
+      const ready = Promise.all(Array.from(doc.images).map(img =>
+        img.complete ? Promise.resolve() : new Promise(res => { img.onload = img.onerror = res; })
+      ));
+
+      ready.then(() => {
+        setTimeout(() => {
+          frame.contentWindow.focus();
+          frame.contentWindow.print();
+          setTimeout(() => frame.remove(), 1500);
+        }, 150);
+      });
     }
+
+    // PRINT PDF: prints the receipt exactly as it looks in the View modal
+    function receiptPrintPdf() {
+      const area = document.getElementById("receipt-print-area");
+      if (!area || !_receiptLiveData) { toast("No receipt data loaded.", "error"); return; }
+
+      const clone = area.cloneNode(true);
+      clone.removeAttribute("id");
+      clone.querySelectorAll("#receipt-watermark").forEach(el => el.remove());
+      clone.style.padding = "0";
+
+      printHtmlInFrame(`<!DOCTYPE html><html><head><title>Receipt ${_receiptCurrentRef}</title>
+        <style>
+          @page { size: A4; margin: 12mm; }
+          * { box-sizing: border-box; }
+          body { margin: 0; font-family: 'Times New Roman', Times, serif; font-size: 12pt; background: #fff; color: #000; }
+          table { border-collapse: collapse; width: 100%; }
+          img { max-width: 100%; }
+        </style></head><body>${clone.outerHTML}</body></html>`);
+    }
+
+    // PRINT WORD: prints the Word-document layout (same content as the .docx download)
+    function receiptPrintWord() {
+      const data = _receiptLiveData;
+      if (!data) { toast("No receipt data loaded.", "error"); return; }
+      const cat = data.category || "default";
+      const cfg = RECEIPT_CAT_CONFIG[cat] || RECEIPT_CAT_CONFIG["default"];
+      const ref = _receiptCurrentRef || receiptGenRef(cat);
+      const esc = v => escapeRoleText(v || "—");
+      const items = data.items || [];
+      const BLANK = 14;
+
+      const line = (label, value) =>
+        `<p class="ln"><b>${label}</b> <span class="dot">${value ? esc(value) : "&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;"}</span></p>`;
+
+      const rows = items.map(i => `<tr><td>${esc(String(i.qty || 1))}</td><td>${esc(i.name)}</td><td>${esc(i.serial)}</td></tr>`).join("")
+        + Array.from({ length: Math.max(0, BLANK - items.length) }, () => `<tr><td>&nbsp;</td><td></td><td></td></tr>`).join("");
+
+      printHtmlInFrame(`<!DOCTYPE html><html><head><title>Receipt ${esc(ref)}</title>
+        <style>
+          @page { size: A4; margin: 19mm; }
+          body { margin: 0; font-family: 'Times New Roman', Times, serif; font-size: 11pt; color: #000; background: #fff; }
+          .c { text-align: center; margin: 0 0 4px; }
+          .ln { margin: 0 0 6px; }
+          .dot { border-bottom: 1px dotted #000; }
+          table { border-collapse: collapse; width: 100%; margin: 10px 0; }
+          th, td { border: 1px solid #000; padding: 3px 5px; font-size: 10pt; height: 20px; text-align: left; }
+          th:first-child, td:first-child { width: 40px; text-align: center; }
+        </style></head><body>
+        <p class="c" style="font-size:9pt"><b>REPUBLIC OF UGANDA</b></p>
+        <p class="c" style="font-size:11pt"><b>MINISTRY OF HEALTH</b></p>
+        <p class="c" style="margin-bottom:14px"><b><i><u>${esc(cfg.title.toUpperCase())}</u></i></b></p>
+        ${line("Name of Receiving Facility:", data.facility)}
+        ${line("Issuing Facility:", data.fromStore)}
+        ${line("District:", data.district)}
+        ${line("Date:", receiptTodayStr())}
+        ${line("No:", ref)}
+        <table>
+          <thead><tr><th>Qty</th><th>Description</th><th>Serial no</th></tr></thead>
+          <tbody>${rows}</tbody>
+        </table>
+        <p style="margin:8px 0 14px">${esc(cfg.ack)}</p>
+        <p class="ln"><b>Received by:</b></p>
+        ${line("Name:", data.receiverName)}
+        ${line("Signature:", "")}
+        ${line("Phone Number:", data.receiverPhone)}
+        ${line("Date:", "")}
+        <p class="ln" style="margin-top:14px"><b>Issued by:</b></p>
+        ${line("Name:", data.issuerName)}
+        ${line("Signature:", "")}
+        ${line("Phone Number:", data.issuerPhone)}
+        ${line("Date:", "")}
+        </body></html>`);
+    }
+    
 
     async function receiptDownloadPdf() {
       const source = document.getElementById("receipt-print-area");
       if (!source || !_receiptLiveData) { toast("No receipt data loaded.", "error"); return; }
       if (!window.html2pdf) { toast("PDF download library is unavailable.", "error"); return; }
 
-      const exportArea = source.cloneNode(true);
-      exportArea.id = "receipt-pdf-export-area";
-      exportArea.style.position = "fixed";
-      exportArea.style.left = "-10000px";
-      exportArea.style.top = "0";
-      exportArea.style.width = "700px";
-      document.body.appendChild(exportArea);
+      const CONTENT_W = 703; // A4 (210mm) minus 12mm margins each side, in CSS px
+
+      const clone = source.cloneNode(true);
+      clone.removeAttribute("id");
+      clone.querySelectorAll("#receipt-watermark").forEach(el => el.remove());
+      clone.style.cssText = `
+        position:relative;
+        width:${CONTENT_W}px;
+        min-width:${CONTENT_W}px;
+        max-width:${CONTENT_W}px;
+        margin:0;
+        padding:0;
+        box-sizing:border-box;
+        background:#fff;
+        color:#000;
+        overflow:visible;
+        max-height:none;
+        font-family:'Times New Roman',Times,serif;
+        font-size:12pt;`;
+      clone.querySelectorAll("tr").forEach(tr => { tr.style.pageBreakInside = "avoid"; });
+
+      // Wait for the logo so it is included
+      await Promise.all(Array.from(clone.querySelectorAll("img")).map(img =>
+        img.complete ? Promise.resolve() : new Promise(res => { img.onload = img.onerror = res; })
+      ));
 
       const ref = _receiptCurrentRef || "receipt";
       try {
         await window.html2pdf().set({
-          margin: 8,
+          margin: 12,
           filename: `MOH-Receipt-${ref}.pdf`,
           image: { type: "jpeg", quality: 0.98 },
           html2canvas: {
             scale: 2,
             useCORS: true,
             backgroundColor: "#ffffff",
-            windowWidth: 700,
-            onclone: clonedDocument => {
-              const clonedArea = clonedDocument.getElementById("receipt-pdf-export-area");
-              if (!clonedArea) return;
-              clonedArea.style.position = "relative";
-              clonedArea.style.left = "0";
-              clonedArea.style.top = "0";
-            },
+            x: 0,
+            y: 0,
+            scrollX: 0,
+            scrollY: 0,
+            windowWidth: CONTENT_W
           },
           jsPDF: { unit: "mm", format: "a4", orientation: "portrait" },
-          pagebreak: { mode: ["css", "legacy"] },
-        }).from(exportArea).save();
+          pagebreak: { mode: ["css", "legacy"], avoid: ["tr"] },
+        }).from(clone).save();
         toast("Receipt downloaded as PDF", "success");
       } catch (error) {
         console.error("Receipt PDF download failed:", error);
         toast("Could not download receipt as PDF.", "error");
-      } finally {
-        exportArea.remove();
       }
     }
 
@@ -9410,9 +9820,9 @@
     // ── Orchestrator: called by navigate() ──
     async function renderSettingsPage() {
       const hasGlobalAccess = hasGlobalFacilityAccess();
-      const canInvite = canInviteUsers();
-      document.getElementById("invite-user-button").style.display = canInvite ? "" : "none";
-      document.getElementById("user-access-notice").style.display = canInvite ? "none" : "";
+      const canManageUsers = hasUserManagementAccess();
+      document.getElementById("invite-user-button").style.display = canManageUsers ? "" : "none";
+      document.getElementById("user-access-notice").style.display = canManageUsers ? "none" : "";
       document.getElementById("settings-save-button").style.display = hasGlobalAccess ? "" : "none";
       if (!hasGlobalAccess) {
         document.querySelectorAll(".settings-nav .sn-group-label, .settings-nav .sn-item").forEach(item => {
@@ -9519,44 +9929,12 @@
     }
 
     function hasUserManagementAccess() { return hasGlobalFacilityAccess(); }
-    function canInviteUsers() {
-      return hasGlobalFacilityAccess() || (isGeneralFacilityInCharge() && !!CURRENT_USER_FACILITY_ID);
-    }
-
-    function isGeneralFacilityInCharge() {
-      return ["general facility in charge", "facility general in charge", "facility in charge"]
-        .includes(normalizeRoleName(CURRENT_USER_ROLE));
-    }
-
-    function isStoresPersonnel() {
-      return ["stores person", "stores personnel", "store person", "store personnel"]
-        .includes(normalizeRoleName(CURRENT_USER_ROLE));
-    }
-
-    function canDispatchAssets() {
-      return hasGlobalFacilityAccess() || (isStoresPersonnel() && !!CURRENT_USER_FACILITY_ID);
-    }
-
-    function normalizeRoleName(role) {
-      return String(role || "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim().replace(/\s+/g, " ");
-    }
-
-    function isSystemRole(role) {
-      return UNSCOPED_ROLES.includes(normalizeRoleName(role));
-    }
-
-    function canInviteRole(role) {
-      return hasGlobalFacilityAccess() || [
-        "department in charge", "department head", "stores person", "technician", "viewer",
-      ].includes(normalizeRoleName(role));
-    }
 
     const ROLE_RESPONSIBILITY_OPTIONS = [
       { key: "view_records", label: "View records in the assigned area" },
       { key: "manage_department_users", label: "Add and edit users in the assigned department" },
       { key: "manage_inventory", label: "Add and edit assets and inventory in the assigned area" },
       { key: "manage_stock", label: "Manage and track stock" },
-      { key: "dispatch_assets", label: "Dispatch assets from the assigned facility to another facility" },
       { key: "request_user_deletion", label: "Request user deletion approval" },
       { key: "approve_user_deletion", label: "Approve or reject user deletion requests" },
     ];
@@ -9577,7 +9955,7 @@
         name: "Stores Person",
         scope: "facility_department",
         department: "",
-        responsibilities: ["manage_inventory", "manage_stock", "dispatch_assets"],
+        responsibilities: ["manage_inventory", "manage_stock"],
       },
     ];
 
@@ -9893,18 +10271,34 @@
         toast("Save failed — check console for details", "error");
       }
     }
-    async function deleteUser(id, email) {
+    let _userDelTgt = null;
+
+    function deleteUser(id, email) {
       if (!hasUserManagementAccess()) {
         toast("Only Administrators and System Managers can manage user accounts.", "error");
         return;
       }
-      if (!confirm(`Remove user "${email}"?`)) return;
+      _userDelTgt = { id, email };
+      document.getElementById("userDelName").textContent = email || `user #${id}`;
+      openOv("userDelOv");
+    }
+
+    async function confirmDeleteUser() {
+      if (!_userDelTgt) return;
+      const { id } = _userDelTgt;
+      const btn = document.getElementById("userDelBtn");
+      btn.disabled = true;
       const res = await UserAPI.delete(id);
+      btn.disabled = false;
       if (res !== null) {
-        toast("User removed", "info");
+        closeOv("userDelOv");
+        toast("User removed", "success");
         _usersCache = _usersCache.filter(u => u.id !== id);
+        _userDelTgt = null;
         renderUserSettings();
-      } else toast("Delete failed", "error");
+      } else {
+        toast("Delete failed", "error");
+      }
     }
 
     // ── Suppliers (real API, real edit/delete modal) ──
@@ -10216,8 +10610,37 @@
     <td style="color:var(--muted);font-size:12px">${inv.invitedBy || "—"}</td>
     <td style="font-family:var(--mono);font-size:11px;color:var(--muted)">${inv.expires || "—"}</td>
     <td><div class="cfg-actions"><button class="cfg-act s" onclick="resendInvite('${inv.id}')" title="Resend"><i class="ti ti-send"></i></button>
-    <button class="cfg-act d" onclick="cfDel('inv','${inv.id}')" title="Revoke"><i class="ti ti-trash"></i></button></div></td>
+    <button class="cfg-act d" onclick="revokeInvite('${inv.id}','${String(inv.email || "").replace(/'/g, "\\'")}')" title="Revoke"><i class="ti ti-trash"></i></button></div></td>
   </tr>`).join("") : emptyRow(5, "No pending invitations");
+    }
+
+    let _invRevokeTgt = null;
+
+    function revokeInvite(id, email) {
+      if (!hasUserManagementAccess()) {
+        toast("Only Administrators and System Managers can manage invitations.", "error");
+        return;
+      }
+      _invRevokeTgt = { id, email };
+      document.getElementById("invRevokeEmail").textContent = email || `invitation #${id}`;
+      openOv("invRevokeOv");
+    }
+
+    async function confirmRevokeInvite() {
+      if (!_invRevokeTgt) return;
+      const { id } = _invRevokeTgt;
+      const btn = document.getElementById("invRevokeBtn");
+      btn.disabled = true;
+      const res = await InvitationAPI.revoke(id);
+      btn.disabled = false;
+      if (res !== null) {
+        closeOv("invRevokeOv");
+        toast("Invitation revoked", "success");
+        _invRevokeTgt = null;
+        loadInvitations();
+      } else {
+        toast("Could not revoke invitation", "error");
+      }
     }
     async function resendInvite(id) {
       const res = await InvitationAPI.resend(id);
@@ -10231,21 +10654,13 @@
     }
 
     async function openInviteModal() {
-      if (!canInviteUsers()) {
-        toast("Only Administrators, System Managers, or your facility's General In-Charge can invite users.", "error");
+      if (!hasUserManagementAccess()) {
+        toast("Only Administrators and System Managers can create accounts.", "error");
         return;
       }
       inviteStep = 1;
       ["inv-first", "inv-last", "inv-email", "inv-phone", "inv-empid", "inv-pwd", "inv-cpwd", "inv-note", "inv-location"].forEach(id => { const el = document.getElementById(id); if (el) el.value = ""; });
-      const roleEl = document.getElementById("inv-role");
-      if (roleEl) {
-        const inviteRoles = hasGlobalFacilityAccess()
-          ? ["Administrator", "System Manager", "General Facility In-Charge", "Department In-Charge", "Department Head", "Stores Person", "Technician", "Viewer"]
-          : ["Department In-Charge", "Department Head", "Stores Person", "Technician", "Viewer"];
-        roleEl.innerHTML = '<option value="">Select role</option>' +
-          inviteRoles.map(role => `<option value="${role}">${role}</option>`).join("");
-        roleEl.value = "";
-      }
+      const roleEl = document.getElementById("inv-role"); if (roleEl) roleEl.value = "";
       const deptEl = document.getElementById("inv-dept");
       if (deptEl) deptEl.innerHTML = '<option value="">Select department</option>' + CFG.departments.map(d => `<option value="${d.name}">${d.name}</option>`).join("");
 
@@ -10256,20 +10671,8 @@
       }
       const facEl = document.getElementById("inv-facility");
       if (facEl) {
-        if (hasGlobalFacilityAccess()) {
-          facEl.disabled = false;
-          facEl.innerHTML = '<option value="">Select facility</option>' +
-            _FacilitiesCache.map(f => `<option value="${f.id}" data-location="${(f.location || f.district || "").replace(/"/g, "&quot;")}">${f.name}</option>`).join("");
-        } else {
-          const ownFacility = _FacilitiesCache.find(f => String(f.id) === String(getFacilityId(CURRENT_USER_FACILITY_ID)));
-          const facilityName = CURRENT_USER_FACILITY_NAME || ownFacility?.name || "Assigned facility";
-          const location = ownFacility?.location || ownFacility?.district || "";
-          facEl.innerHTML = `<option value="${getFacilityId(CURRENT_USER_FACILITY_ID)}" data-location="${String(location).replace(/"/g, "&quot;")}">${facilityName}</option>`;
-          facEl.value = String(getFacilityId(CURRENT_USER_FACILITY_ID));
-          facEl.disabled = true;
-          const locEl = document.getElementById("inv-location");
-          if (locEl) locEl.value = location;
-        }
+        facEl.innerHTML = '<option value="">Select facility</option>' +
+          _FacilitiesCache.map(f => `<option value="${f.id}" data-location="${(f.location || f.district || "").replace(/"/g, "&quot;")}">${f.name}</option>`).join("");
         facEl.onchange = function () {
           const opt = this.options[this.selectedIndex];
           const locEl = document.getElementById("inv-location");
@@ -10326,19 +10729,13 @@
         document.getElementById("redirect-count").textContent = t;
         const timer = setInterval(() => {
           t--; const el = document.getElementById("redirect-count"); if (el) el.textContent = t;
-          if (t <= 0) {
-            clearInterval(timer);
-            closeOv("inviteOv");
-            toast(`Invitation sent to ${email}`, "success");
-            renderUserSettings();
-            if (hasGlobalFacilityAccess()) loadInvitations();
-          }
+          if (t <= 0) { clearInterval(timer); closeOv("inviteOv"); toast(`Invitation sent to ${email}`, "success"); renderUserSettings(); loadInvitations(); }
         }, 1000);
       }
     }
     async function inviteNext() {
-      if (!canInviteUsers()) {
-        toast("Only Administrators, System Managers, or your facility's General In-Charge can invite users.", "error");
+      if (!hasUserManagementAccess()) {
+        toast("Only Administrators and System Managers can create accounts.", "error");
         return;
       }
       if (inviteStep === 1) {
@@ -10347,14 +10744,11 @@
         const email = emailInput.value.trim();
         emailInput.value = email;
         const role = document.getElementById("inv-role").value;
-        const facility = hasGlobalFacilityAccess()
-          ? document.getElementById("inv-facility")?.value || ""
-          : getFacilityId(CURRENT_USER_FACILITY_ID);
+        const facility = document.getElementById("inv-facility")?.value || "";
         if (!first) { toast("Please enter the first name.", "error"); return; }
         if (!emailInput.checkValidity()) { toast("Please enter a valid email address.", "error"); return; }
         if (!role) { toast("Please select a role.", "error"); return; }
-        if (!canInviteRole(role)) { toast("You cannot invite users with that role.", "error"); return; }
-        if (!isSystemRole(role) && !facility) { toast("Please select a facility for this role.", "error"); return; }
+        if (!UNSCOPED_ROLES.includes(role) && !facility) { toast("Please select a facility for this role.", "error"); return; }
         updateInviteStep(2);
       } else if (inviteStep === 2) {
         const first = document.getElementById("inv-first").value.trim();
@@ -10366,15 +10760,9 @@
         const invitedBy = document.getElementById("inv-invited-by")?.value.trim() || "";
         const expires = document.getElementById("inv-expires")?.value || "";
         const facilityEl = document.getElementById("inv-facility");
-        const facilityId = hasGlobalFacilityAccess()
-          ? facilityEl?.value || ""
-          : getFacilityId(CURRENT_USER_FACILITY_ID);
-        const facilityName = hasGlobalFacilityAccess()
-          ? facilityEl?.options[facilityEl.selectedIndex]?.text || ""
-          : CURRENT_USER_FACILITY_NAME || facilityEl?.options[facilityEl.selectedIndex]?.text || "";
+        const facilityId = facilityEl?.value || "";
+        const facilityName = facilityEl?.options[facilityEl.selectedIndex]?.text || "";
         const location = document.getElementById("inv-location")?.value.trim() || "";
-        if (!canInviteRole(role)) { toast("You cannot invite users with that role.", "error"); return; }
-        if (!isSystemRole(role) && !facilityId) { toast("A facility is required for this invitation.", "error"); return; }
         const res = await UserAPI.invite({
           email: recipientEmail, role, first_name: first, last_name: last, phone,
           employee_id: empid, invited_by: invitedBy, expires: expires,
@@ -11257,6 +11645,7 @@
       document.getElementById("prof-phone").value = p.phone || "";
       document.getElementById("prof-dept").value = p.department || "";
       document.getElementById("prof-empid").value = p.employee_id || "";
+      paintProfile(p);
     }
 
     async function saveProfile() {
@@ -11757,47 +12146,82 @@
     let CURRENT_USER_FACILITY_NAME = "";
     const UNSCOPED_ROLES = ["administrator", "system manager", "general system manager"];
     function hasGlobalFacilityAccess() {
-      return UNSCOPED_ROLES.includes(normalizeRoleName(CURRENT_USER_ROLE));
+      return UNSCOPED_ROLES.includes(String(CURRENT_USER_ROLE || "").trim().toLowerCase());
     }
     function isFacilityScoped() { return !hasGlobalFacilityAccess(); }
 
-    async function loadUserProfile() {
-      const p = await UserAPI.getProfile();
-      if (!p) return;
+    function paintProfile(p) {
       const name = `${p.first_name || ""} ${p.last_name || ""}`.trim() || p.username || p.email || "User";
       const av = initials(name);
       const role = p.role || "User";
-      const email = p.email || "";
-
-      const profileFacility = p.facility || p.Facility || p.facility_id || p.facilityId || null;
-      const profileFacilityId = getFacilityId(profileFacility);
-      const profileFacilityName = typeof profileFacility === "object"
-        ? profileFacility.name || profileFacility.facility_name || ""
-        : "";
-      CURRENT_USER_ROLE = role;
-      CURRENT_USER_FACILITY_ID = profileFacilityId;
-      CURRENT_USER_FACILITY_NAME = p.facility_name || p.Facility_name || profileFacilityName;
-      const facilitiesNav = document.querySelector('[data-page="Facilities"]');
-      if (facilitiesNav) facilitiesNav.style.display = hasGlobalFacilityAccess() ? "" : "none";
-      const dispatchNav = document.querySelector('[data-page="dispatch"]');
-      if (dispatchNav) dispatchNav.style.display = canDispatchAssets() ? "" : "none";
-      try {
-        const storedUser = JSON.parse(localStorage.getItem("user") || "{}");
-        localStorage.setItem("user", JSON.stringify({ ...storedUser, ...p, role }));
-      } catch (e) {
-        console.warn("Could not cache the profile role", e);
-      }
-
       document.getElementById("sb-av").textContent = av;
       document.getElementById("sb-name").textContent = name;
       document.getElementById("sb-role").textContent = role;
-
       document.getElementById("topbar-av").textContent = av;
-
       document.getElementById("pd-av").textContent = av;
       document.getElementById("pd-name").textContent = name;
       document.getElementById("pd-role").textContent = role;
-      document.getElementById("pd-email").textContent = email;
+      document.getElementById("pd-email").textContent = p.email || "";
+    }
+
+    function setProfileState(p) {
+      const facility = p.facility || p.Facility || p.facility_id || p.facilityId || null;
+      CURRENT_USER_ROLE = p.role || (p.is_superuser || p.is_staff ? "Administrator" : "User");
+      CURRENT_USER_FACILITY_ID = getFacilityId(facility);
+      CURRENT_USER_FACILITY_NAME = p.facility_name || p.Facility_name ||
+        (facility && typeof facility === "object" ? facility.name || facility.facility_name || "" : "");
+    }
+
+    function paintFromCache() {
+      let hasFull = false;
+      try {
+        const cached = JSON.parse(localStorage.getItem("profileCache") || "null");
+        if (cached && cached.role) {
+          setProfileState(cached);
+          paintProfile(cached);
+          hasFull = true;
+        } else {
+          const u = JSON.parse(localStorage.getItem("user") || "{}");
+          if (u.email || u.username) paintProfile(u);
+        }
+      } catch (e) { }
+           try {
+        const d = JSON.parse(localStorage.getItem("dashCache") || "null");
+        if (d) {
+          ["kpi-total", "ps-total"].forEach(id => { const el = document.getElementById(id); if (el) el.textContent = d.total ?? 0; });
+          ["kpi-active", "ps-active"].forEach(id => { const el = document.getElementById(id); if (el) el.textContent = d.active ?? 0; });
+          const m = document.getElementById("kpi-maint"); if (m && d.maint !== undefined) m.textContent = d.maint;
+          const f = document.getElementById("kpi-fault"); if (f && d.fault !== undefined) f.textContent = d.fault;
+        }
+      } catch (e) { }
+      try {
+        const h = JSON.parse(localStorage.getItem("dashHtml") || "null");
+        if (h) {
+          document.getElementById("dash-activity").innerHTML = h.activity;
+          document.getElementById("dash-Facility-bars").innerHTML = h.bars;
+          document.getElementById("dash-status").innerHTML = h.status;
+          const sub = document.querySelector("#page-dashboard .ph-sub");
+          if (sub && h.sub) sub.textContent = h.sub;
+        }
+      } catch (e) { }
+      try {
+        const b = JSON.parse(localStorage.getItem("badgeCache") || "null");
+        if (b) Object.entries(b).forEach(([id, v]) => { const el = document.getElementById(id); if (el) el.textContent = v; });
+      } catch (e) { }
+      return hasFull;
+    }
+
+    async function loadUserProfile() {
+      const p = await UserAPI.getProfile();
+      if (!p) { toast("Could not refresh your profile. Check your connection.", "error"); return; }
+      const full = { ...p, role: p.role || "User" };
+      setProfileState(full);
+      try {
+        localStorage.setItem("profileCache", JSON.stringify(full));
+        const storedUser = JSON.parse(localStorage.getItem("user") || "{}");
+        localStorage.setItem("user", JSON.stringify({ ...storedUser, ...full }));
+      } catch (e) { }
+      paintProfile(full);
     }
 
     // ===================== UI UTILITIES =====================
@@ -11817,6 +12241,11 @@
       localStorage.removeItem("token");
       localStorage.removeItem("refreshToken");
       localStorage.removeItem("user");
+      clearApiCache();
+      localStorage.removeItem("profileCache");
+      localStorage.removeItem("dashCache");
+      localStorage.removeItem("dashHtml");
+      localStorage.removeItem("badgeCache");
       authToken = null;
       toast("Signed out", "info");
       setTimeout(() => window.location.href = "auth.html", 800);
@@ -11841,6 +12270,27 @@
       if (darkIcon) darkIcon.className = isDark ? "ti ti-sun" : "ti ti-moon";
       localStorage.setItem("darkMode", isDark ? "1" : "0");
     }
+
+
+    function prefetchSections() {
+      setTimeout(() => {
+        [
+          () => AssetAPI.getAll("?page=1&page_size=20"),
+          () => ComponentAPI.getAll("?page=1&page_size=20"),
+          () => ConsumableAPI.getAll("?page=1&page_size=20"),
+          () => AccessoryAPI.getAll("?page=1&page_size=20"),
+          () => AssetAPI.getAll("?page_size=9999"),
+          () => FacilityAPI.getAll(),
+          () => CategoryAPI.getAll(),
+          () => API.get("/movements/?page_size=9999"),
+          () => MaintenanceAPI.getScheduled(),
+          () => MaintenanceAPI.getHistory(),
+          () => MaintenanceAPI.getRequests(),
+          () => AnalysisAPI.getOverview(),
+        ].forEach(load => load());
+      }, 500);
+    }
+
 
     // ===================== BOOT =====================
     document.addEventListener("DOMContentLoaded", async () => {
@@ -11871,11 +12321,15 @@
       });
 
 
-      // Load user profile for topbar
-      await loadUserProfile();
-
-      // Load initial dashboard
-      await loadDashboard();
+      // Show saved details instantly, then refresh from the server
+      const hasCache = paintFromCache();
+      if (hasCache) {
+        loadUserProfile();          // refresh in background, don't wait
+      } else {
+        await loadUserProfile();    // very first login: must wait for the role
+      }
+            await loadDashboard();
+      prefetchSections();
       updateDesktopNotificationButton();
       await refreshNotifications({ notifyNew: false });
       startNotificationPolling();
