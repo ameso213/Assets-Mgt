@@ -9,12 +9,10 @@
   <link
     href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600;700;800&family=DM+Mono:wght@400;500&display=swap"
     rel="stylesheet" />
-  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/jsqr/1.4.0/dist/jsQR.min.js"></script>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/docx/8.5.0/docx.umd.min.js"></script>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+  <script defer src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+  <script defer src="https://cdnjs.cloudflare.com/ajax/libs/docx/8.5.0/docx.umd.min.js"></script>
+  <script defer src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
   <style>
     :root {
       --sb-bg: #ffffff;
@@ -5646,6 +5644,7 @@
   <script>
     // ===================== API LAYER =====================
     const API_CACHE = new Map();
+    const IN_FLIGHT = new Map();
 const CACHE_PREFIX = "apiCache:";
 
 function readSavedCache(key) {
@@ -5667,6 +5666,7 @@ function saveCache(key, entry) {
 
 function clearApiCache() {
   API_CACHE.clear();
+  IN_FLIGHT.clear();
   try {
     Object.keys(localStorage)
       .filter(k => k.startsWith(CACHE_PREFIX))
@@ -5904,13 +5904,21 @@ function clearApiCache() {
           }
           return structuredClone(hit.data);
         }
-        const data = await this._fetch(endpoint, options);
-        if (data !== null) {
-          const entry = { data: structuredClone(data), time: Date.now() };
-          API_CACHE.set(key, entry);
-          saveCache(key, entry);
+              let pending = IN_FLIGHT.get(key);
+        if (!pending) {
+          pending = this._fetch(endpoint, options)
+            .then(data => {
+              if (data !== null) {
+                const entry = { data: structuredClone(data), time: Date.now() };
+                API_CACHE.set(key, entry);
+                saveCache(key, entry);
+              }
+              return data;
+            })
+            .finally(() => IN_FLIGHT.delete(key));
+          IN_FLIGHT.set(key, pending);
         }
-        return data;
+        return structuredClone(await pending);
       },
       async _fetch(endpoint, options = {}) {
         const method = String(options.method || "GET").toUpperCase();
@@ -6835,7 +6843,7 @@ function clearApiCache() {
       const assetQuery = scoped ? `?page_size=9999` : "";
 
       const [overview, Facilities, assets] = await Promise.all([
-        DashboardAPI.getOverview(),
+                scoped ? Promise.resolve(null) : DashboardAPI.getOverview(),
         FacilityAPI.getAll(),
         AssetAPI.getAll(assetQuery),
       ]);
@@ -9013,7 +9021,8 @@ function clearApiCache() {
       return String(now.getDate()).padStart(2,"0") + "/" + String(now.getMonth()+1).padStart(2,"0") + "/" + now.getFullYear();
     }
 
-    let _receiptLiveData = null;
+        let _receiptLiveData = null;
+    let _receiptCurrentRef = "";
 
     function openReceiptMenu(ev, movementId) {
       ev.stopPropagation();
@@ -9125,10 +9134,9 @@ function clearApiCache() {
       for (let i = items.length; i < BLANK; i++) {
         const tr = document.createElement("tr");
         tr.innerHTML = `<td style="border:1px solid #000;padding:3px 5px;height:22px"></td><td style="border:1px solid #000;padding:3px 5px;height:22px"></td><td style="border:1px solid #000;padding:3px 5px;height:22px"></td>`;
-        tbody.appendChild(tr);
+                tbody.appendChild(tr);
       }
-
-    let _receiptCurrentRef = "";
+    }
 
     // Prints HTML straight from a hidden frame (no popup, no extra button)
     function printHtmlInFrame(html) {
@@ -12272,23 +12280,14 @@ function clearApiCache() {
     }
 
 
-    function prefetchSections() {
-      setTimeout(() => {
-        [
-          () => AssetAPI.getAll("?page=1&page_size=20"),
-          () => ComponentAPI.getAll("?page=1&page_size=20"),
-          () => ConsumableAPI.getAll("?page=1&page_size=20"),
-          () => AccessoryAPI.getAll("?page=1&page_size=20"),
-          () => AssetAPI.getAll("?page_size=9999"),
-          () => FacilityAPI.getAll(),
-          () => CategoryAPI.getAll(),
-          () => API.get("/movements/?page_size=9999"),
-          () => MaintenanceAPI.getScheduled(),
-          () => MaintenanceAPI.getHistory(),
-          () => MaintenanceAPI.getRequests(),
-          () => AnalysisAPI.getOverview(),
-        ].forEach(load => load());
-      }, 500);
+        async function prefetchSections() {
+      await new Promise(resolve => setTimeout(resolve, 5000));
+      const loads = [
+        () => AssetAPI.getAll("?page=1&page_size=20"),
+        () => FacilityAPI.getAll(),
+        () => CategoryAPI.getAll(),
+      ];
+      for (const load of loads) await load(); // one at a time
     }
 
 
