@@ -146,9 +146,10 @@
       display: none;
     }
 
-    .sidebar {
+      .sidebar {
       width: var(--sb-w);
-      min-height: 100vh;
+      height: 100vh;
+      height: 100dvh;
       background: var(--sb-bg);
       border-right: 1px solid var(--sb-border);
       display: flex;
@@ -157,9 +158,11 @@
       position: fixed;
       left: 0;
       top: 0;
-      bottom: 0;
       z-index: 50;
       overflow-y: auto;
+      overscroll-behavior: contain;
+      -webkit-overflow-scrolling: touch;
+      padding-bottom: env(safe-area-inset-bottom);
       transition: background .25s, border-color .25s;
     }
 
@@ -3695,7 +3698,19 @@
         column-gap: 12px;
       }
     }
+    .col-vis-dropdown {
+      max-height: 60vh;
+      max-height: 60dvh;
+      overflow-y: auto;
+      overscroll-behavior: contain;
+      -webkit-overflow-scrolling: touch;
+    }
 
+    @media (max-width: 768px) {
+      .sidebar {
+        padding-bottom: calc(24px + env(safe-area-inset-bottom));
+      }
+    }
 
   </style>
 </head>
@@ -6301,6 +6316,7 @@ function clearApiCache() {
         const btn = event.currentTarget;
         const rect = btn.getBoundingClientRect();
         menu.style.top = `${rect.bottom + 6}px`;
+        menu.style.maxHeight = `${Math.max(160, window.innerHeight - rect.bottom - 18)}px`;
         const menuWidth = 200;
         let left = rect.right - menuWidth;
         if (left < 8) left = 8;
@@ -6490,6 +6506,7 @@ function clearApiCache() {
         const btn = event.currentTarget;
         const rect = btn.getBoundingClientRect();
         menu.style.top = `${rect.bottom + 6}px`;
+        menu.style.maxHeight = `${Math.max(160, window.innerHeight - rect.bottom - 18)}px`;
         const menuWidth = 200;
         let left = rect.right - menuWidth;
         if (left < 8) left = 8;
