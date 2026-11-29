@@ -402,9 +402,10 @@
     align-items: flex-start;
   }
   .alert.show { display: flex; }
-  .alert-success { background: #f0fdf4; border: 1px solid #bbf7d0; color: #15803d; }
-  .alert-error   { background: #fef2f2; border: 1px solid #fecaca; color: #b91c1c; }
-  .alert-info    { background: var(--blue-50); border: 1px solid var(--blue-200); color: var(--blue-700); }
+  .alert-success { background: #16a34a; border: 1px solid #15803d; color: #fff; }
+  .alert-error   { background: #dc2626; border: 1px solid #b91c1c; color: #fff; }
+  .alert-warning,
+  .alert-info    { background: #d97706; border: 1px solid #b45309; color: #fff; }
 
   .back-btn {
     display: inline-flex;
@@ -473,11 +474,45 @@
     flex-shrink: 0;
   }
 
-  @media (max-width: 480px) {
-    .card-header { padding: 28px 24px 22px; }
-    .card-body { padding: 24px 20px 28px; }
+    @media (max-width: 480px) {
+    body { min-height: 100dvh; }
+    .shell { padding: 10px; }
+    .card { border-radius: 18px; }
+
+    /* Header */
+    .card-header { padding: 16px 20px 14px; }
+    .logo-wrap { width: 40px; height: 40px; border-radius: 12px; margin-bottom: 8px; }
+    .logo-wrap svg { width: 22px; height: 22px; }
+    .card-header h1 { font-size: 1.1rem; }
+    .card-header p { margin-top: 3px; font-size: .78rem; }
+
+    /* Body */
+    .card-body { padding: 16px 16px 18px; }
+    .section-label { margin-bottom: 12px; }
+    .step-indicator { margin-bottom: 14px; }
+
+    /* Fields */
+    .form-group { margin-bottom: 11px; }
+    .form-group label { margin-bottom: 4px; font-size: .78rem; }
+    .input-wrap input,
+    .input-wrap select {
+      padding: 9px 12px 9px 38px;
+      font-size: 16px; /* keep 16px so iOS doesn't zoom on focus */
+    }
+    .input-icon { left: 12px; }
+
+    /* Buttons and spacing */
+    .btn { padding: 11px; font-size: .9rem; }
+    .btn-outline { margin-bottom: 6px; }
+    .divider { margin: 12px 0; }
+    .forgot-link { margin-top: -4px; margin-bottom: 12px; }
+    .link-row { margin-top: 12px; }
+    .alert { padding: 9px 12px; margin-bottom: 12px; }
+
+    /* Register / OTP / other pages */
     .name-row { grid-template-columns: 1fr; gap: 0; }
-    .otp-row input { width: 40px; height: 50px; font-size: 1.2rem; }
+    .otp-row input { width: 40px; height: 46px; font-size: 1.2rem; }
+    .pwd-rules { padding: 8px 12px; margin-top: 8px; }
   }
 
   @keyframes fadeSlide {
@@ -982,10 +1017,14 @@ function showPage(id) {
   document.querySelectorAll('.alert').forEach(a => { a.className = 'alert'; a.textContent = ''; });
 }
 
+const _alertTimers = {};
 function showAlert(id, type, msg) {
   const el = document.getElementById(id);
   el.className = `alert show alert-${type}`;
-  el.innerHTML = `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0;margin-top:1px"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg><span>${msg}</span>`;
+  el.innerHTML = `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0;margin-top:1px"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg><span></span>`;
+  el.querySelector('span').textContent = msg;
+  clearTimeout(_alertTimers[id]);
+  _alertTimers[id] = setTimeout(() => { el.className = 'alert'; el.innerHTML = ''; }, 2000);
 }
 
 function togglePwd(id, el) {
@@ -1116,16 +1155,38 @@ function recordAuthActivity(action, actor, role, detail) {
   }
 }
 
+// Turn any server response into one short, readable sentence (never raw JSON)
+function friendlyError(data, fallback) {
+  if (!data) return fallback;
+  if (typeof data === 'string') return data;
+  const msg = data.detail || data.message || data.error;
+  if (typeof msg === 'string') return msg;
+  const first = Object.values(data)[0];
+  const text = Array.isArray(first) ? first[0] : first;
+  return typeof text === 'string' ? text : fallback;
+}
+
+function errorText(err) {
+  if (err instanceof TypeError) return 'Could not reach the server. Check your internet connection and try again.';
+  return err.message || 'Something went wrong. Please try again.';
+}
+
 async function handleLogin(btn) {
   const email    = document.getElementById('login-email').value.trim();
   const password = document.getElementById('login-pwd').value;
-  if (!email || !password) { showAlert('login-alert', 'error', 'Please fill all fields'); return; }
+  if (!email || !password) { showAlert('login-alert', 'warning', 'Please enter your email and password.'); return; }
 
   btn.classList.add('loading');
   try {
     const res  = await fetch(API.login, { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({ username:email, password }) });
-    const data = await res.json();
-    if (!res.ok) throw new Error(JSON.stringify(data));
+    const data = (await res.json().catch(() => null)) || {};
+    if (!res.ok) {
+      throw new Error(
+        res.status === 400 || res.status === 401
+          ? 'Incorrect email or password.'
+          : friendlyError(data, 'Sign in failed. Please try again.')
+      );
+    }
 
     const authToken    = data.access || data.token || data.access_token;
     const refreshToken = data.refresh || data.refresh_token;
@@ -1139,63 +1200,67 @@ async function handleLogin(btn) {
     recordAuthActivity('Signed in', signedInUser.email || signedInUser.username || email, signedInUser.role, 'Successful login');
     window.location.href = 'index.html';
   } catch (err) {
-    showAlert('login-alert', 'error', err.message);
+    showAlert('login-alert', 'error', errorText(err));
   }
   btn.classList.remove('loading');
 }
 
 function handleGoogleSSO() {
-  showAlert('login-alert', 'info', 'Redirecting to Google sign-in…');
+  showAlert('login-alert', 'warning', 'Redirecting to Google sign-in…');
   setTimeout(() => { window.location.href = 'index.html'; }, 1200);
 }
 
 async function handleVerify(btn) {
   const code  = [...document.querySelectorAll('#otp-inputs input')].map(x => x.value).join('');
   const email = document.getElementById('verify-email-display').textContent;
+  if (code.length < 6) { showAlert('verify-alert', 'warning', 'Please enter the 6-digit code.'); return; }
 
   btn.classList.add('loading');
   try {
     const res  = await fetch(API.verify, { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({ email, otp:code }) });
-    const data = await res.json();
-    if (!res.ok) throw new Error(data.message);
+    const data = await res.json().catch(() => null);
+    if (!res.ok) throw new Error(friendlyError(data, 'That code is not valid. Please try again.'));
     document.getElementById('done-title').textContent = 'Account Verified';
     document.getElementById('done-msg').textContent   = 'Your account has been activated successfully.';
     showPage('done');
   } catch (err) {
-    showAlert('verify-alert', 'error', err.message);
+    showAlert('verify-alert', 'error', errorText(err));
   }
   btn.classList.remove('loading');
 }
 
 async function handleForgot(btn) {
   const email = document.getElementById('forgot-email').value.trim();
+  if (!email) { showAlert('forgot-alert', 'warning', 'Please enter your email address.'); return; }
+
   btn.classList.add('loading');
   try {
     const res  = await fetch(API.forgotPassword, { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({ email }) });
-    const data = await res.json();
-    if (!res.ok) throw new Error(data.message);
+    const data = await res.json().catch(() => null);
+    if (!res.ok) throw new Error(friendlyError(data, 'Could not send the reset link. Please try again.'));
     document.getElementById('forgot-sent-email').textContent = email;
     showPage('forgot-sent');
   } catch (err) {
-    showAlert('forgot-alert', 'error', err.message);
+    showAlert('forgot-alert', 'error', errorText(err));
   }
   btn.classList.remove('loading');
 }
 
 async function handleReset(btn) {
-  const code           = document.getElementById('reset-code').value.trim();
-  const password       = document.getElementById('reset-pwd').value;
-  const confirmPassword= document.getElementById('reset-cpwd').value;
-  if (password !== confirmPassword) { showAlert('reset-alert', 'error', 'Passwords do not match'); return; }
+  const code            = document.getElementById('reset-code').value.trim();
+  const password        = document.getElementById('reset-pwd').value;
+  const confirmPassword = document.getElementById('reset-cpwd').value;
+  if (!code || !password) { showAlert('reset-alert', 'warning', 'Please enter the reset code and a new password.'); return; }
+  if (password !== confirmPassword) { showAlert('reset-alert', 'warning', 'Passwords do not match.'); return; }
 
   btn.classList.add('loading');
   try {
     const res  = await fetch(API.resetPassword, { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({ token:code, password }) });
-    const data = await res.json();
-    if (!res.ok) throw new Error(data.message);
+    const data = await res.json().catch(() => null);
+    if (!res.ok) throw new Error(friendlyError(data, 'Could not reset your password. The code may have expired.'));
     showPage('done');
   } catch (err) {
-    showAlert('reset-alert', 'error', err.message);
+    showAlert('reset-alert', 'error', errorText(err));
   }
   btn.classList.remove('loading');
 }

@@ -1010,8 +1010,8 @@
       padding: 20px;
     }
 
-    #ss-users .cfg-table {
-      min-width: 900px;
+        #ss-users .cfg-table {
+      min-width: 720px;
       font-size: 13px;
     }
 
@@ -1087,12 +1087,18 @@
       vertical-align: middle;
     }
 
-    th.actions-sticky,
+        th.actions-sticky,
     td.actions-sticky {
-      position: sticky;
-      right: 0;
       background: var(--surface);
-      z-index: 2;
+    }
+
+    @media (min-width: 769px) {
+      th.actions-sticky,
+      td.actions-sticky {
+        position: sticky;
+        right: 0;
+        z-index: 2;
+      }
     }
 
     th.actions-sticky {
@@ -2980,8 +2986,8 @@
       gap: 10px;
       padding: 12px 16px;
       border-radius: var(--rsm);
-      background: var(--surface);
-      border: 1px solid var(--border);
+      color: #fff;
+      border: none;
       box-shadow: var(--sh3);
       font-size: 13px;
       font-weight: 500;
@@ -2992,31 +2998,13 @@
     .toast i {
       font-size: 17px;
       flex-shrink: 0;
+      color: #fff;
     }
 
-    .toast.success {
-      border-left: 3px solid var(--green);
-    }
-
-    .toast.success i {
-      color: var(--green);
-    }
-
-    .toast.error {
-      border-left: 3px solid var(--red);
-    }
-
-    .toast.error i {
-      color: var(--red);
-    }
-
-    .toast.info {
-      border-left: 3px solid var(--blue);
-    }
-
-    .toast.info i {
-      color: var(--blue);
-    }
+    .toast.success { background: #059669; }
+    .toast.error   { background: #dc2626; }
+    .toast.warning { background: #d97706; }
+    .toast.info    { background: #2563eb; }
 
     .loading-row {
       text-align: center;
@@ -5494,7 +5482,8 @@
       <button class="close-btn" onclick="closeOv('receiptOv')"><i class="ti ti-x"></i></button>
     </div>
     <div class="mbody" style="padding:0">
-      <!-- The printable receipt lives here -->
+            <!-- The printable receipt lives here -->
+      <div id="receipt-fit" style="overflow:hidden"><div id="receipt-scale" style="transform-origin:top left">
       <div id="receipt-print-area" style="font-family:'Times New Roman',Times,serif;font-size:12pt;padding:18mm 20mm;background:#fff;color:#000;position:relative">
 
         <!-- watermark -->
@@ -5575,7 +5564,8 @@
           </div>
         </div>
 
-            </div><!-- /receipt-print-area -->
+                        </div><!-- /receipt-print-area -->
+      </div></div><!-- /receipt-scale, /receipt-fit -->
     </div><!-- /mbody -->
     <div class="mft">
       <button class="btn btn-ghost" onclick="closeOv('receiptOv')">Close</button>
@@ -6299,8 +6289,16 @@ function clearApiCache() {
       return headers.findIndex(th => /^(action|actions)$/i.test((th.textContent || "").trim()));
     }
 
-    function pinActionsColumn(tableEl) {
+        function pinActionsColumn(tableEl) {
       if (!tableEl) return;
+
+      // Settings tables (User Access, Suppliers, etc.): no pinned Actions column
+      if (tableEl.closest(".settings-section")) {
+        tableEl.classList.remove("has-sticky-actions");
+        tableEl.querySelectorAll(".actions-sticky").forEach(cell => cell.classList.remove("actions-sticky"));
+        return;
+      }
+
       const headers = Array.from(tableEl.querySelectorAll("thead > tr > th"));
       const actionsIndex = findActionsColumnIndex(headers);
       tableEl.classList.toggle("has-sticky-actions", actionsIndex >= 0);
@@ -6592,14 +6590,37 @@ function clearApiCache() {
     };
 
     // ===================== HELPERS =====================
+    // Turns raw server text like 'HTTP 400: {"name":["Required"]}' into a plain sentence
+    function cleanToastMessage(msg, type) {
+      let text = String(msg ?? "").replace(/<[^>]*>/g, "").trim();
+      const jsonStart = text.search(/[{\[]/);
+      if (jsonStart !== -1) {
+        const before = text.slice(0, jsonStart)
+          .replace(/^(HTTP \d+:?|Error:?)\s*/i, "").trim().replace(/[:\-–]\s*$/, "");
+        let detail = "";
+        try {
+          const data = JSON.parse(text.slice(jsonStart));
+          const first = data.detail || data.message || data.error || Object.values(data)[0];
+          const t = Array.isArray(first) ? first[0] : first;
+          if (typeof t === "string") detail = t;
+        } catch (e) { }
+        text = detail || before || (type === "error" ? "Something went wrong. Please try again." : "Done.");
+      }
+      return text.replace(/^HTTP \d+:?\s*/i, "");
+    }
+
     function toast(msg, type = "info") {
       const wrap = document.getElementById("toastWrap");
       const t = document.createElement("div");
       t.className = `toast ${type}`;
-      const icon = type === "success" ? "ti-circle-check" : type === "error" ? "ti-alert-circle" : "ti-info-circle";
-      t.innerHTML = `<i class="ti ${icon}"></i>${msg}`;
+      const icons = { success: "ti-circle-check", error: "ti-alert-circle", warning: "ti-alert-triangle" };
+      const icon = document.createElement("i");
+      icon.className = `ti ${icons[type] || "ti-info-circle"}`;
+      const text = document.createElement("span");
+      text.textContent = cleanToastMessage(msg, type);
+      t.append(icon, text);
       wrap.appendChild(t);
-      setTimeout(() => t.remove(), 4200);
+      setTimeout(() => t.remove(), 2000);
     }
 
     function sBadge(s) {
@@ -9089,14 +9110,36 @@ function clearApiCache() {
       _receiptLiveData = receiptData;
       renderReceiptModal(receiptData);
 
-                if (action === "view") {
+                      if (action === "view") {
         openOv("receiptOv");
+        requestAnimationFrame(fitReceipt);
       } else if (action === "word") {
         await receiptDownloadWord();
       } else if (action === "pdf") {
         await receiptDownloadPdf();
       }
     }
+
+
+        function fitReceipt() {
+      const fit = document.getElementById("receipt-fit");
+      const sc = document.getElementById("receipt-scale");
+      if (!fit || !sc) return;
+      // reset (desktop keeps the normal layout)
+      sc.style.transform = "";
+      sc.style.width = "";
+      fit.style.height = "";
+      if (window.innerWidth > 768) return;
+
+      const PAGE_W = 794; // A4 width in CSS px
+      sc.style.width = PAGE_W + "px";
+      const scale = fit.clientWidth / PAGE_W;
+      sc.style.transform = `scale(${scale})`;
+      fit.style.height = (sc.offsetHeight * scale) + "px";
+    }
+    window.addEventListener("resize", () => {
+      if (document.getElementById("receiptOv")?.classList.contains("open")) fitReceipt();
+    });
 
     function renderReceiptModal(data) {
       const cat = data.category || "default";
