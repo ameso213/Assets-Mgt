@@ -3611,6 +3611,55 @@
         left: 12px;
       }
     }
+
+        .dispatch-grid {
+      display: grid;
+      grid-template-columns: 1fr 340px;
+      gap: 18px;
+    }
+
+    .dispatch-grid > .panel {
+      min-width: 0;
+    }
+
+    @media (max-width: 768px) {
+      .dispatch-grid {
+        grid-template-columns: 1fr;
+        gap: 14px;
+      }
+
+      /* Recent Dispatches card goes above Transfer Details */
+      .dispatch-grid > .panel:last-child {
+        order: -1;
+      }
+
+      /* Long text wraps instead of being cut off */
+      #recent-dispatches-list div[style*="max-width:220px"] {
+        max-width: 100% !important;
+        white-space: normal !important;
+      }
+
+      /* Dispatch form popup fits the screen */
+      #dispatchOv .modal {
+        width: calc(100vw - 20px) !important;
+        max-width: calc(100vw - 20px) !important;
+      }
+
+      #dispatchOv .fi,
+      #dispatchOv select {
+        max-width: 100%;
+        min-width: 0;
+        text-overflow: ellipsis;
+      }
+
+      #dispatchOv #disp-asset-info > div > div {
+        grid-template-columns: 1fr !important;
+      }
+
+      #dispatchOv .fgrid {
+        grid-template-columns: 1fr;
+      }
+    }
   </style>
 </head>
 
@@ -8478,7 +8527,7 @@ function clearApiCache() {
       </div>
     </div>
 
-    <div style="display:grid;grid-template-columns:1fr 340px;gap:18px">
+      <div class="dispatch-grid">
       <div class="panel">
         <div class="panel-hd">
           <div class="panel-title">Transfer Details</div>
