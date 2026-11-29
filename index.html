@@ -7745,6 +7745,8 @@ function clearApiCache() {
         date: document.getElementById("fmDate").value,
       };
 
+            if (sk === "assets") delete payload.unit;
+
       const linkedReference = getLinkedItemReference({ linked_item: payload.linked_item });
       if (linkedReference) {
         await loadLinkIndex();
@@ -7783,7 +7785,7 @@ function clearApiCache() {
       const item = await apiMap[sk].getOne(id);
       if (!item) { toast("Could not load item", "error"); return; }
 
-      const skip = ["id", "created_at", "updated_at"];
+            const skip = ["id", "created_at", "updated_at", ...(sk === "assets" ? ["unit"] : [])];
 
       // Normalise value field regardless of API key name
       const rawValue = item.value || item.purchase_value || item.purchase_cost || null;
@@ -7923,7 +7925,7 @@ function clearApiCache() {
       const data = await apiMap[sk].getAll("?page_size=9999");
       const rows = Array.isArray(data) ? data : (data?.results || []);
       if (!rows.length) { toast("No data to export", "info"); return; }
-      const keys = Object.keys(rows[0]).filter(k => !["id"].includes(k));
+      const keys = Object.keys(rows[0]).filter(k => !["id"].includes(k) && !(sk === "assets" && k === "unit"));
       const csv = toCSV(rows, keys);
       downloadFile(csv, `${sk}_${new Date().toISOString().slice(0, 10)}.csv`, "text/csv");
       toast("Export downloaded", "success");
@@ -12248,7 +12250,7 @@ function clearApiCache() {
       if (!rows.length) { toast("No data to export", "info"); return; }
 
       if (fmt === "excel") {
-        const keys = Object.keys(rows[0]).filter(k => !["id"].includes(k));
+        const keys = Object.keys(rows[0]).filter(k => !["id"].includes(k) && !(sk === "assets" && k === "unit"));
         const sheetData = rows.map(r => {
           const obj = {};
           keys.forEach(k => obj[k] = r[k]);
