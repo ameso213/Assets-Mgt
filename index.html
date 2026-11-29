@@ -8501,7 +8501,7 @@ function clearApiCache() {
                 <tr data-facility="${facilityKey}" data-search="${(assetN + " " + fromN + " " + toN + " " + byN + " " + (m.reason || "")).toLowerCase()}">
                   <td>
                     <span class="badge b-info" style="font-family:var(--mono);font-size:10px">
-                      REF-MOV-${String(m.id).padStart(4, "0")}
+                                          ${movementRef(m.id)}
                     </span>
                   </td>
                   <td style="font-weight:600;max-width:160px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">
@@ -8779,7 +8779,7 @@ function clearApiCache() {
 
       const dispSel = document.getElementById("disp-asset");
       const fromFacilityId = dispSel?.dataset?.currentFacility || null;
-      const fromFacilityName = dispSel?.dataset?.currentFacilityName || "—";
+      const fromFacilityName = receiptFacilityName(dispSel?.dataset?.currentFacilityName, fromFacilityId);
       const toFacilityEl = document.getElementById("disp-to-Facility");
      
 
@@ -9103,7 +9103,7 @@ function clearApiCache() {
       const fromN = data.from_facility || data.from_Facility || data.from_facility_name || data.from || "—";
       const toN = data.to_facility || data.to_Facility || data.to_facility_name || data.to || "—";
       const grid = [
-        ["Reference", `REF-MOV-${String(data.id).padStart(4, "0")}`],
+               ["Reference", movementRef(data.id)],
         ["Asset", assetN],
         ["From", fromN],
         ["To", toN],
@@ -9114,7 +9114,7 @@ function clearApiCache() {
         ["Status", "Completed"],
       ].map(([l, v]) => `<div class="vi full"><div class="vi-lbl">${l}</div><div class="vi-val">${v}</div></div>`).join("");
       document.getElementById("vmGrid").innerHTML = grid;
-      document.getElementById("vmSub").textContent = `Movement Record · REF-MOV-${String(data.id).padStart(4, "0")}`;
+      document.getElementById("vmSub").textContent = `Movement Record · ${movementRef(data.id)}`;
       openOv("viewOv");
     }
 
@@ -9132,14 +9132,59 @@ function clearApiCache() {
       "default":           { title:"Equipment Acknowledgement Receipt",               ack:"I hereby acknowledge receipt of the above items from Ministry of Health in good order" },
     };
 
-    function receiptGenRef(category) {
-      const now = new Date();
-      const yr = now.getFullYear();
-      const mo = String(now.getMonth()+1).padStart(2,"0");
-      const ts = now.getTime().toString().slice(-5);
-      const rand = Math.floor(Math.random()*900)+100;
-      const prefix = {"ICT Equipment":"ICT","Medical Equipment":"MED","Furniture":"FRN","Vehicles":"VEH","Accessories":"ACC","Consumables":"CSM"}[category] || "GEN";
-      return `MOH-${prefix}-${yr}${mo}-${ts}${rand}`;
+      // REF-MOV-001, REF-MOV-002 ...
+    function movementRef(id) {
+      return `REF-MOV-${String(id ?? 0).padStart(3, "0")}`;
+    }
+
+    function receiptGenRef(data) {
+      return movementRef(data?.movementId);
+    }
+
+    // Turns "—", "-", null and undefined into an empty string
+    function receiptClean(value) {
+      if (value === null || value === undefined || typeof value === "object") return "";
+      const text = String(value).trim();
+      return /^([-–—]+|null|undefined)$/i.test(text) ? "" : text;
+    }
+
+    // Finds a facility using an ID, a name or a facility object
+    function receiptFindFacility(...values) {
+      for (const value of values) {
+        const isObject = value && typeof value === "object";
+        const id = isObject ? String(getFacilityId(value) ?? "") : receiptClean(value);
+        const name = (isObject ? receiptClean(value.name || value.facility_name) : receiptClean(value)).toLowerCase();
+        if (!id && !name) continue;
+        const match = _FacilitiesCache.find(f =>
+          (id && String(f.id) === id) ||
+          (name && String(f.name || "").trim().toLowerCase() === name)
+        );
+        if (match) return match;
+      }
+      return null;
+    }
+
+    function receiptFacilityName(...values) {
+      const match = receiptFindFacility(...values);
+      if (match) return match.name;
+      for (const value of values) {
+        const text = value && typeof value === "object"
+          ? receiptClean(value.name || value.facility_name)
+          : receiptClean(value);
+        if (text && !/^\d+$/.test(text)) return text;   // never print an ID as a name
+      }
+      return "";
+    }
+
+    // side is "from" or "to"
+    function receiptSideValues(movement, side) {
+      return [
+        movement[`${side}_facility_name`], movement[`${side}_Facility_name`],
+        movement[`${side}_facility_display`], movement[`${side}_facility_detail`],
+        movement[`${side}_facility`], movement[`${side}_Facility`],
+        movement[`${side}Facility`], movement[`${side}_facility_id`],
+        movement[side],
+      ];
     }
 
     function receiptTodayStr() {
@@ -9179,19 +9224,46 @@ function clearApiCache() {
       const assetId = movement.asset && typeof movement.asset === "object" ? movement.asset.id : movement.asset;
       if (assetId) asset = await AssetAPI.getOne(assetId);
 
-      // Resolve facility names from cache
-      const toId   = movement.to_facility   || movement.to_Facility;
-      const fromId = movement.from_facility || movement.from_Facility;
-      const toFac  = _FacilitiesCache.find(s => String(s.id) === String(toId));
-      const fromFac= _FacilitiesCache.find(s => String(s.id) === String(fromId));
+        // Make sure facilities are loaded before matching names
+      if (!_FacilitiesCache.length) {
+        const list = await FacilityAPI.getAll();
+        _FacilitiesCache = Array.isArray(list) ? list : (list?.results || []);
+      }
 
-      const facilityName = movement.to_facility_name   || toFac?.name   || movement.to   || "";
-      const fromFacName  = movement.from_facility_name || fromFac?.name || movement.from || "";
-      const district     = toFac?.location || toFac?.district || asset?.district || "";
-      const assetName    = movement.asset_name || movement.assetName
-        || (asset?.name) || (typeof movement.asset === "string" ? movement.asset : "") || "—";
+      let facilityName = receiptFacilityName(...receiptSideValues(movement, "to"));
+      let fromFacName = receiptFacilityName(...receiptSideValues(movement, "from"));
+
+      // If a name is still missing, work it out from the asset's movement history
+      if (!facilityName || !fromFacName) {
+        const history = await API.get("/movements/?page_size=9999");
+        const allMovements = Array.isArray(history) ? history : (history?.results || []);
+        const assetKey = m => String(m.asset?.id ?? m.asset ?? m.asset_id ?? "");
+        const sameAsset = allMovements.filter(m => assetKey(m) && assetKey(m) === assetKey(movement));
+
+        // Issuing facility = destination of the previous movement
+        if (!fromFacName) {
+          const previous = sameAsset
+            .filter(m => Number(m.id) < Number(movement.id))
+            .sort((a, b) => Number(b.id) - Number(a.id))[0];
+          if (previous) fromFacName = receiptFacilityName(...receiptSideValues(previous, "to"));
+        }
+
+        // The asset's current facility is only correct for its latest movement
+        if (!facilityName && !sameAsset.some(m => Number(m.id) > Number(movement.id))) {
+          facilityName = receiptFacilityName(
+            asset?.facility_name, asset?.Facility_name, asset?.facility, asset?.Facility
+          );
+        }
+      }
+
+      const toFac = receiptFindFacility(facilityName);
+      const district = toFac?.location || toFac?.district || asset?.district || "";
+      const assetName = movement.asset_name || movement.assetName
+        || asset?.name || (typeof movement.asset === "string" ? movement.asset : "") || "";
 
       const receiptData = {
+        movementId:    movement.id,
+        movementDate:  movement.date || movement.created_at || "",
         category:      asset?.category_name || "ICT Equipment",
         facility:      facilityName,
         district:      district,
@@ -9249,21 +9321,21 @@ function clearApiCache() {
     function renderReceiptModal(data) {
       const cat = data.category || "default";
       const cfg = RECEIPT_CAT_CONFIG[cat] || RECEIPT_CAT_CONFIG["default"];
-      const ref = receiptGenRef(cat);
+           const ref = receiptGenRef(data);
       _receiptCurrentRef = ref;
 
       document.getElementById("receipt-modal-ref").textContent = ref;
       document.getElementById("rp-doc-title").textContent = cfg.title;
       document.getElementById("rp-ref").textContent       = ref;
       document.getElementById("rp-date").textContent      = receiptTodayStr();
-      document.getElementById("rp-facility").textContent  = data.facility  || "—";
-      document.getElementById("rp-issuing-facility").textContent = data.fromStore || "—";
-      document.getElementById("rp-district").textContent  = data.district  || "—";
+          document.getElementById("rp-facility").textContent  = receiptClean(data.facility);
+      document.getElementById("rp-issuing-facility").textContent = receiptClean(data.fromStore);
+      document.getElementById("rp-district").textContent  = receiptClean(data.district);
       document.getElementById("rp-ack").textContent       = cfg.ack;
-      document.getElementById("rp-recv-name").textContent  = data.receiverName  || "—";
-      document.getElementById("rp-recv-phone").textContent = data.receiverPhone || "—";
-      document.getElementById("rp-issue-name").textContent = data.issuerName    || "—";
-      document.getElementById("rp-issue-phone").textContent= data.issuerPhone   || "—";
+      document.getElementById("rp-recv-name").textContent  = receiptClean(data.receiverName);
+      document.getElementById("rp-recv-phone").textContent = receiptClean(data.receiverPhone);
+      document.getElementById("rp-issue-name").textContent = receiptClean(data.issuerName);
+      document.getElementById("rp-issue-phone").textContent= receiptClean(data.issuerPhone);
 
       const tbody = document.getElementById("rp-tbody");
       tbody.innerHTML = "";
@@ -9274,8 +9346,8 @@ function clearApiCache() {
         const tr = document.createElement("tr");
         tr.innerHTML = `
           <td style="border:1px solid #000;padding:3px 5px;text-align:center;font-weight:bold;height:22px">${item.qty||1}</td>
-          <td style="border:1px solid #000;padding:3px 5px;height:22px">${item.name||"—"}</td>
-          <td style="border:1px solid #000;padding:3px 5px;font-family:'Courier New',monospace;font-size:9.5pt;height:22px">${item.serial||"—"}</td>`;
+            <td style="border:1px solid #000;padding:3px 5px;height:22px">${escapeRoleText(receiptClean(item.name))}</td>
+          <td style="border:1px solid #000;padding:3px 5px;font-family:'Courier New',monospace;font-size:9.5pt;height:22px">${escapeRoleText(receiptClean(item.serial))}</td>`;
         tbody.appendChild(tr);
       });
 
@@ -9335,8 +9407,8 @@ function clearApiCache() {
       if (!data) { toast("No receipt data loaded.", "error"); return; }
       const cat = data.category || "default";
       const cfg = RECEIPT_CAT_CONFIG[cat] || RECEIPT_CAT_CONFIG["default"];
-      const ref = _receiptCurrentRef || receiptGenRef(cat);
-      const esc = v => escapeRoleText(v || "—");
+          const ref = _receiptCurrentRef || receiptGenRef(data);
+      const esc = v => escapeRoleText(receiptClean(v));
       const items = data.items || [];
       const BLANK = 14;
 
@@ -9419,7 +9491,7 @@ function clearApiCache() {
       try {
         await window.html2pdf().set({
           margin: 12,
-          filename: `MOH-Receipt-${ref}.pdf`,
+                   filename: `${ref}.pdf`,
           image: { type: "jpeg", quality: 0.98 },
           html2canvas: {
             scale: 2,
@@ -9447,7 +9519,7 @@ function clearApiCache() {
       if (!data) { toast("No receipt data loaded.", "error"); return; }
       const cat = data.category || "default";
       const cfg = RECEIPT_CAT_CONFIG[cat] || RECEIPT_CAT_CONFIG["default"];
-      const ref = _receiptCurrentRef || receiptGenRef(cat);
+      const ref = _receiptCurrentRef || receiptGenRef(data);
 
       const { Document, Packer, Paragraph, Table, TableRow, TableCell, TextRun, AlignmentType, WidthType } = window.docx;
 
@@ -9455,7 +9527,7 @@ function clearApiCache() {
       const norm = (text, size=20, extra={}) => new TextRun({ text, size, font:"Times New Roman", ...extra });
       const para = (children, align=AlignmentType.LEFT, spacing={}) => new Paragraph({ children, alignment:align, spacing:{after:60,...spacing} });
       const linePara = (labelTxt, valueTxt) => new Paragraph({
-        children:[ bold(labelTxt+" ",20), norm(valueTxt||"—",20,{underline:{type:"dotted",color:"000000"}}) ],
+        children:[ bold(labelTxt+" ",20), norm(receiptClean(valueTxt) || "\u00A0".repeat(20),20,{underline:{type:"dotted",color:"000000"}}) ],
         spacing:{after:80}
       });
 
@@ -9463,7 +9535,7 @@ function clearApiCache() {
       const BLANK = 14;
       const tableRows = [
         new TableRow({ children:["Qty","Description","Serial no"].map(h => new TableCell({children:[para([bold(h,18)])]})) }),
-        ...items.map(item => new TableRow({ children:[String(item.qty||1),item.name||"—",item.serial||"—"].map(txt => new TableCell({children:[para([norm(txt,18)],AlignmentType.LEFT,{after:20})]})) })),
+        ...items.map(item => new TableRow({ children:[String(item.qty||1),receiptClean(item.name),receiptClean(item.serial)].map(txt => new TableCell({children:[para([norm(txt,18)],AlignmentType.LEFT,{after:20})]})) })),
         ...Array.from({length:Math.max(0,BLANK-items.length)}, ()=> new TableRow({ children:Array(3).fill("").map(()=> new TableCell({children:[para([norm("",18)],AlignmentType.LEFT,{after:20})]})) })),
       ];
 
@@ -9498,7 +9570,7 @@ function clearApiCache() {
       const blob = await Packer.toBlob(doc);
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
-      a.href = url; a.download = `MOH-Receipt-${ref}.docx`; a.click();
+      a.href = url; a.download = `${ref}.docx`; a.click();
       URL.revokeObjectURL(url);
       toast("Receipt downloaded as Word document", "success");
     }
