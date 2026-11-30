@@ -3789,6 +3789,16 @@
       border-top: none;
     }
 
+
+        /* Movement evidence card: shrink to content so left and right space match */
+    #viewOv .modal.fit-content {
+      width: fit-content !important;
+      min-width: 320px;
+      max-width: 400px;
+    }
+
+
+
     @media (max-width: 768px) {
       #viewOv .vi {
         grid-template-columns: 110px 1fr;
@@ -8625,7 +8635,7 @@ function clearApiCache() {
           <thead>
             <tr>
               <th>Reference</th><th>Asset</th><th>From</th><th>To</th>
-              <th>Date</th><th>Authorised By</th><th>Reason</th><th>Status</th><th>Evidence</th><th>Receipt</th>
+              <th>Date</th><th>Authorised By</th><th>Reason</th><th>Status</th><th>Journey</th><th>Receipt</th>
             </tr>
           </thead>
           <tbody id="mov-tbody">
@@ -8658,15 +8668,10 @@ function clearApiCache() {
                   <td style="font-size:12px;white-space:nowrap">${m.reason || "—"}</td>
                   <td><span class="badge b-active"><i class="ti ti-circle-check"></i>Completed</span></td>
                                 <td>
-                    <div class="acts">
-                      <button class="act v" onclick="viewMovement(${m.id})" title="View evidence">
-                        <i class="ti ti-file-text"></i>
-                      </button>
-                      <button class="act" style="color:var(--purple);border-color:var(--purple-bd);background:var(--purple-lt)"
-                        onclick="openAssetJourney('${movementAssetKey(m)}')" title="Asset journey">
-                        <i class="ti ti-route"></i>
-                      </button>
-                    </div>
+                    <button class="act" style="color:var(--purple);border-color:var(--purple-bd);background:var(--purple-lt)"
+                      onclick="openAssetJourney('${movementAssetKey(m)}')" title="Asset journey">
+                      <i class="ti ti-route"></i>
+                    </button>
                   </td>
                   <td>
                     <button class="act" style="color:var(--purple);border-color:var(--purple-bd);background:var(--purple-lt)" onclick="openReceiptMenu(event,${m.id})" title="Receipt">
@@ -9259,8 +9264,9 @@ function clearApiCache() {
         ["Notes", data.notes || "—"],
         ["Status", "Completed"],
       ].map(([l, v]) => `<div class="vi full"><div class="vi-lbl">${l}</div><div class="vi-val">${v}</div></div>`).join("");
-      document.getElementById("vmGrid").innerHTML = grid;
+          document.getElementById("vmGrid").innerHTML = grid;
       document.getElementById("vmSub").textContent = `Movement Record · ${movementRef(data.id)}`;
+      document.querySelector("#viewOv .modal")?.classList.add("fit-content");
       openOv("viewOv");
     }
 
@@ -9339,6 +9345,7 @@ function clearApiCache() {
           note: m.reason || "",
           by: m.transferred_by || m.transferredBy || m.authorised_by || "",
           ref: movementRef(m.id),
+          notes: m.notes || "",
         });
       });
 
@@ -9378,6 +9385,7 @@ function clearApiCache() {
               ${days !== null ? ` · <strong style="color:var(--text)">${humanDuration(days)}</strong>` : ""}
             </div>
             ${meta ? `<div style="font-size:11px;color:var(--muted);margin-top:3px">${meta}</div>` : ""}
+            ${s.notes ? `<div style="font-size:11px;color:var(--muted);margin-top:2px;font-style:italic">Note: ${escapeRoleText(s.notes)}</div>` : ""}
           </div>
         </div>`;
       }).join("");
@@ -12787,7 +12795,10 @@ function clearApiCache() {
        function closeOv(id) {
       document.getElementById(id)?.classList.remove("open");
       // Reset the shared View popup title
-      if (id === "viewOv") document.getElementById("vmTitle").textContent = "Asset Details";
+         if (id === "viewOv") {
+        document.getElementById("vmTitle").textContent = "Asset Details";
+        document.querySelector("#viewOv .modal")?.classList.remove("fit-content");
+      }
     }
 
     function openDetails(title, subtitle, rows) {
