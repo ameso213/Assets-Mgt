@@ -3501,8 +3501,26 @@
         align-items: flex-start;
       }
 
-      .ph-actions {
+          .ph-actions {
         width: 100%;
+      }
+
+      :is(#page-assets, #page-components, #page-consumables, #page-accessories) .ph-actions .btn {
+        height: 34px;
+        font-size: 12px;
+      }
+
+      :is(#page-assets, #page-components, #page-consumables, #page-accessories) .ph-actions .btn-ghost {
+        padding: 0 12px;
+      }
+
+      :is(#page-assets, #page-components, #page-consumables, #page-accessories) .ph-actions .btn-primary {
+        width: 34px;
+        height: 34px;
+      }
+
+      :is(#page-assets, #page-components, #page-consumables, #page-accessories) .ph-actions .btn i {
+        font-size: 16px;
       }
 
      .ph-actions .btn-primary {
@@ -5162,7 +5180,7 @@
         <div class="mhd-l">
           <div class="m-ico" style="background:var(--blue-lt)"><i class="ti ti-eye" style="color:var(--blue)"></i></div>
           <div>
-            <div class="m-title">Asset Details</div>
+                     <div class="m-title" id="vmTitle">Asset Details</div>
             <div class="m-sub" id="vmSub"></div>
           </div>
         </div>
@@ -10424,9 +10442,47 @@ function clearApiCache() {
       <td><span class="badge ${getRoleBadgeClass(role)}">${role}</span></td>
       <td style="font-family:var(--mono);font-size:11px;color:var(--muted)">${lastLogin}</td>
       <td><span class="badge ${u.is_active !== false ? "b-active" : "b-inactive"}">${u.is_active !== false ? "Active" : "Inactive"}</span></td>
-      <td>${hasUserManagementAccess() ? cfgActBtns(`editUser(${u.id})`, `deleteUser(${u.id},'${(u.email || "").replace(/'/g, "\\'")}')`) : "—"}</td>
+      <td>${hasUserManagementAccess()
+        ? cfgActBtns(`editUser(${u.id})`, `deleteUser(${u.id},'${(u.email || "").replace(/'/g, "\\'")}')`, `viewUser('${u.id}')`)
+        : `<div class="cfg-actions"><button class="cfg-act v" onclick="viewUser('${u.id}')" title="View"><i class="ti ti-eye"></i></button></div>`}</td>
     </tr>`;
       }).join("");
+    }
+
+        async function viewUser(id) {
+      const u = _usersCache.find(x => String(x.id) === String(id));
+      if (!u) { toast("Could not load user", "error"); return; }
+
+      if (!_FacilitiesCache.length) {
+        const list = await FacilityAPI.getAll();
+        _FacilitiesCache = Array.isArray(list) ? list : (list?.results || []);
+      }
+
+      const overrides = getFacilityOverrides();
+      const saved = overrides[String(u.id)] || overrides[String(u.email)];
+      const facility = receiptFacilityName(
+        u.facility_name, u.Facility_name, u.facility, u.Facility, u.facility_id,
+        saved?.facilityId, saved?.facilityName
+      );
+
+      const apiLoginAt = [u.last_login, u.lastLogin, u.last_login_at, u.lastLoginAt, u.last_login_time, u.lastLoginTime]
+        .find(value => value && Number.isFinite(Date.parse(value)));
+      const isCurrentUser = getUserLoginIdentity(u) && getUserLoginIdentity(u) === localStorage.getItem("lastLoginUser");
+      const loginAt = apiLoginAt || (isCurrentUser ? localStorage.getItem("lastLoginAt") : null);
+      const name = `${u.first_name || ""} ${u.last_name || ""}`.trim();
+
+      openDetails("User Details", u.email || u.username || "", [
+        ["ID", u.id],
+        ["Name", name],
+        ["Email", u.email || u.username],
+        ["Phone", u.phone],
+        ["Role", getRoleDisplay(u)],
+        ["Department", u.department_name || u.department],
+        ["Facility", facility],
+        ["Employee ID", u.employee_id],
+        ["Last Login", loginAt ? new Date(loginAt).toLocaleString() : "Never"],
+        ["Status", u.is_active !== false ? "Active" : "Inactive"],
+      ]);
     }
 
     function changeUserPage(direction) {
@@ -11990,7 +12046,8 @@ function clearApiCache() {
       <td><span class="badge ${t.status === "Planned" ? "b-info" : t.status === "Confirmed" ? "b-active" : "b-warning"}">${t.status}</span></td>
       <td><span class="badge ${t.priority === "Critical" ? "b-critical" : t.priority === "High" ? "b-warning" : "b-low"}">${t.priority || "—"}</span></td>
       <td><div class="acts">
-        <button class="act e" onclick="openMaintModal('schedule','${t.id}')"><i class="ti ti-pencil"></i></button>
+              <button class="act v" onclick="viewMaintScheduled('${t.id}')" title="View"><i class="ti ti-eye"></i></button>
+        <button class="act e" onclick="openMaintModal('schedule','${t.id}')" title="Edit"><i class="ti ti-pencil"></i></button>
         <button class="act d" onclick="deleteMaintScheduled(${t.id})"><i class="ti ti-trash"></i></button>
       </div></td>
     </tr>`).join("")}
@@ -12061,6 +12118,24 @@ function clearApiCache() {
     </tr>`).join("")}
   </tbody></table>`;
       enhanceMaintenanceTableControls(el);
+    }
+
+       async function viewMaintScheduled(id) {
+      const data = await MaintenanceAPI.getScheduled();
+      const rows = Array.isArray(data) ? data : (data?.results || []);
+      const t = rows.find(x => String(x.id) === String(id));
+      if (!t) { toast("Could not load scheduled task", "error"); return; }
+
+      openDetails("Scheduled Task Details", t.asset || t.asset_name || "", [
+        ["Asset", t.asset || t.asset_name],
+        ["Service", t.service || t.issue],
+        ["Date", t.date],
+        ["Assigned To", t.assigned || t.assigned_to],
+        ["Duration", t.duration],
+        ["Status", t.status],
+        ["Priority", t.priority],
+        ["Notes", t.notes],
+      ]);
     }
 
     async function deleteMaintScheduled(id) {
@@ -12450,7 +12525,20 @@ function clearApiCache() {
 
     // ===================== UI UTILITIES =====================
     function openOv(id) { document.getElementById(id)?.classList.add("open"); }
-    function closeOv(id) { document.getElementById(id)?.classList.remove("open"); }
+       function closeOv(id) {
+      document.getElementById(id)?.classList.remove("open");
+      // Reset the shared View popup title
+      if (id === "viewOv") document.getElementById("vmTitle").textContent = "Asset Details";
+    }
+
+    function openDetails(title, subtitle, rows) {
+      document.getElementById("vmTitle").textContent = title;
+      document.getElementById("vmSub").textContent = subtitle;
+      document.getElementById("vmGrid").innerHTML = rows.map(([label, value]) =>
+        `<div class="vi full"><div class="vi-lbl">${label}</div><div class="vi-val">${escapeRoleText(value === null || value === undefined || value === "" ? "—" : value)}</div></div>`
+      ).join("");
+      openOv("viewOv");
+    }
     function bgClose(ev, id) { if (ev.target.classList.contains("ov")) closeOv(id); }
 
     function toggleDD(id) {
