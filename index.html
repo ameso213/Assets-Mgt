@@ -5806,7 +5806,23 @@
     <div class="dd-item" onclick="receiptAction('view')"><i class="ti ti-eye"></i> View</div>
   </div>
 
-  
+    <!-- ASSET JOURNEY -->
+  <div class="ov" id="journeyOv" onclick="bgClose(event,'journeyOv')">
+    <div class="modal" style="width:620px;max-width:96vw">
+      <div class="mhd">
+        <div class="mhd-l">
+          <div class="m-ico" style="background:var(--purple-lt)"><i class="ti ti-route" style="color:var(--purple)"></i></div>
+          <div>
+            <div class="m-title">Asset Journey</div>
+            <div class="m-sub" id="journeySub">—</div>
+          </div>
+        </div>
+        <button class="close-btn" onclick="closeOv('journeyOv')"><i class="ti ti-x"></i></button>
+      </div>
+      <div class="mbody" id="journeyBody"></div>
+      <div class="mft"><button class="btn btn-ghost" onclick="closeOv('journeyOv')">Close</button></div>
+    </div>
+  </div>
 
   <!-- LINK ITEMS -->
   <div class="ov" id="linkOv" onclick="bgClose(event,'linkOv')">
@@ -8521,9 +8537,13 @@ function clearApiCache() {
                     <button class="act v" onclick="openViewItem('assets','${a.id}')" title="View">
                       <i class="ti ti-eye"></i>
                     </button>
-                    <button class="act" style="color:var(--purple);border-color:var(--purple-bd);background:var(--purple-lt)"
+                                      <button class="act" style="color:var(--purple);border-color:var(--purple-bd);background:var(--purple-lt)"
                       onclick="openDispatchModal('${a.id}')" title="Dispatch">
                       <i class="ti ti-send"></i>
+                    </button>
+                    <button class="act" style="color:var(--teal);border-color:var(--teal-bd);background:var(--teal-lt)"
+                      onclick="openAssetJourney('${a.id}')" title="Journey">
+                      <i class="ti ti-route"></i>
                     </button>
                   </div>
                 </td>
@@ -8637,10 +8657,16 @@ function clearApiCache() {
                   <td style="font-size:12px">${byN}</td>
                   <td style="font-size:12px;white-space:nowrap">${m.reason || "—"}</td>
                   <td><span class="badge b-active"><i class="ti ti-circle-check"></i>Completed</span></td>
-                  <td>
-                    <button class="act v" onclick="viewMovement(${m.id})" title="View evidence">
-                      <i class="ti ti-file-text"></i>
-                    </button>
+                                <td>
+                    <div class="acts">
+                      <button class="act v" onclick="viewMovement(${m.id})" title="View evidence">
+                        <i class="ti ti-file-text"></i>
+                      </button>
+                      <button class="act" style="color:var(--purple);border-color:var(--purple-bd);background:var(--purple-lt)"
+                        onclick="openAssetJourney('${movementAssetKey(m)}')" title="Asset journey">
+                        <i class="ti ti-route"></i>
+                      </button>
+                    </div>
                   </td>
                   <td>
                     <button class="act" style="color:var(--purple);border-color:var(--purple-bd);background:var(--purple-lt)" onclick="openReceiptMenu(event,${m.id})" title="Receipt">
@@ -9236,6 +9262,133 @@ function clearApiCache() {
       document.getElementById("vmGrid").innerHTML = grid;
       document.getElementById("vmSub").textContent = `Movement Record · ${movementRef(data.id)}`;
       openOv("viewOv");
+    }
+
+        // ===================== ASSET JOURNEY =====================
+    function movementAssetKey(m) {
+      const a = m.asset;
+      const id = (a && typeof a === "object") ? a.id : (m.asset_id ?? a);
+      return String(id ?? "");
+    }
+
+    function fmtDay(d) {
+      if (!d) return "—";
+      const dt = new Date(d);
+      return isNaN(dt) ? String(d) : dt.toLocaleDateString(undefined, { day: "2-digit", month: "short", year: "numeric" });
+    }
+
+    function daysBetween(a, b) {
+      return Math.max(0, Math.round((new Date(b) - new Date(a)) / 86400000));
+    }
+
+    function humanDuration(days) {
+      if (days < 1) return "less than a day";
+      if (days < 31) return `${days} day${days === 1 ? "" : "s"}`;
+      const months = Math.floor(days / 30), rem = days % 30;
+      return `${months} mo${rem ? ` ${rem} d` : ""}`;
+    }
+
+    async function openAssetJourney(assetKey) {
+      if (!assetKey) { toast("This movement has no linked asset.", "error"); return; }
+      openOv("journeyOv");
+      const body = document.getElementById("journeyBody");
+      document.getElementById("journeySub").textContent = "Loading…";
+      body.innerHTML = `<div class="loading-row"><i class="ti ti-loader-2"></i></div>`;
+
+      if (!_FacilitiesCache.length) {
+        const f = await FacilityAPI.getAll();
+        _FacilitiesCache = Array.isArray(f) ? f : (f?.results || []);
+      }
+      const [movData, asset] = await Promise.all([
+        API.get("/movements/?page_size=9999"),
+        AssetAPI.getOne(assetKey),
+      ]);
+      const all = Array.isArray(movData) ? movData : (movData?.results || []);
+      const moves = all
+        .filter(m => movementAssetKey(m) === String(assetKey))
+        .sort((a, b) =>
+          new Date(a.date || a.created_at) - new Date(b.date || b.created_at) ||
+          Number(a.id) - Number(b.id));
+
+      const assetName = asset?.name || moves[0]?.asset_name || "Asset";
+      document.getElementById("journeySub").textContent =
+        `${assetName}${asset?.serial ? " · " + asset.serial : ""}`;
+
+      if (!moves.length) {
+        body.innerHTML = `<div class="empty-td"><i class="ti ti-route"></i>This asset has never been moved.<br>
+          ${asset ? "It is still at " + escapeRoleText(asset.facility_name || asset.Facility_name || "its original facility") + "." : ""}</div>`;
+        return;
+      }
+
+      const nameOf = (m, side) => receiptFacilityName(...receiptSideValues(m, side)) || "Unknown facility";
+
+      // Build the list of stays
+      const stays = [];
+      stays.push({
+        facility: nameOf(moves[0], "from"),
+        start: asset?.date || asset?.date_acquired || asset?.created_at || null,
+        end: moves[0].date || moves[0].created_at,
+        note: "Original location", by: "", ref: "",
+      });
+      moves.forEach((m, i) => {
+        const next = moves[i + 1];
+        stays.push({
+          facility: nameOf(m, "to"),
+          start: m.date || m.created_at,
+          end: next ? (next.date || next.created_at) : null,
+          note: m.reason || "",
+          by: m.transferred_by || m.transferredBy || m.authorised_by || "",
+          ref: movementRef(m.id),
+        });
+      });
+
+      // Count visits per facility
+      const visits = new Map();
+      stays.forEach(s => {
+        const n = (visits.get(s.facility) || 0) + 1;
+        visits.set(s.facility, n);
+        s.visit = n;
+      });
+
+      const route = stays.map(s => escapeRoleText(s.facility)).join(" → ");
+      const summary = [...visits.entries()]
+        .map(([f, n]) => `<span class="badge ${n > 1 ? "b-warning" : "b-info"}">${escapeRoleText(f)} ×${n}</span>`)
+        .join(" ");
+
+      const timeline = stays.map((s, i) => {
+        const current = !s.end;
+        const days = s.start ? daysBetween(s.start, s.end || new Date()) : null;
+        const returned = s.visit > 1;
+        const dot = current ? "var(--green)" : returned ? "var(--orange)" : "var(--purple)";
+        const meta = [s.note, s.by ? "by " + s.by : "", s.ref].filter(Boolean).map(escapeRoleText).join(" · ");
+        return `
+        <div style="display:flex;gap:14px">
+          <div style="display:flex;flex-direction:column;align-items:center">
+            <div style="width:14px;height:14px;border-radius:50%;background:${dot};flex-shrink:0;margin-top:4px"></div>
+            ${i < stays.length - 1 ? `<div style="flex:1;width:2px;background:var(--border);margin:2px 0"></div>` : ""}
+          </div>
+          <div style="flex:1;padding-bottom:18px">
+            <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+              <strong style="font-size:14px">${escapeRoleText(s.facility)}</strong>
+              ${current ? `<span class="badge b-active">Current location</span>` : ""}
+              ${returned ? `<span class="badge b-warning"><i class="ti ti-arrow-back-up"></i> Returned · visit ${s.visit}</span>` : ""}
+            </div>
+            <div style="font-size:12px;color:var(--muted);margin-top:3px;font-family:var(--mono)">
+              ${s.start ? fmtDay(s.start) : "Unknown start"} → ${current ? "Present" : fmtDay(s.end)}
+              ${days !== null ? ` · <strong style="color:var(--text)">${humanDuration(days)}</strong>` : ""}
+            </div>
+            ${meta ? `<div style="font-size:11px;color:var(--muted);margin-top:3px">${meta}</div>` : ""}
+          </div>
+        </div>`;
+      }).join("");
+
+      body.innerHTML = `
+        <div style="padding:12px 14px;background:var(--bg);border:1px solid var(--border);border-radius:var(--rsm);margin-bottom:16px">
+          <div style="font-size:10px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.5px;margin-bottom:6px">Route · ${moves.length} move${moves.length === 1 ? "" : "s"}</div>
+          <div style="font-size:13px;font-weight:600;line-height:1.6">${route}</div>
+          <div style="margin-top:8px;display:flex;gap:6px;flex-wrap:wrap">${summary}</div>
+        </div>
+        <div>${timeline}</div>`;
     }
 
 
