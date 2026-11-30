@@ -1061,8 +1061,64 @@
       padding: 12px 18px;
     }
 
-    .settings-section .settings-table-toolbar + .tw {
+            .settings-section .settings-table-toolbar + .tw {
       border-radius: 0 0 var(--rlg) var(--rlg);
+    }
+
+    /* Mobile: Asset Models dropdown and Columns button in one line */
+    @media (max-width: 768px) {
+      #ss-assetmodels .settings-table-toolbar {
+        gap: 8px;
+        padding: 10px;
+      }
+
+      #ss-assetmodels .settings-table-toolbar .sw {
+        flex: 1 0 100%;
+      }
+
+      #ss-assetmodels .settings-table-toolbar .fsel {
+        flex: 1;
+        width: 0;
+        min-width: 0;
+        height: 36px;
+      }
+
+      #ss-assetmodels .settings-table-toolbar .col-vis-panel {
+        flex-shrink: 0;
+      }
+
+      #ss-assetmodels .settings-table-toolbar .col-vis-btn {
+        height: 36px;
+        white-space: nowrap;
+      }
+    }
+
+    /* Mobile: Manufacturers dropdown and Columns button in one line */
+    @media (max-width: 768px) {
+      #ss-manufacturers .settings-table-toolbar {
+        gap: 8px;
+        padding: 10px;
+      }
+
+      #ss-manufacturers .settings-table-toolbar .sw {
+        flex: 1 0 100%;
+      }
+
+      #ss-manufacturers .settings-table-toolbar .fsel {
+        flex: 1;
+        width: 0;
+        min-width: 0;
+        height: 36px;
+      }
+
+      #ss-manufacturers .settings-table-toolbar .col-vis-panel {
+        flex-shrink: 0;
+      }
+
+      #ss-manufacturers .settings-table-toolbar .col-vis-btn {
+        height: 36px;
+        white-space: nowrap;
+      }
     }
 
     table {
@@ -3747,9 +3803,34 @@
       -webkit-overflow-scrolling: touch;
     }
 
-    @media (max-width: 768px) {
+      @media (max-width: 768px) {
       .sidebar {
         padding-bottom: calc(24px + env(safe-area-inset-bottom));
+      }
+    }
+
+    /* Facilities: Export and Add have the same height */
+    #page-Facilities .ph-actions .btn {
+      height: 36px;
+    }
+
+    @media (max-width: 768px) {
+      #page-Facilities .ph-actions .btn {
+        height: 34px;
+        font-size: 12px;
+      }
+
+      #page-Facilities .ph-actions .btn-ghost {
+        padding: 0 12px;
+      }
+
+      #page-Facilities .ph-actions .btn-primary {
+        width: 34px;
+        height: 34px;
+      }
+
+      #page-Facilities .ph-actions .btn i {
+        font-size: 16px;
       }
     }
 
@@ -4006,9 +4087,9 @@
               <div class="ph-sub" id="Facilities-sub">—</div>
             </div>
           </div>
-          <div class="ph-actions" id="facilities-actions" style="display:none">
-            <button class="btn btn-primary" onclick="openAddFacility()"><i class="ti ti-plus"></i><span> Add Facility</span></button>
+                   <div class="ph-actions" id="facilities-actions" style="display:none">
             <button class="btn btn-ghost" onclick="exportFacilities()"><i class="ti ti-download"></i> Export</button>
+            <button class="btn btn-primary" onclick="openAddFacility()" title="Add Facility"><i class="ti ti-plus"></i><span> Add Facility</span></button>
           </div>
         </div>
         <div id="Facilities-grid"></div>
@@ -6569,7 +6650,9 @@ function clearApiCache() {
 
     function enhanceTableVisibilityControls(root = document) {
       const wrappers = root.querySelectorAll(".tw");
-      wrappers.forEach((wrapper, index) => {
+         wrappers.forEach((wrapper, index) => {
+        // Depreciation Schedule: no Columns feature
+        if (wrapper.id === "dep-table") return;
         const table = wrapper.querySelector("table");
         if (wrapper.closest(".settings-section")) {
           wrapper.querySelectorAll(".col-vis-panel").forEach(panel => panel.remove());
