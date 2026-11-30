@@ -1810,8 +1810,30 @@
       border-color: var(--blue-bd);
     }
 
-    .af-pill i {
+        .af-pill i {
       font-size: 14px;
+    }
+
+    /* Mobile: All, Critical, Warning and Info in one line */
+    @media (max-width: 768px) {
+      .alerts-filters {
+        flex-wrap: nowrap;
+        gap: 5px;
+      }
+
+      .af-pill {
+        flex: 1 1 auto;
+        justify-content: center;
+        min-width: 0;
+        gap: 3px;
+        padding: 6px 4px;
+        font-size: 11px;
+        white-space: nowrap;
+      }
+
+      .af-pill i {
+        font-size: 12px;
+      }
     }
 
     .alert-item {
@@ -2211,6 +2233,7 @@
       border-radius: 20px;
       font-size: 11px;
       font-weight: 600;
+      white-space: nowrap;
     }
 
     .modal-lg {
@@ -3795,7 +3818,7 @@
     <div class="nav-group-body" id="grp-analysis">
       <div class="nav-item sub" data-page="analysis_overview"><i class="ti ti-chart-pie"></i> Overview</div>
       <div class="nav-item sub" data-page="analysis_utilization"><i class="ti ti-trending-up"></i> Utilization</div>
-      <div class="nav-item sub" data-page="analysis_depreciation"><i class="ti ti-chart-line-down"></i> Depreciation
+      <div class="nav-item sub" data-page="analysis_depreciation"><i class="ti ti-trending-down"></i> Depreciation
       </div>
       <div class="nav-item sub" data-page="analysis_reports"><i class="ti ti-file-text"></i> Reports &amp; Export</div>
     </div>
@@ -4071,7 +4094,7 @@
             </div>
             <div class="sn-item" onclick="switchSettings('companies',this)"><i class="ti ti-building"></i> Companies
             </div>
-            <div class="sn-item" onclick="switchSettings('depreciation',this)"><i class="ti ti-chart-line-down"></i>
+            <div class="sn-item" onclick="switchSettings('depreciation',this)"><i class="ti ti-trending-down"></i>
               Depreciation</div>
           </div>
 
@@ -6876,7 +6899,7 @@ function clearApiCache() {
         maintenance_overview: "ti-tool", maintenance_scheduled: "ti-calendar-event",
         maintenance_history: "ti-history", maintenance_requests: "ti-alert-circle",
         analysis_overview: "ti-chart-pie", analysis_utilization: "ti-trending-up",
-        analysis_depreciation: "ti-chart-line-down", analysis_reports: "ti-file-text",
+        analysis_depreciation: "ti-trending-down", analysis_reports: "ti-file-text",
       };
       const label = page.replace(/_/g, " ").replace(/\b\w/g, l => l.toUpperCase());
       const icon = icons[page] || "ti-file";
@@ -11456,7 +11479,7 @@ function clearApiCache() {
     function deprAdd() {
       document.getElementById("cfgTitle").textContent = "Add Depreciation Method";
       document.getElementById("cfgSub").textContent = "Configure a depreciation method for asset categories";
-      document.getElementById("cfgIcoI").className = "ti ti-chart-line-down";
+      document.getElementById("cfgIcoI").className = "ti ti-trending-down";
       document.getElementById("cfgBody").innerHTML = `
     <div class="fgrid">
       <div class="fg full">
@@ -11776,7 +11799,7 @@ function clearApiCache() {
         if (!item) return;
         document.getElementById("cfgTitle").textContent = "Edit Depreciation Method";
         document.getElementById("cfgSub").textContent = "Update this depreciation method";
-        document.getElementById("cfgIcoI").className = "ti ti-chart-line-down";
+        document.getElementById("cfgIcoI").className = "ti ti-trending-down";
         document.getElementById("cfgBody").innerHTML = `
       <div class="fgrid">
         <div class="fg full"><label>Method Name *</label><input type="text" class="fi" id="cfgName" value="${item.name || ""}"/></div>
@@ -11880,7 +11903,7 @@ function clearApiCache() {
       const icons = {
         cf: "ti-forms", sl: "ti-tags", am: "ti-cube", mfg: "ti-building-factory-2",
         dept: "ti-sitemap", loc: "ti-map-pin", comp: "ti-building",
-        depr: "ti-chart-line-down", topcat: "ti-category", sup: "ti-truck-delivery", cat: "ti-box",
+        depr: "ti-trending-down", topcat: "ti-category", sup: "ti-truck-delivery", cat: "ti-box",
       };
       const list = sources[type] || [];
       const item = list.find(x => String(x.id) === String(id));
@@ -12288,7 +12311,7 @@ function clearApiCache() {
     async function renderAnalysisDepreciation() {
       const el = document.getElementById("page-analysis_depreciation"); if (!el) return;
       el.innerHTML = `
-    <div class="ph"><div class="ph-left"><div class="ph-icon" style="background:var(--purple-lt)"><i class="ti ti-chart-line-down" style="color:var(--purple)"></i></div><div><div class="ph-title">Depreciation Forecast</div><div class="ph-sub">Value projection by category</div></div></div></div>
+    <div class="ph"><div class="ph-left"><div class="ph-icon" style="background:var(--purple-lt)"><i class="ti ti-trending-down" style="color:var(--purple)"></i></div><div><div class="ph-title">Depreciation Forecast</div><div class="ph-sub">Value projection by category</div></div></div></div>
     <div class="panel"><div class="panel-hd"><div class="panel-title">Value Decline by Category</div></div><div class="panel-body" style="height:380px;position:relative"><canvas id="depLineChart"></canvas></div></div>
     <div class="panel" style="margin-top:20px"><div class="panel-hd"><div class="panel-title">Depreciation Schedule</div></div><div class="tw" id="dep-table"><div class="loading-row"><i class="ti ti-loader-2"></i></div></div></div>`;
 
@@ -12330,7 +12353,7 @@ function clearApiCache() {
       const el = document.getElementById("page-analysis_reports"); if (!el) return;
       const reports = [
         { type: "inventory", icon: "ti-packages", color: "var(--blue)", title: "Inventory Report", desc: "Complete asset list" },
-        { type: "depreciation", icon: "ti-chart-line-down", color: "var(--orange)", title: "Depreciation Report", desc: "Asset depreciation schedule" },
+        { type: "depreciation", icon: "ti-trending-down", color: "var(--orange)", title: "Depreciation Report", desc: "Asset depreciation schedule" },
         { type: "utilization", icon: "ti-trending-up", color: "var(--teal)", title: "Utilization Report", desc: "Usage metrics by department" },
         { type: "maintenance", icon: "ti-tool", color: "var(--purple)", title: "Maintenance History", desc: "All service records" },
         { type: "alerts", icon: "ti-alert-triangle", color: "var(--red)", title: "Alerts Log", desc: "System alerts log" },
