@@ -3750,7 +3750,7 @@
     <div class="sb-section">Inventory</div>
     <div class="nav-item" data-page="assets"><i class="ti ti-device-laptop"></i> Assets <span class="nav-badge"
         id="nb-assets">0</span></div>
-    <div class="nav-item" data-page="components"><i class="ti ti-circuit-board"></i> Components <span class="nav-badge"
+       <div class="nav-item" data-page="components"><i class="ti ti-cpu"></i> Components <span class="nav-badge"
         id="nb-components">0</span></div>
     <div class="nav-item" data-page="consumables"><i class="ti ti-package"></i> Consumables <span class="nav-badge"
         id="nb-consumables">0</span></div>
@@ -6869,7 +6869,7 @@ function clearApiCache() {
     function setBreadcrumb(page) {
       const icons = {
         dashboard: "ti-layout-dashboard", assets: "ti-device-laptop",
-        components: "ti-circuit-board", consumables: "ti-package", accessories: "ti-plug",
+               components: "ti-cpu", consumables: "ti-package", accessories: "ti-plug",
         verify: "ti-scan", Facilities: "ti-building-hospital", alerts: "ti-alert-triangle",
         settings: "ti-settings", profile: "ti-user-circle",
         "account-settings": "ti-settings-2", security: "ti-shield-lock",
@@ -7138,7 +7138,7 @@ function clearApiCache() {
     }
 
     function buildInventoryShell(sk) {
-      const icons = { assets: "ti-device-laptop", components: "ti-circuit-board", consumables: "ti-package", accessories: "ti-plug" };
+         const icons = { assets: "ti-device-laptop", components: "ti-cpu", consumables: "ti-package", accessories: "ti-plug" };
       const labels = { assets: "Assets", components: "Components", consumables: "Consumables", accessories: "Accessories" };
    
 
