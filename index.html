@@ -7122,10 +7122,7 @@ function clearApiCache() {
     function buildInventoryShell(sk) {
       const icons = { assets: "ti-device-laptop", components: "ti-circuit-board", consumables: "ti-package", accessories: "ti-plug" };
       const labels = { assets: "Assets", components: "Components", consumables: "Consumables", accessories: "Accessories" };
-      const subTabs = Object.keys(icons).map(s => `
-    <div class="subtype-tab${s === sk ? " active" : ""}" onclick="navigate('${s}')">
-      <i class="ti ${icons[s]}"></i>${labels[s]}
-    </div>`).join("");
+   
 
       const FacilityOpts = _FacilitiesCache.map(s => `<option value="${s.id}">${s.name}</option>`).join("");
       const catOpts = _categoriesCache.map(c => `<option value="${c.id}">${c.name}</option>`).join("");
@@ -7142,8 +7139,7 @@ function clearApiCache() {
         <button class="btn btn-primary" onclick="openAdd('${sk}')"><i class="ti ti-plus"></i><span> Add ${labels[sk].slice(0, -1)}</span></button>
       </div>
     </div>
-    <div class="panel">
-      <div class="subtype-tabs">${subTabs}</div>
+       <div class="panel">
       <div class="fbar">
         <div class="sw"><i class="ti ti-search"></i>
           <input type="text" id="sq-${sk}" placeholder="Search name, serial, assigned…" spellcheck="false" autocomplete="off"
@@ -12322,7 +12318,7 @@ function clearApiCache() {
       if (!rows.length) { toast("No data to export", "info"); return; }
 
       if (fmt === "excel") {
-        const keys = Object.keys(rows[0]).filter(k => !["id"].includes(k) && !(sk === "assets" && k === "unit"));
+              const keys = Object.keys(rows[0]).filter(k => !["id", "unit"].includes(k));
         const sheetData = rows.map(r => {
           const obj = {};
           keys.forEach(k => obj[k] = r[k]);
