@@ -1683,6 +1683,28 @@
       border-right: none;
     }
 
+    @media (max-width: 768px) {
+      .filter-group {
+        flex: 1 1 100%;
+        width: 100%;
+        min-width: 0;
+        max-width: 100%;
+        overflow-x: auto;
+        overflow-y: hidden;
+        scrollbar-width: none;
+        -webkit-overflow-scrolling: touch;
+        touch-action: pan-x;
+      }
+
+      .filter-group::-webkit-scrollbar {
+        display: none;
+      }
+
+      .filter-group select {
+        flex: 0 0 auto;
+      }
+    }
+
     .col-vis-panel {
       position: relative;
     }
@@ -2230,6 +2252,11 @@
       color: var(--muted);
       cursor: pointer;
       transition: all .12s;
+    }
+
+    .cfg-act:disabled {
+      cursor: not-allowed;
+      opacity: .42;
     }
 
     .cfg-act.v:hover {
@@ -4326,6 +4353,9 @@
               <div class="sf-group" style="margin-top:16px">
                 <div class="sf-label">Alert Email</div><input type="email" class="sf-input" id="notif-alert-email" />
               </div>
+              <div id="my-notif-save-button" style="display:none;justify-content:flex-end;margin-top:16px">
+                <button class="btn btn-primary btn-sm" onclick="saveMyNotifPrefs()"><i class="ti ti-device-floppy"></i> Save My Preferences</button>
+              </div>
             </div>
 
             <!-- ── DATA & BACKUP ── -->
@@ -4359,8 +4389,7 @@
             <!-- ── USER ACCESS ── -->
             <div class="settings-section" id="ss-users">
               <h3>User Access</h3>
-              <div class="desc">Manage who can access the system. Only Administrators and System Managers can invite new
-                users.</div>
+              <div class="desc">Manage users and invitations for this system or facility.</div>
 
               <!-- Admin-only notice -->
               <div class="access-only" id="user-access-notice"><i class="ti ti-shield-lock"></i> Admin &amp; System Manager access only</div>
@@ -4418,8 +4447,8 @@
               <div
                 style="margin-bottom:18px;padding:14px;background:var(--blue-lt);border:1px solid var(--blue-bd);border-radius:var(--rsm);font-size:12px;color:var(--muted);line-height:1.6">
                 <i class="ti ti-info-circle" style="color:var(--blue);margin-right:5px"></i>
-                Role definitions are saved in this browser for now. Shared role assignment, permission enforcement,
-                and service requests will be connected when the backend endpoints are ready.
+                Role definitions are stored in this browser only. They do not change assigned user roles or enforce access;
+                shared role management and service requests require backend endpoints.
               </div>
 
               <div class="subtype-tabs" role="tablist">
@@ -4450,23 +4479,17 @@
               <section id="roles-service-requests-panel" style="display:none">
                   <h4 style="font-size:14px;margin:16px 0 6px">Service Requests</h4>
                   <div class="desc" style="margin-bottom:10px">Department in-charges can submit user deletion requests for the General Facility In-Charge to review.</div>
-                  <div class="tw">
-                    <table class="cfg-table">
-                      <thead>
-                        <tr>
-                          <th>User</th>
-                          <th>Department</th>
-                          <th>Requested By</th>
-                          <th>Status</th>
-                          <th>Decision</th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        <tr>
-                          <td colspan="5" class="empty-td">Requests will appear here after backend endpoints are connected.</td>
-                        </tr>
-                      </tbody>
-                    </table>
+                  <div class="panel" role="status" style="margin-top:12px;border:1px solid var(--orange-bd)">
+                    <div class="panel-body" style="display:flex;align-items:center;gap:14px">
+                      <div class="ph-icon" style="background:var(--orange-lt);flex-shrink:0">
+                        <i class="ti ti-alert-circle" style="color:var(--orange)"></i>
+                      </div>
+                      <div style="flex:1">
+                        <div style="font-weight:700;color:var(--text);margin-bottom:3px">User deletion requests are unavailable</div>
+                        <div style="font-size:12px;color:var(--muted)">The backend does not provide request submission or review endpoints yet.</div>
+                      </div>
+                      <span class="badge b-warning">Backend required</span>
+                    </div>
                   </div>
               </section>
             </div>
@@ -4595,7 +4618,7 @@
                         </tr>
                       </thead>
                       <tbody id="cat-subcategory-body">
-                        <tr><td colspan="3" class="empty-td">Subcategory data for all categories will appear here when the endpoint is available.</td></tr>
+                        <tr><td colspan="3" class="empty-td">Loading subcategories…</td></tr>
                       </tbody>
                     </table>
                   </div>
@@ -4842,21 +4865,30 @@
                   <input type="email" class="fi" id="inv-email" placeholder="user@example.com" autocomplete="email" required />
                 </div>
                 <div class="fg">
+                  <label>Temporary Password *</label>
+                  <input type="password" class="fi" id="inv-pwd" placeholder="Set a temporary password" autocomplete="new-password" required />
+                </div>
+                <div class="fg">
+                  <label>Confirm Temporary Password *</label>
+                  <input type="password" class="fi" id="inv-cpwd" placeholder="Confirm temporary password" autocomplete="new-password" required />
+                </div>
+                <div class="fg">
                   <label>Phone Number</label>
                   <input type="text" class="fi" id="inv-phone" placeholder="e.g. +256 712 345 678" />
                 </div>
                 <div class="fg">
                   <label>Role</label>
-                  <select class="fi" id="inv-role">
+                  <select class="fi" id="inv-role" onchange="updateInviteDepartmentField()">
                     <option value="">Select role</option>
                     <option>Administrator</option>
                     <option>System Manager</option>
-                    <option>Technician</option>
+                    <option>General Facility In-Charge</option>
+                    <option>Department In-Charge</option>
+                    <option>Stores Person</option>
                     <option>Viewer</option>
-                    <option>Department Head</option>
                   </select>
                 </div>
-                <div class="fg">
+                <div class="fg" id="inv-dept-wrap" style="display:none">
                   <label>Department</label>
                   <select class="fi" id="inv-dept">
                     <option value="">Select department</option>
@@ -4876,14 +4908,6 @@
                   <label>Employee ID</label>
                   <input type="text" class="fi" id="inv-empid" readonly placeholder="Auto-generated employee ID" />
                 </div>
-                <div class="fg full">
-                  <label>Temporary Password</label>
-                  <input type="password" class="fi" id="inv-pwd" placeholder="Temporary password for account" />
-                </div>
-                <div class="fg full">
-                  <label>Confirm Password</label>
-                  <input type="password" class="fi" id="inv-cpwd" placeholder="Repeat temporary password" />
-                </div>
                 <div class="fg">
                   <label>Invited By</label>
                   <input type="text" class="fi" id="inv-invited-by" placeholder="Your full name" />
@@ -4896,8 +4920,7 @@
               <div
                 style="margin-top:6px;padding:12px;background:var(--blue-lt);border:1px solid var(--blue-bd);border-radius:var(--rsm);font-size:12px;color:var(--muted);line-height:1.6">
                 <i class="ti ti-info-circle" style="color:var(--blue);margin-right:5px"></i>
-                The account will be created immediately. The user will be asked to change their password when they first
-                log in.
+                The user can sign in with their email and this temporary password using the emailed login link or by opening the login page manually. Share the temporary password securely.
               </div>
             </div>
 
@@ -4925,8 +4948,7 @@
                   <strong>Employee ID:</strong> <span id="inv-empid-preview">—</span><br />
                   <strong>Invited By:</strong> <span id="inv-invitedby-preview">—</span><br />
                   <strong>Expires:</strong> <span id="inv-expires-preview">—</span><br /><br />
-                  Use the secure, personalized invitation link in this email to activate your account and set your
-                  password.
+                  Use the login link in this email and sign in with the temporary password provided by your administrator. You can also open the login page manually.
                 </div>
               </div>
 
@@ -4943,7 +4965,7 @@
                 <div class="s-ico"><i class="ti ti-send"></i></div>
                 <h4>Invitation Sent!</h4>
                 <p>An invitation email has been sent to <strong id="inv-done-email">—</strong>.<br />
-                  They will be prompted to set a permanent password on first login.</p>
+                  Share the temporary password securely. They can sign in from the email link or open the login page manually.</p>
                 <div class="redirect-bar">
                   <i class="ti ti-loader-2" style="animation:spin .9s linear infinite"></i>
                   <span>Returning to User Access in <strong id="redirect-count">2</strong>s…</span>
@@ -5188,8 +5210,8 @@
           </div>
           <div class="fg">
             <label>Sub Category</label>
-            <select class="fi" id="fmSubcategory" disabled>
-              <option value="">Subcategory options are not connected yet</option>
+            <select class="fi" id="fmSubcategory" onchange="onFormSubcategoryChange()" disabled>
+              <option value="">— Select category first —</option>
             </select>
           </div>
           <div class="fg">
@@ -5204,6 +5226,8 @@
             <option value="">— Select Manufacturer —</option>
           </select></div>
           <div class="fg"><label>Model</label><input type="text" id="fmModel" placeholder="e.g. Latitude 5520" /></div>
+          <div class="fg" id="fmEngravingNoWrap"><label>Engraving No</label><input type="text" id="fmEngravingNo"
+              placeholder="Enter engraving number" /></div>
           <div class="fg" id="fmSerialWrap"><label>Serial Number</label><input type="text" id="fmSerial"
               placeholder="Enter serial number" /></div>
           <div class="fg" id="fmQtyWrap"><label>Quantity</label><input type="number" id="fmQty" min="1" value="1" />
@@ -5333,6 +5357,31 @@
     </div>
   </div>
 
+  <!-- GENERIC CONFIRM DELETE -->
+  <div class="ov" id="confirmDelOv" onclick="bgClose(event,'confirmDelOv')">
+    <div class="modal sm" role="dialog" aria-modal="true" aria-labelledby="confirmDelTitle">
+      <div class="mhd">
+        <div class="mhd-l">
+          <div class="m-ico" style="background:var(--red-lt)"><i class="ti ti-trash" style="color:var(--red)"></i></div>
+          <div>
+            <div class="m-title" id="confirmDelTitle">Confirm Delete</div>
+            <div class="m-sub">Cannot be undone</div>
+          </div>
+        </div>
+        <button class="close-btn" type="button" onclick="resolveConfirmDelete(false)" aria-label="Cancel"><i class="ti ti-x"></i></button>
+      </div>
+      <div class="del-body">
+        <div class="del-ico"><i class="ti ti-trash-x"></i></div>
+        <div class="del-title">Delete this record?</div>
+        <div class="del-msg" id="confirmDelMsg"></div>
+      </div>
+      <div class="mft">
+        <button class="btn btn-ghost" type="button" onclick="resolveConfirmDelete(false)">Cancel</button>
+        <button class="btn btn-danger" id="confirmDelBtn" type="button" onclick="resolveConfirmDelete(true)"><i class="ti ti-trash"></i> Delete</button>
+      </div>
+    </div>
+  </div>
+
     <!-- DELETE USER -->
   <div class="ov" id="userDelOv" onclick="bgClose(event,'userDelOv')">
     <div class="modal sm">
@@ -5435,16 +5484,13 @@
             placeholder="user@example.com" /></div>
         <div class="fg" style="margin-bottom:12px"><label>Role</label>
           <select class="fi" id="userRole">
-            <option value="Administrator">Administrator</option>
-            <option value="Manager">Manager</option>
-            <option value="Doctor">Doctor</option>
-            <option value="Nurse">Nurse</option>
-            <option value="Pharmacist">Pharmacist</option>
-            <option value="Lab Technician">Lab Technician</option>
-            <option value="Technician">Technician</option>
-            <option value="Receptionist">Receptionist</option>
+                   <option value="Administrator">Administrator</option>
+            <option value="System Manager">System Manager</option>
+            <option value="General Facility In-Charge">General Facility In-Charge</option>
+            <option value="Department In-Charge">Department In-Charge</option>
+            <option value="Stores Person">Stores Person</option>
             <option value="Viewer">Viewer</option>
-            <option value="Patient">Patient</option>
+
           </select>
         </div>
       </div>
@@ -6011,9 +6057,10 @@ function clearApiCache() {
       recordActivity(action, target, recordId || `Successful ${methodName} request`);
     }
 
-    const FACILITY_SCOPED_API_RESOURCES = new Set([
+       const FACILITY_SCOPED_API_RESOURCES = new Set([
       "assets", "components", "consumables", "accessories", "Facilities",
       "movements", "maintenance", "alerts", "dashboard", "analysis", "users",
+      "invitations", "departments",
     ]);
 
     function getFacilityId(value) {
@@ -6066,8 +6113,10 @@ function clearApiCache() {
 
     function filterFacilityScopedResponse(endpoint, data) {
       if (!isFacilityScoped() || data === null || data === undefined) return data;
-      const resource = endpoint.split("?")[0].split("/").filter(Boolean)[0];
-      if (!["assets", "components", "consumables", "accessories", "Facilities", "movements", "maintenance", "alerts", "users"].includes(resource)) return data;
+      const [path, query = ""] = endpoint.split("?", 2);
+      const resource = path.split("/").filter(Boolean)[0];
+      if (resource === "Facilities" && new URLSearchParams(query).get("purpose") === "dispatch") return data;
+      if (!["assets", "components", "consumables", "accessories", "Facilities", "movements", "maintenance", "alerts", "users", "invitations", "departments"].includes(resource)) return data;
       const isList = Array.isArray(data) || Array.isArray(data.results);
       if (isList) {
         const records = Array.isArray(data) ? data : data.results;
@@ -6237,6 +6286,7 @@ function clearApiCache() {
 
     const FacilityAPI = {
       getAll: () => API.get("/Facilities/"),
+      getDispatchDestinations: () => API.get("/Facilities/?purpose=dispatch"),
       getOne: (id) => API.get(`/Facilities/${id}/`),
       create: (data) => API.post("/Facilities/", data),
       update: (id, data) => API.put(`/Facilities/${id}/`, data),
@@ -6278,6 +6328,10 @@ function clearApiCache() {
     CategoryAPI.create = (data) => API.post("/categories/", data);
     CategoryAPI.update = (id, data) => API.put(`/categories/${id}/`, data);
     CategoryAPI.delete = (id) => API.delete(`/categories/${id}/`);
+    CategoryAPI.getSubcategories = (catId) => API.get(`/categories/${catId}/subcategories/`);
+    CategoryAPI.createSubcategory = (catId, data) => API.post(`/categories/${catId}/subcategories/`, data);
+    CategoryAPI.updateSubcategory = (catId, id, data) => API.put(`/categories/${catId}/subcategories/${id}/`, data);
+    CategoryAPI.deleteSubcategory = (catId, id) => API.delete(`/categories/${catId}/subcategories/${id}/`);
     CategoryAPI.getSubtypes = (catId) => API.get(`/categories/${catId}/subtypes/`);
     CategoryAPI.createSubtype = (catId, d) => API.post(`/categories/${catId}/subtypes/`, d);
     CategoryAPI.updateSubtype = (catId, id, d) => API.put(`/categories/${catId}/subtypes/${id}/`, d);
@@ -6347,7 +6401,7 @@ function clearApiCache() {
       assets: [
         { key: "id", label: "ID" },
         { key: "name", label: "Name" },
-        { key: "engraving", label: "Engraving" },
+        { key: "engraving", label: "Engraving No" },
         { key: "serial", label: "Serial" },
         { key: "category", label: "Category" },
         { key: "manufacturer", label: "Manufacturer" },
@@ -6366,7 +6420,7 @@ function clearApiCache() {
       components: [
         { key: "id", label: "ID" },
         { key: "name", label: "Name" },
-        { key: "engraving", label: "Engraving" },
+        { key: "engraving", label: "Engraving No" },
         { key: "serial", label: "Serial" },
         { key: "category", label: "Category" },
         { key: "manufacturer", label: "Manufacturer" },
@@ -6809,13 +6863,13 @@ function clearApiCache() {
           const itemLinks = LINK_INDEX.get(`${LINK_PREFIX[sk]}:${item.id}`) || [];
           const isLinked = itemLinks.length > 0;
           const linkTip = isLinked ? `Linked to: ${itemLinks.map(l => l.name).join(", ")}` : "Assign Link";
-          const linkBtn = `<button class="act-link${isLinked ? " linked" : ""}" onclick="handleLinkClick('${sk}', '${item.id}')" title="${escapeRoleText(linkTip)}">
+          const linkBtn = canManageInventory() ? `<button class="act-link${isLinked ? " linked" : ""}" onclick="handleLinkClick('${sk}', '${item.id}')" title="${escapeRoleText(linkTip)}">
              <i class="ti ti-link"></i>
-           </button>`;
+           </button>` : "";
           return `<td><div class="acts">
         <button class="act v" onclick="openViewItem('${sk}','${item.id}')" title="View"><i class="ti ti-eye"></i></button>
-        <button class="act e" onclick="openEditItem('${sk}','${item.id}')" title="Edit"><i class="ti ti-pencil"></i></button>
-        <button class="act d" onclick="openDelItem('${sk}','${item.id}','${String(item.name || "").replace(/'/g, "\\'")}')" title="Delete"><i class="ti ti-trash"></i></button>
+        ${canManageInventory() ? `<button class="act e" onclick="openEditItem('${sk}','${item.id}')" title="Edit"><i class="ti ti-pencil"></i></button>` : ""}
+        ${canDeleteInventory() ? `<button class="act d" onclick="openDelItem('${sk}','${item.id}','${String(item.name || "").replace(/'/g, "\\'")}')" title="Delete"><i class="ti ti-trash"></i></button>` : ""}
         ${linkBtn}
       </div></td>`;
         }
@@ -6829,7 +6883,7 @@ function clearApiCache() {
     }
 
     // Settings extended state
-    let CFG = { customFields: [], statusLabels: [], assetModels: [], categories: [], categorySubtypes: {}, manufacturers: [], departments: [], locations: [], companies: [], depreciation: [], invitations: [] };
+    let CFG = { customFields: [], statusLabels: [], assetModels: [], categories: [], categorySubcategories: [], categorySubtypes: {}, manufacturers: [], departments: [], locations: [], companies: [], depreciation: [], invitations: [] };
     let activeCat = null;
     let activeSubcategory = null;
     let inviteStep = 1;
@@ -6950,14 +7004,21 @@ function clearApiCache() {
       if (data === null) { toast(`Could not load ${label}`, "error"); return []; }
       return Array.isArray(data) ? data : (data?.results || []);
     }
-    function cfgActBtns(editFn, delFn, viewFn) {
+    function cfgActBtns(editFn, delFn, viewFn, canManage = hasGlobalFacilityAccess()) {
       const viewBtn = viewFn ? `<button class="cfg-act v" onclick="${viewFn}" title="View"><i class="ti ti-eye"></i></button>` : "";
-      return `<div class="cfg-actions">${viewBtn}<button class="cfg-act e" onclick="${editFn}" title="Edit"><i class="ti ti-pencil"></i></button><button class="cfg-act d" onclick="${delFn}" title="Delete"><i class="ti ti-trash"></i></button></div>`;
+      const manageBtns = canManage
+        ? `<button class="cfg-act e" onclick="${editFn}" title="Edit"><i class="ti ti-pencil"></i></button><button class="cfg-act d" onclick="${delFn}" title="Delete"><i class="ti ti-trash"></i></button>`
+        : "";
+      return `<div class="cfg-actions">${viewBtn}${manageBtns}</div>`;
     }
 
     // ===================== NAV =====================
     async function navigate(page) {
-      if (curPage === page) return;
+          if (curPage === page) return;
+      if (page === "dispatch" && !canDispatchAssets()) {
+        toast("You don't have access to that section.", "error");
+        return;
+      }
       document.querySelectorAll(".page").forEach(p => p.classList.remove("active"));
       const el = document.getElementById(`page-${page}`);
       if (el) el.classList.add("active");
@@ -7285,8 +7346,8 @@ function clearApiCache() {
       </div>
       <div class="ph-actions">
         <button class="btn btn-ghost" onclick="exportInventory('${sk}')"><i class="ti ti-download"></i> Export</button>
-        <button class="btn btn-ghost" onclick="importInventory('${sk}')"><i class="ti ti-file-import"></i> Import</button>
-        <button class="btn btn-primary" onclick="openAdd('${sk}')"><i class="ti ti-plus"></i><span> Add ${labels[sk].slice(0, -1)}</span></button>
+        ${canManageInventory() ? `<button class="btn btn-ghost" onclick="importInventory('${sk}')"><i class="ti ti-file-import"></i> Import</button>` : ""}
+        ${canManageInventory() ? `<button class="btn btn-primary" onclick="openAdd('${sk}')"><i class="ti ti-plus"></i><span> Add ${labels[sk].slice(0, -1)}</span></button>` : ""}
       </div>
     </div>
        <div class="panel">
@@ -7472,6 +7533,10 @@ function clearApiCache() {
 
     // ===================== ASSET FORM =====================
     async function openAdd(sk) {
+      if (!canManageInventory()) {
+        toast("You can view inventory but cannot add records.", "error");
+        return;
+      }
       document.getElementById("fmEditId").value = "";
       document.getElementById("fmPageKey").value = sk;
       document.getElementById("fmTitle").textContent = `Add ${sk.slice(0, -1).charAt(0).toUpperCase() + sk.slice(1, -1)}`;
@@ -7506,8 +7571,9 @@ function clearApiCache() {
 
         _fillFacilitieselect();
         _fillCategorySelect();
-        _fillSubcategorySelect();
-        await _fillDeviceTypeSelect(document.getElementById("fmCategory").value);
+        const categoryId = document.getElementById("fmCategory").value;
+        await _fillSubcategorySelect(categoryId);
+        await _fillDeviceTypeSelect(categoryId, null, document.getElementById("fmSubcategory").value);
         _fillManufacturerSelect();
         _fillDepartmentSelect();
         await _fillLinkedItemSelect(sk, null);
@@ -7518,6 +7584,10 @@ function clearApiCache() {
     }
 
     async function openEditItem(sk, id) {
+      if (!canManageInventory()) {
+        toast("You can view inventory but cannot edit records.", "error");
+        return;
+      }
       if (!_FacilitiesCache.length) {
         const s = await FacilityAPI.getAll(); _FacilitiesCache = Array.isArray(s) ? s : (s?.results || []);
       }
@@ -7543,10 +7613,13 @@ function clearApiCache() {
       _prepareFormFields(sk);
       _fillFacilitieselect(item.facility || item.Facility || item.facility_id || item.Facility_id);
       _fillCategorySelect(item.category || item.category_id);
-      _fillSubcategorySelect(item.subcategory ?? item.sub_category ?? item.subcategory_id ?? item.sub_category_id);
+      const categoryId = document.getElementById("fmCategory").value;
+      const selectedSubcategory = item.subcategory ?? item.sub_category ?? item.subcategory_id ?? item.sub_category_id;
+      await _fillSubcategorySelect(categoryId, selectedSubcategory);
       await _fillDeviceTypeSelect(
-        document.getElementById("fmCategory").value,
-        item.device_type ?? item.device_type_id ?? item.device_type_name ?? item.subtype ?? item.subtype_id ?? item.subtype_name
+        categoryId,
+        item.device_type ?? item.device_type_id ?? item.device_type_name ?? item.subtype ?? item.subtype_id ?? item.subtype_name,
+        document.getElementById("fmSubcategory").value
       );
       _fillManufacturerSelect(item.manufacturer);
       _fillDepartmentSelect(item.department);
@@ -7554,6 +7627,7 @@ function clearApiCache() {
 
       document.getElementById("fmName").value = item.name || "";
       document.getElementById("fmModel").value = item.model || "";
+      document.getElementById("fmEngravingNo").value = item.engraving_no || item.engravingNo || item["Engraving No"] || "";
       document.getElementById("fmSerial").value = item.serial || "";
       document.getElementById("fmQty").value = item.qty || item.quantity || 1;
       document.getElementById("fmUnit").value = item.unit || "";
@@ -7582,6 +7656,7 @@ function clearApiCache() {
       const isCs = sk === "consumables";
       const isC = sk === "components";
       const show = (id, vis) => { const e = document.getElementById(id); if (e) e.style.display = vis ? "" : "none"; };
+      show("fmEngravingNoWrap", isA || isC);
       show("fmSerialWrap", isA || isAc);
       show("fmQtyWrap", !isA && !isAc);
       show("fmUnitWrap", !isA);
@@ -7625,18 +7700,56 @@ function clearApiCache() {
       return { id: value ?? "", name: "" };
     }
 
-    function _fillSubcategorySelect(selected) {
+    function _getSubcategoryId(record) {
+      const relation = record?.subcategory ?? record?.sub_category ??
+        record?.subcategory_id ?? record?.sub_category_id;
+      return relation && typeof relation === "object"
+        ? relation.id ?? relation.pk ?? ""
+        : relation ?? "";
+    }
+
+    async function _fillSubcategorySelect(categoryId, selected) {
       const select = document.getElementById("fmSubcategory");
       if (!select) return;
       const selectedValue = _hierarchyValue(selected);
-      select.replaceChildren(new Option("Subcategory options are not connected yet", ""));
-      if (selectedValue.id !== "" && selectedValue.id !== null) {
-        select.add(new Option(selectedValue.name || `Current subcategory (${selectedValue.id})`, selectedValue.id, true, true));
-      }
+      select.replaceChildren(new Option(categoryId ? "Loading subcategories…" : "— Select category first —", ""));
       select.disabled = true;
+      if (!categoryId) return;
+
+      const data = await CategoryAPI.getSubcategories(categoryId);
+      if (String(document.getElementById("fmCategory").value) !== String(categoryId)) return;
+      if (data === null) {
+        select.replaceChildren(new Option("Subcategories could not be loaded", ""));
+        toast("Could not load subcategories for the selected category.", "warning");
+        return;
+      }
+      const subcategories = Array.isArray(data) ? data : (data?.results || []);
+      select.replaceChildren(new Option(
+        subcategories.length ? "— Select subcategory —" : "No subcategories available",
+        ""
+      ));
+      subcategories.forEach(subcategory => {
+        if (subcategory.name) select.add(new Option(subcategory.name, subcategory.id));
+      });
+
+      const matchedSubcategory = subcategories.find(subcategory =>
+        String(subcategory.id) === String(selectedValue.id) ||
+        (selectedValue.name && subcategory.name === selectedValue.name)
+      );
+      if (matchedSubcategory) {
+        select.value = String(matchedSubcategory.id);
+      } else if (selectedValue.id !== "" && selectedValue.id !== null) {
+        select.add(new Option(
+          selectedValue.name || `Current subcategory (${selectedValue.id})`,
+          selectedValue.id,
+          true,
+          true
+        ));
+      }
+      select.disabled = subcategories.length === 0 && !selectedValue.id;
     }
 
-    async function _fillDeviceTypeSelect(categoryId, selected) {
+    async function _fillDeviceTypeSelect(categoryId, selected, subcategoryId) {
       const select = document.getElementById("fmDeviceType");
       if (!select) return;
       const selectedValue = _hierarchyValue(selected);
@@ -7645,13 +7758,17 @@ function clearApiCache() {
       if (!categoryId) return;
 
       const data = await CategoryAPI.getSubtypes(categoryId);
-      if (String(document.getElementById("fmCategory").value) !== String(categoryId)) return;
+      if (String(document.getElementById("fmCategory").value) !== String(categoryId) ||
+        String(document.getElementById("fmSubcategory").value) !== String(subcategoryId || "")) return;
       if (data === null) {
         select.replaceChildren(new Option("Device types could not be loaded", ""));
         toast("Could not load device types for the selected category.", "warning");
         return;
       }
-      const deviceTypes = Array.isArray(data) ? data : (data?.results || []);
+      const allDeviceTypes = Array.isArray(data) ? data : (data?.results || []);
+      const deviceTypes = subcategoryId
+        ? allDeviceTypes.filter(type => String(_getSubcategoryId(type)) === String(subcategoryId))
+        : allDeviceTypes;
       select.replaceChildren(new Option(deviceTypes.length ? "— Select device type —" : "No device types available", ""));
       deviceTypes.forEach(type => {
         select.add(new Option(type.name, type.id, String(type.id) === String(selectedValue.id), String(type.id) === String(selectedValue.id)));
@@ -7666,8 +7783,14 @@ function clearApiCache() {
 
     async function onFormCategoryChange() {
       updateFormPlaceholders();
-      _fillSubcategorySelect();
-      await _fillDeviceTypeSelect(document.getElementById("fmCategory").value);
+      const categoryId = document.getElementById("fmCategory").value;
+      await _fillSubcategorySelect(categoryId);
+      await _fillDeviceTypeSelect(categoryId, null, document.getElementById("fmSubcategory").value);
+    }
+
+    async function onFormSubcategoryChange() {
+      const categoryId = document.getElementById("fmCategory").value;
+      await _fillDeviceTypeSelect(categoryId, null, document.getElementById("fmSubcategory").value);
     }
 
     function _fillDirectorySelect(id, items, selected, label) {
@@ -7783,7 +7906,7 @@ function clearApiCache() {
     }
 
     function _clearFormInputs() {
-      ["fmName", "fmManufacturer", "fmModel", "fmSerial",
+      ["fmName", "fmManufacturer", "fmModel", "fmEngravingNo", "fmSerial",
         "fmSpecs", "fmNotes", "fmAssignedName", "fmAssignedTitle", "fmAssignedTel"].forEach(id => {
           const e = document.getElementById(id); if (e) e.value = "";
         });
@@ -7799,10 +7922,11 @@ function clearApiCache() {
 
     const FORM_PLACEHOLDERS = {
       assets: {
-        name: "e.g. Dell Latitude 5520",
-        model: "e.g. Latitude 5520",
+        name: "e.g. Asset name",
+        model: "e.g. Manufacturer and model",
+        engravingNo: "Enter engraving number",
         serial: "Enter serial number",
-        specs: "e.g. 8GB RAM, 1TB SSD…",
+        specs: "Enter specifications or description",
         notes: "Additional remarks…",
         assignedName: "Person's full name",
         assignedTitle: "e.g. IT Officer",
@@ -7821,6 +7945,7 @@ function clearApiCache() {
       components: {
         name: "e.g. 8GB DDR4 RAM Module",
         model: "e.g. KVR32N22S8/8",
+        engravingNo: "Enter engraving number",
         serial: "Enter component serial number",
         specs: "e.g. DDR4, 3200MHz, 1.35V",
         notes: "Installation or compatibility notes…",
@@ -7840,12 +7965,52 @@ function clearApiCache() {
       },
     };
 
+    const CATEGORY_FORM_PLACEHOLDERS = {
+      furniture: {
+        name: "e.g. Office Chair",
+        model: "e.g. Ergonomic Mesh Chair",
+        engravingNo: "Enter furniture asset number",
+        serial: "Enter serial number (if available)",
+        specs: "e.g. Material, color, dimensions",
+        notes: "e.g. Room, condition, or care notes",
+      },
+      it: {
+        name: "e.g. Dell Latitude Laptop",
+        model: "e.g. Latitude 5520",
+        engravingNo: "Enter IT asset tag",
+        serial: "Enter device serial number",
+        specs: "e.g. 8GB RAM, 1TB SSD, Windows 11",
+        notes: "e.g. Configuration or support notes",
+      },
+      vehicles: {
+        name: "e.g. Toyota Hilux",
+        model: "e.g. Hilux 2.4 GD-6",
+        engravingNo: "Enter fleet or asset number",
+        serial: "Enter VIN, chassis, or engine number",
+        specs: "e.g. Engine, fuel type, transmission, year",
+        notes: "e.g. Registration, service, or condition notes",
+      },
+    };
+
     function updateFormPlaceholders() {
       const sk = document.getElementById("fmPageKey").value || "assets";
-      const ph = FORM_PLACEHOLDERS[sk] || FORM_PLACEHOLDERS.assets;
+      const base = FORM_PLACEHOLDERS[sk] || FORM_PLACEHOLDERS.assets;
+      const categoryId = document.getElementById("fmCategory")?.value;
+      const categoryName = _categoriesCache.find(category =>
+        String(category.id) === String(categoryId)
+      )?.name?.trim().toLowerCase() || "";
+      const categoryKey = /furniture|furnishing/.test(categoryName)
+        ? "furniture"
+        : /\bit\b|information technology|computer|electronics/.test(categoryName)
+          ? "it"
+          : /vehicle|motor|fleet|transport/.test(categoryName)
+            ? "vehicles"
+            : "";
+      const ph = { ...base, ...(CATEGORY_FORM_PLACEHOLDERS[categoryKey] || {}) };
       const set = (id, val) => { const el = document.getElementById(id); if (el) el.placeholder = val; };
       set("fmName", ph.name);
       set("fmModel", ph.model);
+      set("fmEngravingNo", ph.engravingNo || "Enter engraving number");
       set("fmSerial", ph.serial);
       set("fmSpecs", ph.specs);
       set("fmNotes", ph.notes);
@@ -7859,6 +8024,10 @@ function clearApiCache() {
     async function saveAsset() {
       const sk = document.getElementById("fmPageKey").value;
       const editId = document.getElementById("fmEditId").value;
+      if (!canManageInventory()) {
+        toast("You don't have permission to change inventory.", "error");
+        return;
+      }
       const name = document.getElementById("fmName").value.trim();
       if (!name) { toast("Asset name is required", "error"); return; }
 
@@ -7881,8 +8050,12 @@ function clearApiCache() {
         warranty_expiry: document.getElementById("fmWarranty")?.value || null,
         supplier: document.getElementById("fmSupplier")?.value.trim() || "",
         linked_item: document.getElementById("fmLinkedItem")?.value || "",
-        facility: document.getElementById("fmFacility").value || null,
-        Facility: document.getElementById("fmFacility").value || null,
+        facility: isFacilityScoped()
+          ? getFacilityId(CURRENT_USER_FACILITY_ID)
+          : document.getElementById("fmFacility").value || null,
+        Facility: isFacilityScoped()
+          ? getFacilityId(CURRENT_USER_FACILITY_ID)
+          : document.getElementById("fmFacility").value || null,
         category: document.getElementById("fmCategory").value || null,
         subcategory: document.getElementById("fmSubcategory")?.value || null,
         device_type: document.getElementById("fmDeviceType")?.value || null,
@@ -7890,6 +8063,10 @@ function clearApiCache() {
         condition: document.getElementById("fmCond").value,
         date: document.getElementById("fmDate").value,
       };
+
+      if (sk === "assets" || sk === "components") {
+        payload.engraving_no = document.getElementById("fmEngravingNo").value.trim();
+      }
 
             if (sk === "assets") delete payload.unit;
 
@@ -8004,6 +8181,10 @@ function clearApiCache() {
 
     // ===================== DELETE =====================
     function openDelItem(sk, id, name) {
+      if (!canDeleteInventory()) {
+        toast("Only the Facility In-Charge or a system administrator can delete inventory.", "error");
+        return;
+      }
       document.getElementById("delName").textContent = name || id;
       _delTgt = { sk, id };
       openOv("delOv");
@@ -8011,6 +8192,12 @@ function clearApiCache() {
 
     async function confirmDelete() {
       if (!_delTgt) return;
+      if (!canDeleteInventory()) {
+        toast("You don't have permission to delete inventory.", "error");
+        closeOv("delOv");
+        _delTgt = null;
+        return;
+      }
       const { sk, id } = _delTgt;
       const apiMap = { assets: AssetAPI, components: ComponentAPI, consumables: ConsumableAPI, accessories: AccessoryAPI };
       const res = await apiMap[sk].delete(id);
@@ -8024,6 +8211,10 @@ function clearApiCache() {
 
     // ===================== IMPORT =====================
     function importInventory(sk) {
+      if (!canManageInventory()) {
+        toast("You don't have permission to import inventory.", "error");
+        return;
+      }
       const input = document.createElement("input");
       input.type = "file";
       input.accept = ".csv,.xlsx,.xls";
@@ -8047,6 +8238,12 @@ function clearApiCache() {
                 engraving_no: row.engraving_no || row["Engraving No"] || "",
                 status: row.status || "Active",
                 condition: row.condition || "New",
+                facility: isFacilityScoped()
+                  ? getFacilityId(CURRENT_USER_FACILITY_ID)
+                  : row.facility || row.Facility || null,
+                Facility: isFacilityScoped()
+                  ? getFacilityId(CURRENT_USER_FACILITY_ID)
+                  : row.facility || row.Facility || null,
               };
               if (!payload.name) continue;
               const apiMap = { assets: AssetAPI, components: ComponentAPI, consumables: ConsumableAPI, accessories: AccessoryAPI };
@@ -8334,7 +8531,7 @@ function clearApiCache() {
         toast("Only Administrators and System Managers can manage facilities.", "error");
         return;
       }
-      if (!confirm(`Delete Facility "${name}"?`)) return;
+      if (!await confirmAction(`Delete Facility "${name}"?`)) return;
       const res = await FacilityAPI.delete(id);
       if (res !== null) { toast("Facility deleted", "info"); renderFacilitiesPage(); }
       else toast("Delete failed", "error");
@@ -8438,7 +8635,7 @@ function clearApiCache() {
         <button class="btn btn-ghost" onclick="exportTracking()">
           <i class="ti ti-download"></i> Export
         </button>
-        ${hasGlobalFacilityAccess() ? `<button class="btn btn-primary" onclick="openDispatchModal()">
+        ${canDispatchAssets() ? `<button class="btn btn-primary" onclick="openDispatchModal()">
           <i class="ti ti-send"></i> Dispatch Asset
         </button>` : ""}
       </div>
@@ -8547,10 +8744,13 @@ function clearApiCache() {
                     <button class="act v" onclick="openViewItem('assets','${a.id}')" title="View">
                       <i class="ti ti-eye"></i>
                     </button>
-                                      <button class="act" style="color:var(--purple);border-color:var(--purple-bd);background:var(--purple-lt)"
+                    ${canManageTracking() ? `<button class="act e" onclick="openEditItem('assets','${a.id}')" title="Update tracking details">
+                      <i class="ti ti-pencil"></i>
+                    </button>` : ""}
+                    ${canDispatchAssets() ? `<button class="act" style="color:var(--purple);border-color:var(--purple-bd);background:var(--purple-lt)"
                       onclick="openDispatchModal('${a.id}')" title="Dispatch">
                       <i class="ti ti-send"></i>
-                    </button>
+                    </button>` : ""}
                     <button class="act" style="color:var(--teal);border-color:var(--teal-bd);background:var(--teal-lt)"
                       onclick="openAssetJourney('${a.id}')" title="Journey">
                       <i class="ti ti-route"></i>
@@ -8717,8 +8917,8 @@ function clearApiCache() {
     async function renderDispatchPage() {
       const el = document.getElementById("page-dispatch");
       if (!el) return;
-      if (isFacilityScoped()) {
-        el.innerHTML = `<div class="panel"><div class="empty-td"><i class="ti ti-lock"></i>Cross-facility dispatch is available to Administrators and System Managers only.</div></div>`;
+      if (!canDispatchAssets()) {
+        el.innerHTML = `<div class="panel"><div class="empty-td"><i class="ti ti-lock"></i>You don't have access to asset dispatch.</div></div>`;
         return;
       }
       el.innerHTML = `
@@ -8783,21 +8983,46 @@ function clearApiCache() {
 
     // ── DISPATCH MODAL (works with existing modal system) ──────────────
     async function openDispatchModal(preAssetId) {
-      if (isFacilityScoped()) {
-        toast("Cross-facility dispatch is available to Administrators and System Managers only.", "error");
+      if (!canDispatchAssets()) {
+        toast("You don't have permission to dispatch assets.", "error");
         return;
       }
       // Reuse existing formOv modal adapted for dispatch
       // OR use a new dedicated modal added in Step 4 below
       openOv("dispatchOv");
 
-      if (!_FacilitiesCache.length) {
-        const s = await FacilityAPI.getAll();
-        _FacilitiesCache = Array.isArray(s) ? s : (s?.results || []);
+      let destinationFacilities;
+      if (hasGlobalFacilityAccess()) {
+        if (!_FacilitiesCache.length) {
+          const facilities = await FacilityAPI.getAll();
+          if (facilities === null) {
+            closeOv("dispatchOv");
+            toast("Could not load facilities for dispatch.", "error");
+            return;
+          }
+          _FacilitiesCache = Array.isArray(facilities) ? facilities : (facilities?.results || []);
+        }
+        destinationFacilities = _FacilitiesCache;
+      } else {
+        const destinations = await FacilityAPI.getDispatchDestinations();
+        if (destinations === null) {
+          closeOv("dispatchOv");
+          toast("Could not load authorized dispatch destinations.", "error");
+          return;
+        }
+        destinationFacilities = Array.isArray(destinations) ? destinations : (destinations?.results || []);
       }
 
       const assets = await AssetAPI.getAll("?page_size=9999");
-      const assetList = Array.isArray(assets) ? assets : (assets?.results || []);
+      if (assets === null) {
+        closeOv("dispatchOv");
+        toast("Could not load assets for dispatch.", "error");
+        return;
+      }
+      let assetList = Array.isArray(assets) ? assets : (assets?.results || []);
+      if (isFacilityScoped()) {
+        assetList = assetList.filter(asset => recordMatchesCurrentFacility(asset, "assets"));
+      }
 
       document.getElementById("disp-asset").innerHTML =
         `<option value="">— Select asset —</option>` +
@@ -8825,9 +9050,13 @@ function clearApiCache() {
       document.getElementById("disp-asset").addEventListener("change", updateCurrentFacility);
       updateCurrentFacility();
 
+      const currentFacilityId = String(getFacilityId(CURRENT_USER_FACILITY_ID) ?? "");
+      const allowedDestinations = hasGlobalFacilityAccess()
+        ? destinationFacilities
+        : destinationFacilities.filter(facility => String(facility.id) !== currentFacilityId);
       document.getElementById("disp-to-Facility").innerHTML =
         `<option value="">— Select destination —</option>` +
-        _FacilitiesCache.map(s => `<option value="${s.id}">${s.name} — ${s.location || ""}</option>`).join("");
+        allowedDestinations.map(s => `<option value="${s.id}">${s.name}${hasGlobalFacilityAccess() && s.location ? ` — ${s.location}` : ""}</option>`).join("");
 
       document.getElementById("disp-date").value = new Date().toISOString().slice(0, 10);
 
@@ -8910,8 +9139,8 @@ function clearApiCache() {
     }
 
     async function saveDispatch() {
-      if (isFacilityScoped()) {
-        toast("Cross-facility dispatch is available to Administrators and System Managers only.", "error");
+      if (!canDispatchAssets()) {
+        toast("You don't have permission to dispatch assets.", "error");
         return;
       }
       const assetId = document.getElementById("disp-asset").value;
@@ -8929,8 +9158,36 @@ function clearApiCache() {
       }
 
       const dispSel = document.getElementById("disp-asset");
-      const fromFacilityId = dispSel?.dataset?.currentFacility || null;
-      const fromFacilityName = receiptFacilityName(dispSel?.dataset?.currentFacilityName, fromFacilityId);
+      const selectedAsset = await AssetAPI.getOne(assetId);
+      if (!selectedAsset) {
+        toast("The selected asset could not be verified.", "error");
+        return;
+      }
+      const fromFacilityId = getFacilityId(
+        selectedAsset.facility || selectedAsset.Facility || selectedAsset.facility_id || selectedAsset.Facility_id
+      );
+      if (fromFacilityId === null || fromFacilityId === undefined || fromFacilityId === "") {
+        toast("The selected asset has no source facility and cannot be dispatched.", "error");
+        return;
+      }
+      if (isFacilityScoped() && !recordMatchesCurrentFacility(selectedAsset, "assets")) {
+        toast("You may dispatch only assets assigned to your facility.", "error");
+        return;
+      }
+      if (String(fromFacilityId) === String(toFacilityId)) {
+        toast("Choose a destination different from the source facility.", "error");
+        return;
+      }
+      const destinationSelect = document.getElementById("disp-to-Facility");
+      const destinationIsAvailable = Array.from(destinationSelect.options).some(option => option.value === String(toFacilityId));
+      if (!destinationIsAvailable) {
+        toast("Choose an authorized destination facility.", "error");
+        return;
+      }
+      const fromFacilityName = receiptFacilityName(
+        selectedAsset.facility_name || selectedAsset.Facility_name || dispSel?.dataset?.currentFacilityName,
+        fromFacilityId
+      );
       const toFacilityEl = document.getElementById("disp-to-Facility");
      
 
@@ -10180,6 +10437,8 @@ function clearApiCache() {
         "Pharmacist": "b-active", "Lab Technician": "b-active", "Technician": "b-warning",
         "Receptionist": "b-storage", "Viewer": "b-low", "Patient": "b-maint",
         "System Manager": "b-storage", "Department Head": "b-orange",
+        "General Facility In-Charge": "b-critical", "Department In-Charge": "b-orange",
+        "Stores Person": "b-active",
       };
       return map[role] || "b-info";
     }
@@ -10332,22 +10591,59 @@ function clearApiCache() {
       const canManageUsers = hasUserManagementAccess();
       document.getElementById("invite-user-button").style.display = canManageUsers ? "" : "none";
       document.getElementById("user-access-notice").style.display = canManageUsers ? "none" : "";
-      document.getElementById("settings-save-button").style.display = hasGlobalAccess ? "" : "none";
+      document.getElementById("settings-save-button").style.display = "";
+      document.getElementById("my-notif-save-button").style.display = hasGlobalAccess ? "none" : "flex";
+      const backupRow = document.getElementById("data-auto-backup")?.closest(".setting-row");
+      const backupStatus = document.getElementById("backup-status");
+
       if (!hasGlobalAccess) {
-        document.querySelectorAll(".settings-nav .sn-group-label, .settings-nav .sn-item").forEach(item => {
-          item.style.display = item.getAttribute("onclick")?.includes("'users'") ? "" : "none";
+        const allowed = item => scopedSettingsAllowed().some(key => item.getAttribute("onclick")?.includes(`'${key}'`));
+        document.querySelectorAll(".settings-nav .sn-item").forEach(item => {
+          item.style.display = allowed(item) ? "" : "none";
+          item.classList.remove("active");
         });
+        document.querySelectorAll(".settings-nav .sn-group-label").forEach(label => {
+          label.style.display = "";
+        });
+        const initialSetting = isFacilityLead() ? "users" : "appearance";
+        document.querySelector(`.settings-nav .sn-item[onclick*="'${initialSetting}'"]`)?.classList.add("active");
+        document.getElementById("settings-save-button").style.display = "none";
+        document.querySelectorAll("#page-settings .settings-section .btn-primary").forEach(button => {
+          button.style.display = "none";
+        });
+        if (isFacilityLead()) {
+          document.getElementById("invite-user-button").style.display = "";
+          document.querySelector('#ss-departments button[onclick="deptAdd()"]')?.style.removeProperty("display");
+        }
         document.querySelectorAll(".settings-section").forEach(section => {
-          section.classList.toggle("active", section.id === "ss-users");
+          section.classList.toggle("active", section.id === `ss-${initialSetting}`);
         });
-        document.getElementById("pending-invitations-section").style.display = "none";
-        const usersSection = document.getElementById("ss-users");
-        const description = usersSection?.querySelector(".desc");
-        if (description) description.textContent = "Users assigned to your facility.";
-        await renderUserSettings();
+        document.getElementById("pending-invitations-section").style.display = isFacilityLead() ? "" : "none";
+        const description = document.querySelector("#ss-users .desc");
+        if (description) description.textContent = isFacilityLead()
+          ? "Add and manage users at your facility."
+          : "Users assigned to your facility.";
+        // Backups are system-wide; scoped exports use the facility-scoped API.
+        if (backupRow) backupRow.style.display = "none";
+        if (backupStatus) backupStatus.style.display = "none";
+        loadMyNotifPrefs();
+        const viewOnlySettings = [
+          loadCustomFields(), loadStatusLabels(), loadAssetModels(), loadCategories(),
+          renderSupplierSettings(), loadManufacturers(), loadLocations(), loadCompanies(), loadDepreciation(),
+        ];
+        if (isFacilityLead()) {
+          await Promise.all([...viewOnlySettings, loadDepartments(), loadInvitations(), renderUserSettings()]);
+        } else {
+          await Promise.all(viewOnlySettings);
+        }
         enhanceSettingsTableControls(document);
         return;
       }
+      document.querySelectorAll("#page-settings .settings-section .btn-primary").forEach(button => {
+        button.style.display = "";
+      });
+      if (backupRow) backupRow.style.display = "";
+      if (backupStatus) backupStatus.style.display = "";
       document.querySelectorAll(".settings-nav .sn-group-label, .settings-nav .sn-item").forEach(item => { item.style.display = ""; });
       document.getElementById("pending-invitations-section").style.display = "";
       await Promise.all([
@@ -10390,8 +10686,8 @@ function clearApiCache() {
       el.innerHTML = `<i class="ti ti-database" style="margin-right:6px"></i>Last backup: <strong>${when}</strong> — ${size}`;
     }
     async function saveSettings() {
-      if (!hasGlobalFacilityAccess()) {
-        toast("System settings are available to Administrators and System Managers only.", "error");
+        if (!hasGlobalFacilityAccess()) {
+        saveMyNotifPrefs();
         return;
       }
       const generalEl = document.getElementById("gen-system-name");
@@ -10417,11 +10713,14 @@ function clearApiCache() {
     function changeAccent(c) { document.documentElement.style.setProperty("--blue", c); }
 
     function switchSettings(s, el) {
-      if (!hasGlobalFacilityAccess() && s !== "users") {
-        toast("System settings are available to Administrators and System Managers only.", "error");
+         if (!hasGlobalFacilityAccess() && !scopedSettingsAllowed().includes(s)) {
+        toast("You don't have access to that settings section.", "error");
         return;
       }
-      document.querySelectorAll(".sn-item").forEach(i => i.classList.remove("active")); el.classList.add("active");
+          document.querySelectorAll(".sn-item").forEach(i => i.classList.remove("active")); el.classList.add("active");
+      if (!hasGlobalFacilityAccess()) {
+        document.getElementById("settings-save-button").style.display = s === "notifications" ? "" : "none";
+      }
       document.querySelectorAll(".settings-section").forEach(x => x.classList.remove("active"));
       document.getElementById(`ss-${s}`)?.classList.add("active");
     }
@@ -10437,13 +10736,108 @@ function clearApiCache() {
       });
     }
 
-    function hasUserManagementAccess() { return hasGlobalFacilityAccess(); }
+       // ── Role access ──
+    // Must match the exact role name your backend gives the facility lead
+    const FACILITY_LEAD_ROLES = ["general facility in charge", "facility in charge", "facility lead", "facility manager"];
+    const DEPARTMENT_LEAD_ROLES = ["department in-charge", "department in charge", "department lead"];
+    const STORE_ROLES = ["stores person", "store person", "storekeeper", "store keeper"];
+    const FACILITY_REFERENCE_SETTINGS = [
+      "customfields", "statuslabels", "assetmodels", "categories",
+      "manufacturers", "suppliers", "companies",
+    ];
+
+    function normalizedCurrentRole() {
+      return String(CURRENT_USER_ROLE || "").trim().toLowerCase().replace(/[_-]+/g, " ").replace(/\s+/g, " ");
+    }
+
+    function scopedSettingsAllowed() {
+      const personalAndReference = ["appearance", "notifications", ...FACILITY_REFERENCE_SETTINGS];
+      return isFacilityLead()
+        ? [...personalAndReference, "users", "departments", "data"]
+        : personalAndReference;
+    }
+
+    function isFacilityLead() {
+      return FACILITY_LEAD_ROLES.includes(normalizedCurrentRole());
+    }
+    function isDepartmentLead() { return DEPARTMENT_LEAD_ROLES.includes(normalizedCurrentRole()); }
+    function isStoresPerson() { return STORE_ROLES.includes(normalizedCurrentRole()); }
+    function hasUserManagementAccess() { return hasGlobalFacilityAccess() || isFacilityLead(); }
+    function canManageDepartments() { return hasGlobalFacilityAccess() || isFacilityLead(); }
+    function canManageInventory() {
+      return hasGlobalFacilityAccess() || isFacilityLead() || isStoresPerson();
+    }
+    function canManageTracking() { return hasGlobalFacilityAccess() || isFacilityLead() || isStoresPerson(); }
+    function canDispatchAssets() { return hasGlobalFacilityAccess() || isStoresPerson(); }
+    function canDeleteInventory() { return hasGlobalFacilityAccess() || isFacilityLead(); }
+    function canManageMaintenance() { return hasGlobalFacilityAccess() || isFacilityLead(); }
+    function canManageReferenceData() { return hasGlobalFacilityAccess(); }
+    function canManageSettingsType(type) {
+      return hasGlobalFacilityAccess() || (type === "dept" && isFacilityLead());
+    }
+    function canAssignRole(role) {
+      if (!isFacilityLead()) return hasGlobalFacilityAccess();
+      return ["department in charge", "stores person", "viewer"].includes(
+        String(role || "").trim().toLowerCase().replace(/[_-]+/g, " ").replace(/\s+/g, " ")
+      );
+    }
+
+    // Hides menu items and panels that facility users must not see
+    function applyRoleAccess() {
+      const scoped = isFacilityScoped();
+      document.querySelectorAll('.nav-item[data-page="dispatch"]').forEach(el => {
+        el.style.display = canDispatchAssets() ? "" : "none";
+      });
+      const breakdown = document.getElementById("dash-Facility-bars")?.closest(".panel");
+      if (breakdown) breakdown.style.display = scoped ? "none" : "";
+    }
+
+    // Facility leads may invite only non-privileged users into their own facility.
+    function restrictRoleOptions(selectId) {
+      const select = document.getElementById(selectId);
+      if (!select) return;
+      Array.from(select.options).forEach(opt => {
+        const role = opt.textContent.trim().toLowerCase().replace(/[_-]+/g, " ").replace(/\s+/g, " ");
+        const blocked = isFacilityLead()
+          ? !!opt.value && !canAssignRole(role)
+          : isFacilityScoped() && UNSCOPED_ROLES.includes(role);
+        opt.hidden = blocked;
+        opt.disabled = blocked;
+      });
+    }
+
+    // Notification preferences for facility users (personal, kept in this browser)
+    const MY_NOTIF_KEY = "myNotifPrefs";
+    const MY_NOTIF_FIELDS = ["notif-email", "notif-maintenance", "notif-new-asset", "notif-movement"];
+    function loadMyNotifPrefs() {
+      let prefs = {};
+      try { prefs = JSON.parse(localStorage.getItem(MY_NOTIF_KEY) || "{}") || {}; } catch (e) { }
+      MY_NOTIF_FIELDS.forEach(id => { const el = document.getElementById(id); if (el) el.checked = !!prefs[id]; });
+      const emailEl = document.getElementById("notif-alert-email");
+      if (emailEl) emailEl.value = prefs["notif-alert-email"] || "";
+    }
+    function saveMyNotifPrefs() {
+      const prefs = {};
+      MY_NOTIF_FIELDS.forEach(id => { prefs[id] = !!document.getElementById(id)?.checked; });
+      prefs["notif-alert-email"] = document.getElementById("notif-alert-email")?.value || "";
+      try {
+        localStorage.setItem(MY_NOTIF_KEY, JSON.stringify(prefs));
+        toast("Your notification preferences were saved.", "success");
+      } catch (e) {
+        toast("Could not save preferences in this browser.", "error");
+      }
+    }
 
     const ROLE_RESPONSIBILITY_OPTIONS = [
       { key: "view_records", label: "View records in the assigned area" },
-      { key: "manage_department_users", label: "Add and edit users in the assigned department" },
-      { key: "manage_inventory", label: "Add and edit assets and inventory in the assigned area" },
+      { key: "manage_department_users", label: "Add and edit users in the assigned facility" },
+      { key: "manage_departments", label: "Add and edit departments in the assigned facility" },
+      { key: "manage_inventory", label: "Add and edit assets and inventory in the assigned facility" },
       { key: "manage_stock", label: "Manage and track stock" },
+      { key: "manage_tracking", label: "Update asset locations and assignments" },
+      { key: "dispatch_assets", label: "Dispatch assets from the assigned facility to another facility" },
+      { key: "manage_maintenance", label: "Schedule and manage maintenance in the assigned facility" },
+      { key: "submit_maintenance_requests", label: "Submit maintenance requests" },
       { key: "request_user_deletion", label: "Request user deletion approval" },
       { key: "approve_user_deletion", label: "Approve or reject user deletion requests" },
     ];
@@ -10452,19 +10846,25 @@ function clearApiCache() {
         name: "General Facility In-Charge",
         scope: "facility",
         department: "",
-        responsibilities: ["manage_department_users", "manage_inventory", "manage_stock", "approve_user_deletion"],
+        responsibilities: ["manage_department_users", "manage_departments", "manage_inventory", "manage_stock", "manage_tracking", "manage_maintenance", "submit_maintenance_requests", "approve_user_deletion"],
       },
       {
         name: "Department In-Charge",
         scope: "department",
         department: "",
-        responsibilities: ["manage_department_users", "manage_inventory", "request_user_deletion"],
+        responsibilities: ["view_records", "submit_maintenance_requests", "request_user_deletion"],
       },
       {
         name: "Stores Person",
         scope: "facility_department",
         department: "",
-        responsibilities: ["manage_inventory", "manage_stock"],
+        responsibilities: ["manage_inventory", "manage_stock", "manage_tracking", "dispatch_assets", "submit_maintenance_requests"],
+      },
+      {
+        name: "Viewer",
+        scope: "facility",
+        department: "",
+        responsibilities: ["view_records", "submit_maintenance_requests"],
       },
     ];
 
@@ -10524,7 +10924,17 @@ function clearApiCache() {
           <td><strong>${escapeRoleText(role.name)}</strong></td>
           <td>${escapeRoleText(getRoleScopeLabel(role))}</td>
           <td>${responsibilities.length ? responsibilities.map(escapeRoleText).join("<br>") : "—"}</td>
-          <td>${cfgActBtns(`editRole(${index})`, `deleteRole(${index})`, `viewRole(${index})`)}</td>
+          <td><div class="cfg-actions">
+            <button class="cfg-act v" type="button" onclick="viewRole(${index})" title="View browser-local role" aria-label="View ${escapeRoleText(role.name)}">
+              <i class="ti ti-eye"></i>
+            </button>
+            <button class="cfg-act e" type="button" onclick="editRole(${index})" title="Edit browser-local role" aria-label="Edit ${escapeRoleText(role.name)}">
+              <i class="ti ti-pencil"></i>
+            </button>
+            <button class="cfg-act d" type="button" onclick="deleteRole(${index})" title="Delete browser-local role" aria-label="Delete ${escapeRoleText(role.name)}">
+              <i class="ti ti-trash"></i>
+            </button>
+          </div></td>
         </tr>`;
       }).join("");
     }
@@ -10644,21 +11054,21 @@ function clearApiCache() {
       if (!saveRoleDefinitions(roles)) return;
       closeOv("roleEditorOv");
       renderRoleDefinitions();
-      toast(_roleEditorIndex === null ? "Role added." : "Role updated.", "success");
+      toast(_roleEditorIndex === null ? "Role definition saved in this browser." : "Role definition updated in this browser.", "success");
     }
 
-    function deleteRole(index) {
+    async function deleteRole(index) {
       const roles = getRoleDefinitions();
       const role = roles[index];
       if (!role) {
         toast("Role not found.", "error");
         return;
       }
-      if (!confirm(`Delete the "${role.name}" role definition?`)) return;
+      if (!await confirmAction(`Delete the "${role.name}" role definition?`)) return;
       roles.splice(index, 1);
       if (!saveRoleDefinitions(roles)) return;
       renderRoleDefinitions();
-      toast("Role deleted.", "success");
+      toast("Role definition deleted from this browser.", "success");
     }
 
     // ── Users (real API, real edit/delete modal) ──
@@ -10759,25 +11169,27 @@ function clearApiCache() {
 
     function openAddUser() {
       if (!hasUserManagementAccess()) {
-        toast("Only Administrators and System Managers can create accounts.", "error");
+        toast("You don't have permission to create accounts.", "error");
         return;
       }
       document.getElementById("userEditId").value = "";
       document.getElementById("userEmail").value = "";
       document.getElementById("userRole").value = "Viewer";
+      restrictRoleOptions("userRole");
       document.getElementById("userModalTitle").textContent = "Invite User";
       openOv("userOv");
     }
 
     function editUser(id) {
       if (!hasUserManagementAccess()) {
-        toast("Only Administrators and System Managers can manage user accounts.", "error");
+        toast("You don't have permission to manage user accounts.", "error");
         return;
       }
-      const u = _usersCache.find(x => x.id === id);
+      const u = _usersCache.find(x => String(x.id) === String(id));
       if (!u) return;
       document.getElementById("userEditId").value = id;
       document.getElementById("userEmail").value = u.email || u.username || "";
+         restrictRoleOptions("userRole");
       document.getElementById("userRole").value = getRoleDisplay(u);
       document.getElementById("userModalTitle").textContent = "Edit User";
       openOv("userOv");
@@ -10788,10 +11200,14 @@ function clearApiCache() {
       const role = document.getElementById("userRole").value;
       const editId = document.getElementById("userEditId").value;
       if (!hasUserManagementAccess()) {
-        toast("Only Administrators and System Managers can manage user accounts.", "error");
+        toast("You don't have permission to manage user accounts.", "error");
         return;
       }
       if (!email) { toast("Email required", "error"); return; }
+      if (!canAssignRole(role)) {
+        toast("Facility In-Charges may assign only Department In-Charge, Stores Person, or Viewer roles.", "error");
+        return;
+      }
 
       let res;
       if (editId) {
@@ -10803,7 +11219,16 @@ function clearApiCache() {
           toast("User updated", "success");
         }
       } else {
-        res = await UserAPI.invite({ email, role });
+        const facilityId = isFacilityScoped() ? getFacilityId(CURRENT_USER_FACILITY_ID) : null;
+        if (isFacilityScoped() && !facilityId) {
+          toast("Cannot create a user without an assigned facility.", "error");
+          return;
+        }
+        res = await UserAPI.invite({
+          email,
+          role,
+          ...(facilityId ? { facility: facilityId, Facility: facilityId } : {}),
+        });
         if (res) {
           const newId = res.id || res.user?.id;
           if (newId) setRoleOverride(newId, role);
@@ -10822,7 +11247,7 @@ function clearApiCache() {
 
     function deleteUser(id, email) {
       if (!hasUserManagementAccess()) {
-        toast("Only Administrators and System Managers can manage user accounts.", "error");
+        toast("You don't have permission to manage user accounts.", "error");
         return;
       }
       _userDelTgt = { id, email };
@@ -10866,6 +11291,10 @@ function clearApiCache() {
     }
 
     function openAddSupplier() {
+      if (!hasGlobalFacilityAccess()) {
+        toast("Only Administrators and System Managers can manage shared suppliers.", "error");
+        return;
+      }
       document.getElementById("supplierEditId").value = "";
       ["supplierName", "supplierContact", "supplierPhone", "supplierEmail"].forEach(id => document.getElementById(id).value = "");
       document.getElementById("supplierCat").value = "IT Equipment";
@@ -10874,6 +11303,10 @@ function clearApiCache() {
     }
 
     function editSupplier(id) {
+      if (!hasGlobalFacilityAccess()) {
+        toast("Only Administrators and System Managers can manage shared suppliers.", "error");
+        return;
+      }
       const s = _suppliersCache.find(x => x.id === id);
       if (!s) return;
       document.getElementById("supplierEditId").value = id;
@@ -10887,6 +11320,10 @@ function clearApiCache() {
     }
 
     async function saveSupplier() {
+      if (!hasGlobalFacilityAccess()) {
+        toast("Only Administrators and System Managers can manage shared suppliers.", "error");
+        return;
+      }
       const name = document.getElementById("supplierName").value.trim();
       const editId = document.getElementById("supplierEditId").value;
       if (!name) { toast("Supplier name required", "error"); return; }
@@ -10907,7 +11344,11 @@ function clearApiCache() {
     }
 
     async function deleteSupplier(id, name) {
-      if (!confirm(`Delete supplier "${name}"?`)) return;
+      if (!hasGlobalFacilityAccess()) {
+        toast("Only Administrators and System Managers can manage shared suppliers.", "error");
+        return;
+      }
+      if (!await confirmAction(`Delete supplier "${name}"?`)) return;
       const res = await SupplierAPI.delete(id);
       if (res !== null) {
         toast("Supplier deleted", "info");
@@ -10923,17 +11364,72 @@ function clearApiCache() {
       CFG.categories = await fetchListSafe(() => CategoryAPI.getAll(), "categories");
       renderCatTable();
       if (CFG.categories.length) {
-        const keep = CFG.categories.find(c => c.id === activeCat);
+        await loadCategorySubcategories();
+        const keep = CFG.categories.find(c => String(c.id) === String(activeCat));
         await selectCat(keep ? activeCat : CFG.categories[0].id, null);
       } else {
         activeCat = null;
         activeSubcategory = null;
+        CFG.categorySubcategories = [];
+        renderCategorySubcategories();
         const subBody = document.getElementById("cat-sub-body"); if (subBody) subBody.innerHTML = emptyRow(5, "No categories yet");
       }
     }
+    async function loadCategorySubcategories() {
+      const results = await Promise.all(CFG.categories.map(async category => {
+        const data = await CategoryAPI.getSubcategories(category.id);
+        if (data === null) return { failed: true, subcategories: [] };
+        const subcategories = Array.isArray(data) ? data : (data?.results || []);
+        return {
+          failed: false,
+          subcategories: subcategories.map(subcategory => ({
+            ...subcategory,
+            categoryId: category.id,
+            categoryName: subcategory.category_name || category.name,
+          })),
+        };
+      }));
+      CFG.categorySubcategories = results.flatMap(result => result.subcategories);
+      renderCategorySubcategories();
+      if (results.some(result => result.failed)) {
+        toast("Could not load subcategories for one or more categories.", "warning");
+      }
+    }
+    function renderCategorySubcategories() {
+      const body = document.getElementById("cat-subcategory-body");
+      if (!body) return;
+      body.innerHTML = CFG.categorySubcategories.length
+        ? CFG.categorySubcategories.map(subcategory => `<tr>
+            <td><strong>${escapeRoleText(subcategory.name || "—")}</strong></td>
+            <td>${escapeRoleText(subcategory.categoryName || "—")}</td>
+            <td><div class="cfg-actions">
+              <button class="cfg-act v" type="button" title="Manage device types"
+                aria-label="Manage device types in ${escapeRoleText(subcategory.name || "")}"
+                data-subcategory-id="${escapeRoleText(subcategory.id)}"
+                data-category-id="${escapeRoleText(subcategory.categoryId)}"
+                data-subcategory-name="${escapeRoleText(subcategory.name || "")}">
+                <i class="ti ti-box"></i>
+              </button>
+              ${hasGlobalFacilityAccess() ? `<button class="cfg-act e" type="button" onclick="cfEdit('subcat','${escapeRoleText(subcategory.id)}')" title="Edit subcategory" aria-label="Edit ${escapeRoleText(subcategory.name || "")}">
+                <i class="ti ti-pencil"></i>
+              </button>
+              <button class="cfg-act d" type="button" onclick="cfDel('subcat','${escapeRoleText(subcategory.id)}')" title="Delete subcategory" aria-label="Delete ${escapeRoleText(subcategory.name || "")}">
+                <i class="ti ti-trash"></i>
+              </button>` : ""}
+            </div></td>
+          </tr>`).join("")
+        : emptyRow(3, CFG.categories.length ? "No subcategories defined" : "No categories yet");
+      body.querySelectorAll("[data-subcategory-id]").forEach(button => {
+        button.addEventListener("click", () => selectSubcategory(
+          button.dataset.categoryId,
+          button.dataset.subcategoryId,
+          button.dataset.subcategoryName
+        ));
+      });
+    }
     function renderCatTable() {
       const b = document.getElementById("cat-body"); if (!b) return;
-      b.innerHTML = CFG.categories.length ? CFG.categories.map(c => `<tr class="cat-row${c.id === activeCat ? " row-active" : ""}" id="cat-row-${c.id}" onclick="selectCat('${c.id}')">
+      b.innerHTML = CFG.categories.length ? CFG.categories.map(c => `<tr class="cat-row${String(c.id) === String(activeCat) ? " row-active" : ""}" id="cat-row-${c.id}" onclick="selectCat('${c.id}')">
     <td><div style="display:flex;align-items:center;gap:9px"><i class="ti ${c.icon || "ti-category"}" style="font-size:17px;color:var(--${c.color || "blue"})"></i><strong>${c.name}</strong></div></td>
     <td><span class="badge b-teal">${c.assetCount ?? 0}</span></td>
     <td onclick="event.stopPropagation()">${cfgActBtns(`cfEdit('topcat','${c.id}')`, `cfDel('topcat','${c.id}')`)}</td>
@@ -10963,25 +11459,39 @@ function clearApiCache() {
       if (body) body.innerHTML = emptyRow(5, "Select a sub category to view its device types");
       if (nextTab) switchCategoryTab(nextTab);
     }
-    function selectSubcategory(subcategoryId, subcategoryName) {
+    async function selectSubcategory(categoryId, subcategoryId, subcategoryName) {
+      activeCat = categoryId;
       activeSubcategory = { id: subcategoryId, name: subcategoryName };
+      renderCatTable();
       const titleEl = document.getElementById("sub-table-title");
-      if (titleEl) titleEl.innerHTML = `<i class="ti ti-box"></i> ${activeCat ? `${CFG.categories.find(category => category.id === activeCat)?.name || "Category"} — ` : ""}${subcategoryName} — Device Types`;
+      if (titleEl) titleEl.innerHTML = `<i class="ti ti-box"></i> ${activeCat ? `${CFG.categories.find(category => String(category.id) === String(activeCat))?.name || "Category"} — ` : ""}${subcategoryName} — Device Types`;
       const body = document.getElementById("cat-sub-body");
-      if (body) body.innerHTML = emptyRow(5, "Device types for this sub category will appear when the endpoint is available");
+      if (body) body.innerHTML = loadingRow(5);
       const btn = document.getElementById("catSubAddBtn"); if (btn) btn.disabled = false;
       switchCategoryTab("device-types");
+      const data = await CategoryAPI.getSubtypes(categoryId);
+      if (String(activeCat) !== String(categoryId) || String(activeSubcategory?.id) !== String(subcategoryId)) return;
+      if (data === null) {
+        if (body) body.innerHTML = emptyRow(5, "Device types could not be loaded");
+        toast("Could not load device types for the selected subcategory.", "warning");
+        return;
+      }
+      CFG.categorySubtypes[categoryId] = Array.isArray(data) ? data : (data?.results || []);
+      renderCatSubTable();
     }
     function renderCatSubTable() {
       const b = document.getElementById("cat-sub-body"); if (!b) return;
-      const subs = CFG.categorySubtypes[activeCat] || [];
+      const subcategoryId = String(activeSubcategory?.id ?? "");
+      const subs = (CFG.categorySubtypes[activeCat] || []).filter(deviceType => {
+        return String(_getSubcategoryId(deviceType)) === subcategoryId;
+      });
       b.innerHTML = subs.length ? subs.map(c => `<tr>
-    <td><div style="display:flex;align-items:center;gap:9px"><i class="ti ${c.icon || "ti-box"}" style="font-size:17px;color:var(--blue)"></i><strong>${c.name}</strong></div></td>
-    <td><code style="font-size:11px;background:var(--bg);padding:2px 7px;border-radius:4px;border:1px solid var(--border)">${c.icon || ""}</code></td>
-    <td><span class="badge b-info" style="font-family:var(--mono)">${c.prefix || ""}</span></td>
+    <td><div style="display:flex;align-items:center;gap:9px"><i class="ti ${escapeRoleText(c.icon || "ti-box")}" style="font-size:17px;color:var(--blue)"></i><strong>${escapeRoleText(c.name || "")}</strong></div></td>
+    <td><code style="font-size:11px;background:var(--bg);padding:2px 7px;border-radius:4px;border:1px solid var(--border)">${escapeRoleText(c.icon || "")}</code></td>
+    <td><span class="badge b-info" style="font-family:var(--mono)">${escapeRoleText(c.prefix || "")}</span></td>
     <td><span class="badge b-teal">${c.count ?? 0}</span></td>
     <td>${cfgActBtns(`cfEdit('cat','${c.id}')`, `cfDel('cat','${c.id}')`)}</td>
-  </tr>`).join("") : emptyRow(5, "No device types");
+  </tr>`).join("") : emptyRow(5, "No device types for this subcategory");
     }
 
     // ── Custom Fields ──
@@ -11076,7 +11586,7 @@ function clearApiCache() {
       b.innerHTML = CFG.departments.length ? CFG.departments.map(d => `<tr>
     <td style="font-weight:600">${d.name}</td><td>${d.manager || ""}</td><td style="color:var(--muted);font-size:12px">${d.location || ""}</td>
     <td><span class="badge b-info">${d.users ?? 0}</span></td><td><span class="badge b-teal">${d.assets ?? 0}</span></td>
-    <td>${cfgActBtns(`cfEdit('dept','${d.id}')`, `cfDel('dept','${d.id}')`, `cfView('dept','${d.id}')`)}</td>
+    <td>${cfgActBtns(`cfEdit('dept','${d.id}')`, `cfDel('dept','${d.id}')`, `cfView('dept','${d.id}')`, canManageDepartments())}</td>
   </tr>`).join("") : emptyRow(6, "No departments defined");
     }
 
@@ -11165,7 +11675,7 @@ function clearApiCache() {
 
     function revokeInvite(id, email) {
       if (!hasUserManagementAccess()) {
-        toast("Only Administrators and System Managers can manage invitations.", "error");
+        toast("You don't have permission to manage invitations.", "error");
         return;
       }
       _invRevokeTgt = { id, email };
@@ -11191,7 +11701,8 @@ function clearApiCache() {
     }
     async function resendInvite(id) {
       const res = await InvitationAPI.resend(id);
-      toast(res !== null ? "Invitation resent." : "Failed to resend invitation.", res !== null ? "success" : "error");
+      const sent = res !== null && res.email_sent !== false;
+      toast(sent ? "Invitation resent." : "Could not send the invitation email.", sent ? "success" : "error");
     }
 
     function generateEmployeeId() {
@@ -11200,16 +11711,30 @@ function clearApiCache() {
       return `EMP-${randomPart}-${timestamp}`;
     }
 
+    function isDepartmentInChargeRole(role) {
+      return String(role || "").trim().toLowerCase().replace(/[_-]+/g, " ").replace(/\s+/g, " ") === "department in charge";
+    }
+
+    function updateInviteDepartmentField() {
+      const wrapper = document.getElementById("inv-dept-wrap");
+      const department = document.getElementById("inv-dept");
+      const showDepartment = isDepartmentInChargeRole(document.getElementById("inv-role")?.value);
+      if (wrapper) wrapper.style.display = showDepartment ? "" : "none";
+      if (!showDepartment && department) department.value = "";
+    }
+
     async function openInviteModal() {
       if (!hasUserManagementAccess()) {
-        toast("Only Administrators and System Managers can create accounts.", "error");
+        toast("You don't have permission to create accounts.", "error");
         return;
       }
       inviteStep = 1;
-      ["inv-first", "inv-last", "inv-email", "inv-phone", "inv-empid", "inv-pwd", "inv-cpwd", "inv-note", "inv-location"].forEach(id => { const el = document.getElementById(id); if (el) el.value = ""; });
-      const roleEl = document.getElementById("inv-role"); if (roleEl) roleEl.value = "";
+      ["inv-first", "inv-last", "inv-email", "inv-pwd", "inv-cpwd", "inv-phone", "inv-empid", "inv-note", "inv-location"].forEach(id => { const el = document.getElementById(id); if (el) el.value = ""; });
+         const roleEl = document.getElementById("inv-role"); if (roleEl) roleEl.value = "";
+      restrictRoleOptions("inv-role");
       const deptEl = document.getElementById("inv-dept");
       if (deptEl) deptEl.innerHTML = '<option value="">Select department</option>' + CFG.departments.map(d => `<option value="${d.name}">${d.name}</option>`).join("");
+      updateInviteDepartmentField();
 
       // Populate Facility dropdown from the live Facilities list, auto-fill Location on selection
       if (!_FacilitiesCache.length) {
@@ -11223,8 +11748,16 @@ function clearApiCache() {
         facEl.onchange = function () {
           const opt = this.options[this.selectedIndex];
           const locEl = document.getElementById("inv-location");
-          if (locEl && opt) locEl.value = opt.dataset.location || "";
+                 if (locEl && opt) locEl.value = opt.dataset.location || "";
         };
+        // Facility users can only invite into their own facility
+        facEl.disabled = isFacilityScoped();
+        if (isFacilityScoped()) {
+          facEl.value = String(getFacilityId(CURRENT_USER_FACILITY_ID) ?? "");
+          const opt = facEl.options[facEl.selectedIndex];
+          const locEl = document.getElementById("inv-location");
+          if (locEl && opt) locEl.value = opt.dataset.location || "";
+        }
       }
 
       const empIdEl = document.getElementById("inv-empid"); if (empIdEl) empIdEl.value = generateEmployeeId();
@@ -11282,7 +11815,7 @@ function clearApiCache() {
     }
     async function inviteNext() {
       if (!hasUserManagementAccess()) {
-        toast("Only Administrators and System Managers can create accounts.", "error");
+        toast("You don't have permission to create accounts.", "error");
         return;
       }
       if (inviteStep === 1) {
@@ -11291,32 +11824,66 @@ function clearApiCache() {
         const email = emailInput.value.trim();
         emailInput.value = email;
         const role = document.getElementById("inv-role").value;
-        const facility = document.getElementById("inv-facility")?.value || "";
+        const temporaryPassword = document.getElementById("inv-pwd").value;
+        const confirmedPassword = document.getElementById("inv-cpwd").value;
+        const department = isDepartmentInChargeRole(role) ? document.getElementById("inv-dept")?.value || "" : "";
+        const facility = isFacilityScoped()
+          ? String(getFacilityId(CURRENT_USER_FACILITY_ID) || "")
+          : document.getElementById("inv-facility")?.value || "";
         if (!first) { toast("Please enter the first name.", "error"); return; }
         if (!emailInput.checkValidity()) { toast("Please enter a valid email address.", "error"); return; }
-        if (!role) { toast("Please select a role.", "error"); return; }
-        if (!UNSCOPED_ROLES.includes(role) && !facility) { toast("Please select a facility for this role.", "error"); return; }
+        if (!temporaryPassword || !confirmedPassword) { toast("Please enter and confirm a temporary password.", "error"); return; }
+        if (temporaryPassword !== confirmedPassword) { toast("Temporary passwords do not match.", "error"); return; }
+        if (!role || !canAssignRole(role)) { toast("Please select a role you are permitted to assign.", "error"); return; }
+        if (isDepartmentInChargeRole(role) && !department) { toast("Please select a department for the Department In-Charge.", "error"); return; }
+             if (!UNSCOPED_ROLES.includes(role.toLowerCase()) && !facility) { toast("Please select a facility for this role.", "error"); return; }
         updateInviteStep(2);
       } else if (inviteStep === 2) {
         const first = document.getElementById("inv-first").value.trim();
         const last = document.getElementById("inv-last").value.trim();
         const recipientEmail = document.getElementById("inv-email").value.trim();
         const role = document.getElementById("inv-role").value;
+        const temporaryPassword = document.getElementById("inv-pwd").value;
+        const confirmedPassword = document.getElementById("inv-cpwd").value;
+        const department = isDepartmentInChargeRole(role) ? document.getElementById("inv-dept")?.value || "" : "";
         const phone = document.getElementById("inv-phone").value.trim();
         const empid = document.getElementById("inv-empid").value.trim();
         const invitedBy = document.getElementById("inv-invited-by")?.value.trim() || "";
         const expires = document.getElementById("inv-expires")?.value || "";
         const facilityEl = document.getElementById("inv-facility");
-        const facilityId = facilityEl?.value || "";
-        const facilityName = facilityEl?.options[facilityEl.selectedIndex]?.text || "";
+        if (!canAssignRole(role)) {
+          toast("You cannot assign that role.", "error");
+          return;
+        }
+        if (!temporaryPassword || temporaryPassword !== confirmedPassword) {
+          toast("Enter matching temporary passwords before sending the invitation.", "error");
+          return;
+        }
+        if (isDepartmentInChargeRole(role) && !department) {
+          toast("Please select a department for the Department In-Charge.", "error");
+          return;
+        }
+        const facilityId = isFacilityScoped()
+          ? String(getFacilityId(CURRENT_USER_FACILITY_ID) || "")
+          : facilityEl?.value || "";
+        const assignedFacility = _FacilitiesCache.find(item => String(item.id) === String(facilityId));
+        const facilityName = assignedFacility?.name || facilityEl?.options[facilityEl.selectedIndex]?.text || "";
         const location = document.getElementById("inv-location")?.value.trim() || "";
         const res = await UserAPI.invite({
-          email: recipientEmail, role, first_name: first, last_name: last, phone,
-          employee_id: empid, invited_by: invitedBy, expires: expires,
+          email: recipientEmail, username: recipientEmail, role, first_name: first, last_name: last, phone,
+          password: temporaryPassword, employee_id: empid, invited_by: invitedBy, expires: expires,
+          ...(department ? { department } : {}),
           facility: facilityId || null, Facility: facilityId || null,
           facility_name: facilityName || "", location: location || "",
+          note: document.getElementById("inv-note")?.value.trim() || "",
         });
         if (!res) { toast("Failed to send invitation.", "error"); return; }
+        document.getElementById("inv-pwd").value = "";
+        document.getElementById("inv-cpwd").value = "";
+        if (res.email_sent === false) {
+          toast("Invitation was created, but the server could not send the email. Check the mail service configuration.", "error");
+          return;
+        }
         setRoleOverride(res.id || res.user?.id || recipientEmail, role);
         setFacilityOverride(res.id || res.user?.id || recipientEmail, facilityId, facilityName, location);
         document.getElementById("inv-done-email").textContent = recipientEmail;
@@ -11337,6 +11904,10 @@ function clearApiCache() {
     };
 
     function openCfgModal(title, icon) {
+      if (!hasGlobalFacilityAccess()) {
+        toast("Only Administrators and System Managers can manage shared asset settings.", "error");
+        return;
+      }
       document.getElementById("cfgTitle").textContent = `Add ${title}`;
       document.getElementById("cfgSub").textContent = `Enter details for the new ${title.toLowerCase()}`;
       document.getElementById("cfgIcoI").className = `ti ti-${icon}`;
@@ -11375,6 +11946,10 @@ function clearApiCache() {
       openOv("cfgOv");
     }
     function cfAdd() {
+      if (!hasGlobalFacilityAccess()) {
+        toast("Only Administrators and System Managers can manage shared asset settings.", "error");
+        return;
+      }
       document.getElementById("cfgTitle").textContent = "Add Custom Field";
       document.getElementById("cfgSub").textContent = "Define an extra data field for asset records";
       document.getElementById("cfgIcoI").className = "ti ti-forms";
@@ -11577,10 +12152,20 @@ function clearApiCache() {
     }
 
 
-    function catAdd() { openCfgModal("Category", "category"); }
+    function catAdd() {
+      if (!hasGlobalFacilityAccess()) {
+        toast("Only Administrators and System Managers can manage shared categories.", "error");
+        return;
+      }
+      openCfgModal("Category", "category");
+    }
     function openHierarchyDraft(type) {
+      if (!hasGlobalFacilityAccess()) {
+        toast("Only Administrators and System Managers can manage shared categories.", "error");
+        return;
+      }
       const isSubcategory = type === "subcategory";
-      const categoryName = CFG.categories.find(category => category.id === activeCat)?.name || "No category selected";
+      const categoryName = CFG.categories.find(category => String(category.id) === String(activeCat))?.name || "No category selected";
       const title = isSubcategory ? "Sub Category" : "Device Type";
 
       document.getElementById("cfgTitle").textContent = `Add ${title}`;
@@ -11603,13 +12188,8 @@ function clearApiCache() {
         categorySelect.value = activeCat || "";
       } else {
         const subcategorySelect = document.getElementById("hierarchyDraftSubcategory");
-        const subcategories = Array.from(document.querySelectorAll("#cat-subcategory-body tr"))
-          .filter(row => row.children.length === 3 && (!row.dataset.categoryId || String(row.dataset.categoryId) === String(activeCat)))
-          .map(row => {
-            const name = row.children[0].textContent.trim();
-            return { id: row.dataset.subcategoryId || name, name };
-          })
-          .filter(item => item.name);
+        const subcategories = CFG.categorySubcategories
+          .filter(item => String(item.categoryId) === String(activeCat));
 
         subcategorySelect.add(new Option(subcategories.length ? "Select a sub category" : "No sub categories available", ""));
         subcategories.forEach(item => subcategorySelect.add(new Option(item.name, item.id)));
@@ -11618,12 +12198,43 @@ function clearApiCache() {
           activeSubcategory = subcategories.find(item => String(item.id) === subcategorySelect.value) || null;
         };
       }
-      document.getElementById("cfgSaveBtn").onclick = () => {
-        toast(`${title} endpoint is not connected yet.`, "info");
+      document.getElementById("cfgSaveBtn").onclick = async () => {
+        const name = document.getElementById("hierarchyDraftName")?.value.trim();
+        if (!name) { toast(`${title} name is required.`, "error"); return; }
+        if (!isSubcategory) {
+          const subcategoryId = document.getElementById("hierarchyDraftSubcategory")?.value;
+          if (!subcategoryId) { toast("Please select a parent subcategory.", "error"); return; }
+          const payload = {
+            name,
+            icon: document.getElementById("hierarchyDraftIcon")?.value.trim() || "ti-box",
+            prefix: document.getElementById("hierarchyDraftPrefix")?.value.trim().toUpperCase() || "",
+            subcategory: subcategoryId,
+          };
+          const result = await CategoryAPI.createSubtype(activeCat, payload);
+          if (!result) { toast("Failed to add device type.", "error"); return; }
+          const selectedSubcategory = CFG.categorySubcategories.find(item => String(item.id) === String(subcategoryId));
+          toast(`Device type "${name}" added.`, "success");
+          closeOv("cfgOv");
+          if (selectedSubcategory) {
+            await selectSubcategory(activeCat, selectedSubcategory.id, selectedSubcategory.name);
+          }
+          return;
+        }
+        const categoryId = document.getElementById("hierarchyDraftCategory")?.value;
+        if (!categoryId) { toast("Please select a parent category.", "error"); return; }
+        const result = await CategoryAPI.createSubcategory(categoryId, { name });
+        if (!result) { toast("Failed to add subcategory.", "error"); return; }
+        toast(`Subcategory "${name}" added.`, "success");
+        closeOv("cfgOv");
+        await loadCategorySubcategories();
       };
       openOv("cfgOv");
     }
     function mfgAdd() {
+      if (!hasGlobalFacilityAccess()) {
+        toast("Only Administrators and System Managers can manage shared manufacturers.", "error");
+        return;
+      }
       document.getElementById("cfgTitle").textContent = "Add Manufacturer";
       document.getElementById("cfgSub").textContent = "Register a hardware or software manufacturer";
       document.getElementById("cfgIcoI").className = "ti ti-building-factory-2";
@@ -11645,6 +12256,10 @@ function clearApiCache() {
       openOv("cfgOv");
     }
     function deptAdd() {
+      if (!canManageDepartments()) {
+        toast("Only Administrators, System Managers, and the Facility In-Charge can manage departments.", "error");
+        return;
+      }
       document.getElementById("cfgTitle").textContent = "Add Department";
       document.getElementById("cfgSub").textContent = "Define a new department";
       document.getElementById("cfgIcoI").className = "ti ti-sitemap";
@@ -11658,7 +12273,12 @@ function clearApiCache() {
       document.getElementById("cfgSaveBtn").onclick = async () => {
         const n = document.getElementById("cfgName")?.value.trim();
         if (!n) { toast("Department name required", "error"); return; }
-        const payload = { name: n, manager: document.getElementById("cfgManager").value.trim(), location: document.getElementById("cfgLocation").value.trim(), description: document.getElementById("cfgDesc").value.trim() };
+             const payload = { name: n, manager: document.getElementById("cfgManager").value.trim(), location: document.getElementById("cfgLocation").value.trim(), description: document.getElementById("cfgDesc").value.trim() };
+        if (isFacilityScoped()) {
+          const ownFacility = getFacilityId(CURRENT_USER_FACILITY_ID);
+          payload.facility = ownFacility;
+          payload.Facility = ownFacility;
+        }
         const res = await DepartmentAPI.create(payload);
         if (res) { toast(`Department "${n}" added`, "success"); closeOv("cfgOv"); loadDepartments(); }
         else toast("Failed to add department", "error");
@@ -11666,6 +12286,10 @@ function clearApiCache() {
       openOv("cfgOv");
     }
     function locAdd() {
+      if (!hasGlobalFacilityAccess()) {
+        toast("Only Administrators and System Managers can manage shared locations.", "error");
+        return;
+      }
       document.getElementById("cfgTitle").textContent = "Add Location";
       document.getElementById("cfgSub").textContent = "Map a physical location where assets are deployed";
       document.getElementById("cfgIcoI").className = "ti ti-map-pin";
@@ -11700,6 +12324,10 @@ function clearApiCache() {
       openOv("cfgOv");
     }
     function compAdd() {
+      if (!hasGlobalFacilityAccess()) {
+        toast("Only Administrators and System Managers can manage shared companies.", "error");
+        return;
+      }
       document.getElementById("cfgTitle").textContent = "Add Company";
       document.getElementById("cfgSub").textContent = "Register an entity or partner company";
       document.getElementById("cfgIcoI").className = "ti ti-building";
@@ -11721,6 +12349,10 @@ function clearApiCache() {
       openOv("cfgOv");
     }
     function deprAdd() {
+      if (!hasGlobalFacilityAccess()) {
+        toast("Only Administrators and System Managers can manage depreciation settings.", "error");
+        return;
+      }
       document.getElementById("cfgTitle").textContent = "Add Depreciation Method";
       document.getElementById("cfgSub").textContent = "Configure a depreciation method for asset categories";
       document.getElementById("cfgIcoI").className = "ti ti-trending-down";
@@ -11767,14 +12399,35 @@ function clearApiCache() {
     const DELETE_HANDLERS = {
       inv: id => InvitationAPI.revoke(id), cf: id => CustomFieldAPI.delete(id), sl: id => StatusLabelAPI.delete(id), am: id => AssetModelAPI.delete(id),
       cat: id => CategoryAPI.deleteSubtype(activeCat, id), topcat: id => CategoryAPI.delete(id), mfg: id => ManufacturerAPI.delete(id),
+      subcat: id => {
+        const subcategory = CFG.categorySubcategories.find(item => String(item.id) === String(id));
+        return subcategory ? CategoryAPI.deleteSubcategory(subcategory.categoryId, id) : null;
+      },
       dept: id => DepartmentAPI.delete(id), loc: id => LocationAPI.delete(id), comp: id => CompanyAPI.delete(id), depr: id => DepreciationAPI.delete(id),
     };
     const RELOAD_AFTER_DELETE = {
       inv: loadInvitations, cf: loadCustomFields, sl: loadStatusLabels, am: loadAssetModels,
-      cat: () => selectCat(activeCat), topcat: () => { activeCat = null; loadCategories(); },
+      subcat: async id => {
+        const removed = CFG.categorySubcategories.find(item => String(item.id) === String(id));
+        const wasActive = String(activeSubcategory?.id) === String(id);
+        await loadCategorySubcategories();
+        if (wasActive && removed) {
+          await selectCat(removed.categoryId, "sub-categories");
+        }
+      },
+      cat: () => activeSubcategory
+        ? selectSubcategory(activeCat, activeSubcategory.id, activeSubcategory.name)
+        : loadCategories(),
+      topcat: () => { activeCat = null; loadCategories(); },
       mfg: loadManufacturers, dept: loadDepartments, loc: loadLocations, comp: loadCompanies, depr: loadDepreciation,
     };
     function cfEdit(type, id) {
+      if (!canManageSettingsType(type)) {
+        toast(type === "dept"
+          ? "You don't have permission to manage departments."
+          : "Only Administrators and System Managers can edit shared settings.", "error");
+        return;
+      }
       if (type === "cf") {
         const item = CFG.customFields.find(x => String(x.id) === String(id));
         if (!item) return;
@@ -11968,11 +12621,17 @@ function clearApiCache() {
         document.getElementById("cfgSaveBtn").onclick = async () => {
           const n = document.getElementById("cfgName")?.value.trim();
           if (!n) { toast("Department name required", "error"); return; }
-          const res = await API.put(`/departments/${id}/`, {
+             const deptPayload = {
             name: n, manager: document.getElementById("cfgManager").value.trim(),
             location: document.getElementById("cfgLocation").value.trim(),
             description: document.getElementById("cfgDesc").value.trim(),
-          });
+          };
+          if (isFacilityScoped()) {
+            const ownFacility = getFacilityId(CURRENT_USER_FACILITY_ID);
+            deptPayload.facility = ownFacility;
+            deptPayload.Facility = ownFacility;
+          }
+          const res = await API.put(`/departments/${id}/`, deptPayload);
           if (res) { toast(`Department "${n}" updated`, "success"); closeOv("cfgOv"); loadDepartments(); }
           else toast("Update failed", "error");
         };
@@ -12070,6 +12729,28 @@ function clearApiCache() {
         };
         openOv("cfgOv");
 
+      } else if (type === "subcat") {
+        const item = CFG.categorySubcategories.find(x => String(x.id) === String(id));
+        if (!item) { toast("Subcategory not found.", "error"); return; }
+        document.getElementById("cfgTitle").textContent = "Edit Subcategory";
+        document.getElementById("cfgSub").textContent = `Update ${item.categoryName || "the parent category"} subcategory`;
+        document.getElementById("cfgIcoI").className = "ti ti-folders";
+        document.getElementById("cfgBody").innerHTML = `
+      <div class="fg full"><label>Subcategory Name *</label><input type="text" class="fi" id="cfgName" value="${escapeRoleText(item.name || "")}"/></div>`;
+        document.getElementById("cfgSaveBtn").onclick = async () => {
+          const name = document.getElementById("cfgName")?.value.trim();
+          if (!name) { toast("Subcategory name is required.", "error"); return; }
+          const result = await CategoryAPI.updateSubcategory(item.categoryId, id, { name });
+          if (!result) { toast("Subcategory update failed.", "error"); return; }
+          const wasActive = String(activeSubcategory?.id) === String(id);
+          if (wasActive) activeSubcategory.name = name;
+          toast(`Subcategory "${name}" updated.`, "success");
+          closeOv("cfgOv");
+          await loadCategorySubcategories();
+          if (wasActive) await selectSubcategory(item.categoryId, id, name);
+        };
+        openOv("cfgOv");
+
       } else if (type === "topcat") {
         const item = CFG.categories.find(x => String(x.id) === String(id));
         if (!item) return;
@@ -12133,20 +12814,20 @@ function clearApiCache() {
     function cfView(type, id) {
       const sources = {
         cf: CFG.customFields, sl: CFG.statusLabels, am: CFG.assetModels,
-        mfg: CFG.manufacturers, dept: CFG.departments, loc: CFG.locations,
+        mfg: CFG.manufacturers, dept: CFG.departments, subcat: CFG.categorySubcategories, loc: CFG.locations,
         comp: CFG.companies, depr: CFG.depreciation, topcat: CFG.categories,
         sup: _suppliersCache,
         cat: CFG.categorySubtypes[activeCat] || [],
       };
       const titles = {
         cf: "Custom Field", sl: "Status Label", am: "Asset Model",
-        mfg: "Manufacturer", dept: "Department", loc: "Location",
+        mfg: "Manufacturer", dept: "Department", subcat: "Subcategory", loc: "Location",
         comp: "Company", depr: "Depreciation Method", topcat: "Category",
         sup: "Supplier", cat: "Device Type",
       };
       const icons = {
         cf: "ti-forms", sl: "ti-tags", am: "ti-cube", mfg: "ti-building-factory-2",
-        dept: "ti-sitemap", loc: "ti-map-pin", comp: "ti-building",
+        dept: "ti-sitemap", subcat: "ti-folders", loc: "ti-map-pin", comp: "ti-building",
         depr: "ti-trending-down", topcat: "ti-category", sup: "ti-truck-delivery", cat: "ti-box",
       };
       const list = sources[type] || [];
@@ -12171,10 +12852,30 @@ function clearApiCache() {
       openOv("viewOv");
     }
     async function cfDel(type, id) {
-      if (!confirm("Are you sure you want to delete this item?")) return;
+      if (!canManageSettingsType(type)) {
+        toast(type === "dept"
+          ? "You don't have permission to manage departments."
+          : "Only Administrators and System Managers can delete shared settings.", "error");
+        return;
+      }
+      const subcategory = type === "subcat"
+        ? CFG.categorySubcategories.find(item => String(item.id) === String(id))
+        : null;
+      if (type === "subcat" && !subcategory) {
+        toast("Subcategory not found.", "error");
+        return;
+      }
+      const message = subcategory
+        ? `Delete subcategory "${subcategory.name}"? This cannot be undone.`
+        : "Are you sure you want to delete this item?";
+      if (!await confirmAction(message)) return;
       const res = await DELETE_HANDLERS[type](id);
-      if (res !== null) { toast("Item removed.", "success"); RELOAD_AFTER_DELETE[type]?.(); }
-      else toast("Delete failed", "error");
+      if (res === null) {
+        toast("Delete failed", "error");
+        return;
+      }
+      toast(subcategory ? `Subcategory "${subcategory.name}" deleted.` : "Item removed.", "success");
+      await RELOAD_AFTER_DELETE[type]?.(id);
     }
 
     // ===================== PROFILE =====================
@@ -12235,7 +12936,10 @@ function clearApiCache() {
       el.innerHTML = `
     <div class="ph">
       <div class="ph-left"><div class="ph-icon" style="background:var(--orange-lt)"><i class="ti ti-tool" style="color:var(--orange)"></i></div><div><div class="ph-title">Maintenance Overview</div><div class="ph-sub" id="maint-ov-sub">Loading…</div></div></div>
-      <button class="btn btn-primary" onclick="openMaintModal('schedule')"><i class="ti ti-calendar-plus"></i><span> Schedule New</span></button>
+      <div class="ph-actions">
+        <button class="btn btn-ghost" onclick="openMaintModal('request')"><i class="ti ti-tool"></i> New Request</button>
+        ${canManageMaintenance() ? `<button class="btn btn-primary" onclick="openMaintModal('schedule')"><i class="ti ti-calendar-plus"></i><span> Schedule New</span></button>` : ""}
+      </div>
     </div>
     <div class="kpi-row" id="maint-ov-kpis">
       <div class="loading-row"><i class="ti ti-loader-2"></i></div>
@@ -12284,8 +12988,8 @@ function clearApiCache() {
       <td>${j.assigned || j.assigned_to || "—"}</td>
       <td><span class="badge b-maint">${j.status}</span></td>
       <td><div class="acts">
-        <button class="act e" onclick="openMaintModal('schedule','${j.id}')"><i class="ti ti-pencil"></i></button>
-        <button class="act d" onclick="deleteMaintScheduled(${j.id})"><i class="ti ti-trash"></i></button>
+        ${canManageMaintenance() ? `<button class="act e" onclick="openMaintModal('schedule','${j.id}')"><i class="ti ti-pencil"></i></button>
+        <button class="act d" onclick="deleteMaintScheduled(${j.id})"><i class="ti ti-trash"></i></button>` : ""}
       </div></td>
     </tr>`).join("")}
   </tbody></table>`;
@@ -12296,7 +13000,7 @@ function clearApiCache() {
       const el = document.getElementById("page-maintenance_scheduled"); if (!el) return;
       el.innerHTML = `
     <div class="ph"><div class="ph-left"><div class="ph-icon" style="background:var(--purple-lt)"><i class="ti ti-calendar-event" style="color:var(--purple)"></i></div><div><div class="ph-title">Scheduled Maintenance</div><div class="ph-sub">Upcoming planned service</div></div></div>
-    <button class="btn btn-primary" onclick="openMaintModal('schedule')"><i class="ti ti-plus"></i> Add Task</button></div>
+    ${canManageMaintenance() ? `<button class="btn btn-primary" onclick="openMaintModal('schedule')"><i class="ti ti-plus"></i> Add Task</button>` : ""}</div>
     <div class="panel"><div class="tw" id="sched-table"><div class="loading-row"><i class="ti ti-loader-2"></i></div></div></div>`;
 
       const data = await MaintenanceAPI.getScheduled();
@@ -12313,9 +13017,9 @@ function clearApiCache() {
       <td><span class="badge ${t.status === "Planned" ? "b-info" : t.status === "Confirmed" ? "b-active" : "b-warning"}">${t.status}</span></td>
       <td><span class="badge ${t.priority === "Critical" ? "b-critical" : t.priority === "High" ? "b-warning" : "b-low"}">${t.priority || "—"}</span></td>
       <td><div class="acts">
-              <button class="act v" onclick="viewMaintScheduled('${t.id}')" title="View"><i class="ti ti-eye"></i></button>
-        <button class="act e" onclick="openMaintModal('schedule','${t.id}')" title="Edit"><i class="ti ti-pencil"></i></button>
-        <button class="act d" onclick="deleteMaintScheduled(${t.id})"><i class="ti ti-trash"></i></button>
+        <button class="act v" onclick="viewMaintScheduled('${t.id}')" title="View"><i class="ti ti-eye"></i></button>
+        ${canManageMaintenance() ? `<button class="act e" onclick="openMaintModal('schedule','${t.id}')" title="Edit"><i class="ti ti-pencil"></i></button>
+        <button class="act d" onclick="deleteMaintScheduled(${t.id})"><i class="ti ti-trash"></i></button>` : ""}
       </div></td>
     </tr>`).join("")}
   </tbody></table>`;
@@ -12378,9 +13082,9 @@ function clearApiCache() {
       <td><span class="badge ${r.status === "In Progress" ? "b-maint" : "b-info"}">${r.status || "—"}</span></td>
       <td style="font-family:var(--mono);font-size:11px">${r.reported || r.created_at || "—"}</td>
       <td><div class="acts">
-        <button class="act e" onclick="openMaintModal('request','${r.id}')"><i class="ti ti-pencil"></i></button>
+        ${canManageMaintenance() ? `<button class="act e" onclick="openMaintModal('request','${r.id}')"><i class="ti ti-pencil"></i></button>
         <button class="act d" onclick="deleteMaintRequest(${r.id})"><i class="ti ti-trash"></i></button>
-        <button class="act" style="color:var(--green)" onclick="resolveMaintRequest(${r.id})" title="Resolve"><i class="ti ti-check"></i></button>
+        <button class="act" style="color:var(--green)" onclick="resolveMaintRequest(${r.id})" title="Resolve"><i class="ti ti-check"></i></button>` : ""}
       </div></td>
     </tr>`).join("")}
   </tbody></table>`;
@@ -12406,26 +13110,42 @@ function clearApiCache() {
     }
 
     async function deleteMaintScheduled(id) {
-      if (!confirm("Delete this scheduled task?")) return;
+      if (!canManageMaintenance()) {
+        toast("Only the Facility In-Charge or a system administrator can manage scheduled maintenance.", "error");
+        return;
+      }
+      if (!await confirmAction("Delete this scheduled task?")) return;
       const res = await MaintenanceAPI.deleteScheduled(id);
       if (res !== null) { toast("Task deleted", "success"); renderMaintenanceScheduled(); }
       else toast("Delete failed", "error");
     }
 
     async function deleteMaintRequest(id) {
-      if (!confirm("Delete this maintenance request?")) return;
+      if (!canManageMaintenance()) {
+        toast("Only the Facility In-Charge or a system administrator can manage service requests.", "error");
+        return;
+      }
+      if (!await confirmAction("Delete this maintenance request?")) return;
       const res = await MaintenanceAPI.deleteRequest(id);
       if (res !== null) { toast("Request deleted", "success"); renderMaintenanceRequests(); }
       else toast("Delete failed", "error");
     }
 
     async function resolveMaintRequest(id) {
+      if (!canManageMaintenance()) {
+        toast("Only the Facility In-Charge or a system administrator can resolve service requests.", "error");
+        return;
+      }
       const res = await MaintenanceAPI.resolveRequest(id);
       if (res !== null) { toast("Request resolved", "success"); renderMaintenanceRequests(); }
       else toast("Resolve failed", "error");
     }
 
     function openMaintModal(type, editId) {
+      if ((type === "schedule" || editId) && !canManageMaintenance()) {
+        toast("Only the Facility In-Charge or a system administrator can manage scheduled maintenance and existing requests.", "error");
+        return;
+      }
       document.getElementById("maintModalType").value = type;
       document.getElementById("maintEditId").value = editId || "";
       document.getElementById("maintDate").value = new Date().toISOString().slice(0, 10);
@@ -12442,6 +13162,10 @@ function clearApiCache() {
     async function saveMaintTask() {
       const type = document.getElementById("maintModalType").value;
       const editId = document.getElementById("maintEditId").value;
+      if ((type !== "request" || editId) && !canManageMaintenance()) {
+        toast("You don't have permission to change this maintenance record.", "error");
+        return;
+      }
       const asset = document.getElementById("maintAsset").value.trim();
       if (!asset) { toast("Asset name is required", "error"); return; }
 
@@ -12605,7 +13329,7 @@ function clearApiCache() {
       ];
       el.innerHTML = `
     <div class="ph"><div class="ph-left"><div class="ph-icon" style="background:var(--blue-lt)"><i class="ti ti-file-text" style="color:var(--blue)"></i></div><div><div class="ph-title">Reports &amp; Export</div><div class="ph-sub">Download analysis documents</div></div></div></div>
-    <div class="dst-grid">${reports.map(r => `
+       <div class="dst-grid">${reports.filter(r => !(isFacilityScoped() && r.type === "Facilities")).map(r => `
       <div class="dst-card">
         <div class="dst-card-hd"><div class="dst-card-title"><i class="ti ${r.icon}" style="color:${r.color}"></i>${r.title}</div></div>
         <div style="text-align:center;padding:16px"><div style="font-size:13px;color:var(--muted)">${r.desc}</div>
@@ -12710,7 +13434,7 @@ function clearApiCache() {
     let CURRENT_USER_ROLE = "User";
     let CURRENT_USER_FACILITY_ID = null;
     let CURRENT_USER_FACILITY_NAME = "";
-    const UNSCOPED_ROLES = ["administrator", "system manager", "general system manager"];
+    const UNSCOPED_ROLES = ["admin", "administrator", "system manager", "general system manager"];
     function hasGlobalFacilityAccess() {
       return UNSCOPED_ROLES.includes(String(CURRENT_USER_ROLE || "").trim().toLowerCase());
     }
@@ -12734,8 +13458,9 @@ function clearApiCache() {
       const facility = p.facility || p.Facility || p.facility_id || p.facilityId || null;
       CURRENT_USER_ROLE = p.role || (p.is_superuser || p.is_staff ? "Administrator" : "User");
       CURRENT_USER_FACILITY_ID = getFacilityId(facility);
-      CURRENT_USER_FACILITY_NAME = p.facility_name || p.Facility_name ||
+         CURRENT_USER_FACILITY_NAME = p.facility_name || p.Facility_name ||
         (facility && typeof facility === "object" ? facility.name || facility.facility_name || "" : "");
+      applyRoleAccess();
     }
 
     function paintFromCache() {
@@ -12791,9 +13516,30 @@ function clearApiCache() {
     }
 
     // ===================== UI UTILITIES =====================
+    let _confirmDeleteResolver = null;
+
+    function confirmAction(message) {
+      if (_confirmDeleteResolver) resolveConfirmDelete(false);
+      document.getElementById("confirmDelMsg").textContent = message;
+      const deleteButton = document.getElementById("confirmDelBtn");
+      if (deleteButton) deleteButton.disabled = false;
+      openOv("confirmDelOv");
+      return new Promise(resolve => {
+        _confirmDeleteResolver = resolve;
+      });
+    }
+
+    function resolveConfirmDelete(confirmed) {
+      const resolver = _confirmDeleteResolver;
+      _confirmDeleteResolver = null;
+      closeOv("confirmDelOv");
+      if (resolver) resolver(Boolean(confirmed));
+    }
+
     function openOv(id) { document.getElementById(id)?.classList.add("open"); }
        function closeOv(id) {
       document.getElementById(id)?.classList.remove("open");
+      if (id === "confirmDelOv" && _confirmDeleteResolver) resolveConfirmDelete(false);
       // Reset the shared View popup title
          if (id === "viewOv") {
         document.getElementById("vmTitle").textContent = "Asset Details";

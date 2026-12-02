@@ -200,6 +200,10 @@
     transition: border-color .2s, background .2s, box-shadow .2s;
     appearance: none;
   }
+  .input-wrap input[type="password"]::-ms-reveal,
+  .input-wrap input[type="password"]::-ms-clear {
+    display: none;
+  }
   .input-wrap input:focus,
   .input-wrap select:focus {
     border-color: var(--blue-500);
@@ -288,20 +292,6 @@
   }
   .btn-primary:active { transform: translateY(0); }
 
-  .btn-outline {
-    background: white;
-    color: var(--gray-700);
-    border: 1.5px solid var(--gray-200);
-    box-shadow: 0 2px 8px rgba(0,0,0,.06);
-    margin-bottom: 12px;
-  }
-  .btn-outline:hover {
-    border-color: var(--blue-300);
-    background: var(--blue-50);
-    color: var(--blue-600);
-  }
-  .btn-outline .btn-icon { width: 20px; height: 20px; }
-
   .btn-ghost {
     background: transparent;
     color: var(--gray-500);
@@ -310,20 +300,6 @@
     font-size: .85rem;
   }
   .btn-ghost:hover { color: var(--blue-500); }
-
-  .divider {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    margin: 20px 0;
-    color: var(--gray-400);
-    font-size: .8rem;
-  }
-  .divider::before, .divider::after {
-    content:''; flex:1;
-    height: 1px;
-    background: var(--gray-200);
-  }
 
   .link-row {
     text-align: center;
@@ -468,12 +444,6 @@
 
   .name-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 
-  .google-icon {
-    width:18px; height:18px;
-    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Cpath fill='%23EA4335' d='M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z'/%3E%3Cpath fill='%234285F4' d='M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z'/%3E%3Cpath fill='%23FBBC05' d='M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z'/%3E%3Cpath fill='%2334A853' d='M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.18 1.48-4.97 2.31-8.16 2.31-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z'/%3E%3C/svg%3E") center/contain no-repeat;
-    flex-shrink: 0;
-  }
-
     @media (max-width: 480px) {
     body { min-height: 100dvh; }
     .shell { padding: 10px; }
@@ -503,8 +473,6 @@
 
     /* Buttons and spacing */
     .btn { padding: 11px; font-size: .9rem; }
-    .btn-outline { margin-bottom: 6px; }
-    .divider { margin: 12px 0; }
     .forgot-link { margin-top: -4px; margin-bottom: 12px; }
     .link-row { margin-top: 12px; }
     .alert { padding: 9px 12px; margin-bottom: 12px; }
@@ -552,7 +520,7 @@
           <polyline points="2 12 6 12 8 8 10 16 12 12 14 12"/>
         </svg>
       </div>
-      <h1 id="header-title">Welcome to Hospitals</h1>
+      <h1 id="header-title">Welcome to Facilities</h1>
       <p id="header-sub">Resource Mgt</p>
     </div>
 
@@ -564,20 +532,13 @@
         <div class="section-label">Sign In</div>
         <div id="login-alert" class="alert"></div>
 
-        <button class="btn btn-outline" onclick="handleGoogleSSO()">
-          <span class="google-icon"></span>
-          <span>Continue with Google</span>
-        </button>
-
-        <div class="divider">or sign in with email</div>
-
         <div class="form-group">
           <label>Email address</label>
           <div class="input-wrap">
             <span class="input-icon">
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,12 2,6"/></svg>
             </span>
-            <input type="email" id="login-email" placeholder="name@hospital.com" autocomplete="email">
+            <input type="email" id="login-email" placeholder="name@gmail.com" autocomplete="email">
           </div>
         </div>
 
@@ -618,13 +579,6 @@
         <div class="section-label">Create Account</div>
         <div id="reg-alert" class="alert"></div>
 
-        <button class="btn btn-outline" onclick="handleGoogleSSO()">
-          <span class="google-icon"></span>
-          <span>Sign up with Google</span>
-        </button>
-
-        <div class="divider">or register with email</div>
-
         <div class="name-row">
           <div class="form-group">
             <label>First name</label>
@@ -652,7 +606,7 @@
             <span class="input-icon">
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,12 2,6"/></svg>
             </span>
-            <input type="email" id="reg-email" placeholder="name@hospital.com">
+            <input type="email" id="reg-email" placeholder="name@gmail.com">
           </div>
         </div>
 
@@ -853,7 +807,7 @@
           <div style="width:60px;height:60px;background:var(--blue-50);border:2px solid var(--blue-100);border-radius:50%;display:flex;align-items:center;justify-content:center;margin:0 auto 14px;">
             <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="var(--blue-500)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
           </div>
-          <p style="font-size:.88rem;color:var(--gray-500);line-height:1.6;">Enter your registered email address and we'll send you a password reset link.</p>
+          <p style="font-size:.88rem;color:var(--gray-500);line-height:1.6;">Enter your registered email address and we'll send you a password reset code.</p>
         </div>
 
         <div class="form-group">
@@ -862,7 +816,7 @@
             <span class="input-icon">
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,12 2,6"/></svg>
             </span>
-            <input type="email" id="forgot-email" placeholder="name@hospital.com">
+            <input type="email" id="forgot-email" placeholder="name@gmail.com" autocomplete="email">
           </div>
         </div>
 
@@ -870,7 +824,7 @@
           <div class="spinner"></div>
           <span class="btn-label">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
-            Send Reset Link
+            Send Reset Code
           </span>
         </button>
       </div>
@@ -883,7 +837,7 @@
           </div>
           <h2 style="font-family:'Sora',sans-serif;font-size:1.2rem;font-weight:700;color:var(--gray-700);margin-bottom:10px;">Check your inbox</h2>
           <p style="font-size:.88rem;color:var(--gray-500);line-height:1.7;max-width:300px;margin:0 auto 24px;">
-            We've sent a password reset link to <strong id="forgot-sent-email" style="color:var(--blue-600);">your email</strong>. Check your spam folder if you don't see it.
+            We've sent a password reset code to <strong id="forgot-sent-email" style="color:var(--blue-600);">your email</strong>. Check your spam folder if you don't see it.
           </p>
           <button class="btn btn-primary" style="max-width:240px;margin:0 auto;" onclick="showPage('reset')">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
@@ -911,7 +865,7 @@
             <span class="input-icon">
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
             </span>
-            <input type="text" id="reset-code" placeholder="e.g. 482910" maxlength="8">
+            <input type="text" id="reset-code" placeholder="e.g. 482910" maxlength="8" autocomplete="one-time-code">
           </div>
         </div>
 
@@ -942,19 +896,19 @@
         </div>
 
         <ul class="pwd-rules" id="reset-rules">
-          <li id="r-len">
+          <li id="r-len" data-label="At least 8 characters">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
             At least 8 characters
           </li>
-          <li id="r-upper">
+          <li id="r-upper" data-label="One uppercase letter">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
             One uppercase letter
           </li>
-          <li id="r-num">
+          <li id="r-num" data-label="One number">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
             One number
           </li>
-          <li id="r-sym">
+          <li id="r-sym" data-label="One special character">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
             One special character
           </li>
@@ -995,10 +949,10 @@
 <script>
 // ─── Page navigation ───────────────────────────────────────────────
 const headerMap = {
-  login:         { title: 'Welcome to Hospital Resource Mgt', sub: 'Secure patient & clinical management' },
+  login:         { title: 'Welcome to Facilities Resource Mgt', sub: 'Secure patient & clinical management' },
   verify:        { title: 'Verify Your Email',               sub: 'One last step to activate your account' },
   forgot:        { title: 'Forgot Password?',                sub: "We'll help you recover access" },
-  'forgot-sent': { title: 'Email Sent!',                     sub: 'Check your inbox for the reset link' },
+  'forgot-sent': { title: 'Email Sent!',                     sub: 'Check your inbox for the reset code' },
   reset:         { title: 'Create New Password',             sub: 'Choose a strong, secure password' },
   done:          { title: 'All Done!',                       sub: "You're all set" },
 };
@@ -1067,7 +1021,7 @@ function checkStrengthReset(v) {
   const info  = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>`;
   rules.forEach(r => {
     const el = document.getElementById(r.id);
-    el.innerHTML = (r.ok ? check : info) + ' ' + el.textContent.trim().replace(/^\s*\S+\s*/, '');
+    el.innerHTML = (r.ok ? check : info) + ' ' + el.dataset.label;
     el.className = r.ok ? 'ok' : '';
   });
 }
@@ -1178,14 +1132,11 @@ async function handleLogin(btn) {
 
   btn.classList.add('loading');
   try {
-    const res  = await fetch(API.login, { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({ username:email, password }) });
+    const res  = await fetch(API.login, { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({ username:email, email, password }) });
     const data = (await res.json().catch(() => null)) || {};
     if (!res.ok) {
-      throw new Error(
-        res.status === 400 || res.status === 401
-          ? 'Incorrect email or password.'
-          : friendlyError(data, 'Sign in failed. Please try again.')
-      );
+      const fallback = 'Sign-in failed. Check your email and password, then try again.';
+      throw new Error(friendlyError(data, fallback));
     }
 
     const authToken    = data.access || data.token || data.access_token;
@@ -1203,11 +1154,6 @@ async function handleLogin(btn) {
     showAlert('login-alert', 'error', errorText(err));
   }
   btn.classList.remove('loading');
-}
-
-function handleGoogleSSO() {
-  showAlert('login-alert', 'warning', 'Redirecting to Google sign-in…');
-  setTimeout(() => { window.location.href = 'index.html'; }, 1200);
 }
 
 async function handleVerify(btn) {
@@ -1230,14 +1176,18 @@ async function handleVerify(btn) {
 }
 
 async function handleForgot(btn) {
-  const email = document.getElementById('forgot-email').value.trim();
-  if (!email) { showAlert('forgot-alert', 'warning', 'Please enter your email address.'); return; }
+  const emailInput = document.getElementById('forgot-email');
+  const email = emailInput.value.trim();
+  if (!email || !emailInput.checkValidity()) {
+    showAlert('forgot-alert', 'warning', 'Please enter a valid email address.');
+    return;
+  }
 
   btn.classList.add('loading');
   try {
     const res  = await fetch(API.forgotPassword, { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({ email }) });
     const data = await res.json().catch(() => null);
-    if (!res.ok) throw new Error(friendlyError(data, 'Could not send the reset link. Please try again.'));
+    if (!res.ok) throw new Error(friendlyError(data, 'Could not send the reset code. Please try again.'));
     document.getElementById('forgot-sent-email').textContent = email;
     showPage('forgot-sent');
   } catch (err) {
@@ -1250,7 +1200,14 @@ async function handleReset(btn) {
   const code            = document.getElementById('reset-code').value.trim();
   const password        = document.getElementById('reset-pwd').value;
   const confirmPassword = document.getElementById('reset-cpwd').value;
-  if (!code || !password) { showAlert('reset-alert', 'warning', 'Please enter the reset code and a new password.'); return; }
+  if (!code || !password || !confirmPassword) {
+    showAlert('reset-alert', 'warning', 'Please enter the reset code, new password, and confirmation.');
+    return;
+  }
+  if (getStrength(password) < 4) {
+    showAlert('reset-alert', 'warning', 'Password must be at least 8 characters and include an uppercase letter, a number, and a special character.');
+    return;
+  }
   if (password !== confirmPassword) { showAlert('reset-alert', 'warning', 'Passwords do not match.'); return; }
 
   btn.classList.add('loading');
@@ -1258,6 +1215,8 @@ async function handleReset(btn) {
     const res  = await fetch(API.resetPassword, { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({ token:code, password }) });
     const data = await res.json().catch(() => null);
     if (!res.ok) throw new Error(friendlyError(data, 'Could not reset your password. The code may have expired.'));
+    document.getElementById('done-title').textContent = 'Password Reset!';
+    document.getElementById('done-msg').textContent = 'Your password has been successfully reset. You can now sign in with your new credentials.';
     showPage('done');
   } catch (err) {
     showAlert('reset-alert', 'error', errorText(err));
