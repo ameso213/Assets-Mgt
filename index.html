@@ -4419,7 +4419,11 @@
                 </label>
               </div>
               <div class="sf-group" style="margin-top:16px">
-                <div class="sf-label">Alert Email</div><input type="email" class="sf-input" id="notif-alert-email" />
+                <div class="sf-label">Alert Email</div><input type="email" class="sf-input" id="notif-alert-email" placeholder="name@example.com" />
+                <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:8px">
+                  <button class="btn btn-ghost btn-sm" type="button" onclick="sendTestEmail()"><i class="ti ti-mail-forward"></i> Send test email</button>
+                  <span style="font-size:11px;color:var(--muted)">Alerts are emailed by the server to this address when Email Notifications is on.</span>
+                </div>
               </div>
               <div id="my-notif-save-button" style="display:none;justify-content:flex-end;margin-top:16px">
                 <button class="btn btn-primary btn-sm" onclick="saveMyNotifPrefs()"><i class="ti ti-device-floppy"></i> Save My Preferences</button>
@@ -4439,13 +4443,14 @@
                   <div class="tog-thumb"></div>
                 </label>
               </div>
-              <div style="display:flex;gap:10px;margin-top:16px">
+              <div style="display:flex;gap:10px;margin-top:16px;flex-wrap:wrap">
                 <button class="btn btn-ghost" onclick="exportData('csv')"><i class="ti ti-file-export"></i> Export
                   CSV</button>
                 <button class="btn btn-ghost" onclick="exportData('excel')"><i class="ti ti-file-spreadsheet"></i>
                   Export Excel</button>
                 <button class="btn btn-ghost" onclick="exportData('pdf')"><i class="ti ti-file-type-pdf"></i> Export
                   PDF</button>
+                <button class="btn btn-ghost" id="backup-now-btn" onclick="backupNow(this)"><i class="ti ti-database-export"></i> Back up now</button>
               </div>
               <div
                 style="margin-top:16px;padding:14px;background:var(--bg);border-radius:var(--rsm);font-size:13px;color:var(--muted)"
@@ -7048,16 +7053,24 @@ function clearApiCache() {
 
     function downloadFile(content, filename, mime) {
       const blob = new Blob([content], { type: mime });
+      const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
-      a.href = URL.createObjectURL(blob);
+      a.href = url;
       a.download = filename;
+      document.body.appendChild(a);
       a.click();
-      URL.revokeObjectURL(a.href);
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 5000);   // too early and some browsers cancel the download
     }
 
     function toCSV(rows, headers) {
-      const escape = v => `"${String(v || "").replace(/"/g, '""')}"`;
-      return [headers.map(escape).join(","), ...rows.map(r => headers.map(h => escape(r[h])).join(","))].join("\n");
+      const escape = v => {
+        let t = (v === null || v === undefined) ? "" : (typeof v === "object" ? (v.name || "") : String(v));
+        if (typeof v === "string" && /^[=+\-@]/.test(t) && isNaN(Number(t))) t = "'" + t;   // stop spreadsheet formulas
+        return `"${t.replace(/"/g, '""')}"`;
+      };
+      // the leading BOM makes Excel read accents and symbols correctly
+      return "\uFEFF" + [headers.map(escape).join(","), ...rows.map(r => headers.map(h => escape(r[h])).join(","))].join("\r\n");
     }
 
     function paginationBar(page, total, perPage, onPrev, onNext) {
@@ -10350,6 +10363,8 @@ function clearApiCache() {
             add(`incident:${i.id}`, "critical", `${i.type} report: ${i.asset_name}`, "Waiting for approval.", "incidents", i.date);
         });
         assets.forEach(a => {
+          if (a.created_at && age(a.created_at) <= 7)
+            add(`newasset:${a.id}`, "info", `New asset added: ${a.name}`, a.facility_name ? `Facility: ${a.facility_name}` : "Registered in the last 7 days.", "assets", a.created_at);
           if (!a.warranty_expiry) return;
           const left = -age(a.warranty_expiry);
           if (left >= 0 && left <= 30)
@@ -10371,7 +10386,15 @@ function clearApiCache() {
       }
       const done = alertIdSet("alertsDone");
       const read = alertIdSet("alertsRead");
-      return _localAlerts.filter(a => !done.has(a.id)).map(a => ({ ...a, read: read.has(a.id) }));
+      const prefs = notifPrefs();
+      const wanted = a => {
+        const kind = String(a.id).replace("local:", "").split(":")[0];
+        if (["transit", "disputed", "rejected"].includes(kind)) return prefs.movement;
+        if (kind === "maintenance") return prefs.maintenance;
+        if (kind === "newasset") return prefs.newAsset;
+        return true;
+      };
+      return _localAlerts.filter(a => wanted(a) && !done.has(a.id)).map(a => ({ ...a, read: read.has(a.id) }));
     }
 
     const isLocalAlert = id => String(id).startsWith("local:");
@@ -10751,20 +10774,31 @@ function clearApiCache() {
       document.getElementById("gen-fiscal-start").value = s.fiscalStart || "January";
       document.getElementById("gen-auto-ids").checked = !!s.autoGenerateIds;
       document.getElementById("gen-low-stock").checked = !!s.lowStockAlerts;
+      const ab = document.getElementById("data-auto-backup"); if (ab) ab.checked = !!(s.autoBackup ?? s.auto_backup);
     }
     async function loadNotifSettings() {
       const el = document.getElementById("notif-email"); if (!el) return;
-      const s = await SettingsAPI.getNotifications(); if (!s) return;
+      const s = await SettingsAPI.getNotifications();
+      if (!s) { loadMyNotifPrefs(); return; }
       document.getElementById("notif-email").checked = !!s.emailNotifications;
       document.getElementById("notif-maintenance").checked = !!s.maintenanceDue;
       document.getElementById("notif-new-asset").checked = !!s.newAssetAdded;
       document.getElementById("notif-movement").checked = !!s.FacilityMovement;
       document.getElementById("notif-alert-email").value = s.alertEmail || "";
+      try {
+        localStorage.setItem(MY_NOTIF_KEY, JSON.stringify({
+          "notif-email": !!s.emailNotifications, "notif-maintenance": !!s.maintenanceDue,
+          "notif-new-asset": !!s.newAssetAdded, "notif-movement": !!s.FacilityMovement,
+          "notif-alert-email": s.alertEmail || "",
+        }));
+      } catch (e) { }
     }
     async function loadBackupStatus() {
       const el = document.getElementById("backup-status"); if (!el) return;
       const s = await SettingsAPI.getBackupStatus();
-      if (!s) { el.innerHTML = `<i class="ti ti-alert-triangle" style="color:var(--red);margin-right:6px"></i>Could not load backup status.`; return; }
+      if (!s) { el.innerHTML = `<i class="ti ti-alert-triangle" style="color:var(--red);margin-right:6px"></i>Could not load backup status. The server may not support backups yet.`; return; }
+      const ab = document.getElementById("data-auto-backup");
+      if (ab && (s.autoBackup ?? s.auto_backup) !== undefined) ab.checked = !!(s.autoBackup ?? s.auto_backup);
       const when = s.lastBackupAt ? new Date(s.lastBackupAt).toLocaleString() : "Never";
       const size = s.sizeBytes ? `${(s.sizeBytes / 1048576).toFixed(1)} MB` : "—";
       el.innerHTML = `<i class="ti ti-database" style="margin-right:6px"></i>Last backup: <strong>${when}</strong> — ${size}`;
@@ -10783,7 +10817,9 @@ function clearApiCache() {
         fiscalStart: document.getElementById("gen-fiscal-start").value,
         autoGenerateIds: document.getElementById("gen-auto-ids").checked,
         lowStockAlerts: document.getElementById("gen-low-stock").checked,
+        autoBackup: !!document.getElementById("data-auto-backup")?.checked,
       };
+      if (!stashNotifPrefs()) return;
       const notifications = {
         emailNotifications: document.getElementById("notif-email").checked,
         maintenanceDue: document.getElementById("notif-maintenance").checked,
@@ -10888,23 +10924,53 @@ function clearApiCache() {
     // Notification preferences for facility users (personal, kept in this browser)
     const MY_NOTIF_KEY = "myNotifPrefs";
     const MY_NOTIF_FIELDS = ["notif-email", "notif-maintenance", "notif-new-asset", "notif-movement"];
-    function loadMyNotifPrefs() {
-      let prefs = {};
-      try { prefs = JSON.parse(localStorage.getItem(MY_NOTIF_KEY) || "{}") || {}; } catch (e) { }
-      MY_NOTIF_FIELDS.forEach(id => { const el = document.getElementById(id); if (el) el.checked = !!prefs[id]; });
-      const emailEl = document.getElementById("notif-alert-email");
-      if (emailEl) emailEl.value = prefs["notif-alert-email"] || "";
+    // Alert types are on by default, except "New Asset Added" (it would be noisy)
+    function notifPrefs() {
+      let p = {};
+      try { p = JSON.parse(localStorage.getItem(MY_NOTIF_KEY) || "{}") || {}; } catch (e) { }
+      const on = (id, fallback) => (id in p ? !!p[id] : fallback);
+      return {
+        email: on("notif-email", false),
+        maintenance: on("notif-maintenance", true),
+        newAsset: on("notif-new-asset", false),
+        movement: on("notif-movement", true),
+        alertEmail: p["notif-alert-email"] || "",
+      };
     }
-    function saveMyNotifPrefs() {
+    const validNotifEmail = v => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(v || "").trim());
+    function loadMyNotifPrefs() {
+      const p = notifPrefs();
+      const map = { "notif-email": p.email, "notif-maintenance": p.maintenance, "notif-new-asset": p.newAsset, "notif-movement": p.movement };
+      MY_NOTIF_FIELDS.forEach(id => { const el = document.getElementById(id); if (el) el.checked = !!map[id]; });
+      const emailEl = document.getElementById("notif-alert-email");
+      if (emailEl) emailEl.value = p.alertEmail;
+    }
+    // Checks the form, then keeps a copy in this browser so the alerts follow it
+    function stashNotifPrefs() {
+      const email = (document.getElementById("notif-alert-email")?.value || "").trim();
+      if (document.getElementById("notif-email")?.checked && !validNotifEmail(email)) {
+        toast("Enter a valid alert email, or turn off Email Notifications.", "error");
+        return false;
+      }
+      if (email && !validNotifEmail(email)) { toast("That alert email address is not valid.", "error"); return false; }
       const prefs = {};
       MY_NOTIF_FIELDS.forEach(id => { prefs[id] = !!document.getElementById(id)?.checked; });
-      prefs["notif-alert-email"] = document.getElementById("notif-alert-email")?.value || "";
-      try {
-        localStorage.setItem(MY_NOTIF_KEY, JSON.stringify(prefs));
-        toast("Your notification preferences were saved.", "success");
-      } catch (e) {
-        toast("Could not save preferences in this browser.", "error");
-      }
+      prefs["notif-alert-email"] = email;
+      try { localStorage.setItem(MY_NOTIF_KEY, JSON.stringify(prefs)); }
+      catch (e) { toast("Could not save preferences in this browser.", "error"); return false; }
+      refreshNotifications({ notifyNew: false });
+      return true;
+    }
+    function saveMyNotifPrefs() {
+      if (stashNotifPrefs()) toast("Your notification preferences were saved. Email alerts are sent by the server.", "success");
+    }
+    async function sendTestEmail() {
+      const email = (document.getElementById("notif-alert-email")?.value || "").trim();
+      if (!validNotifEmail(email)) { toast("Enter a valid alert email first.", "error"); return; }
+      const res = await API.post("/settings/notifications/test/", { email });
+      const why = API.lastError && /\s/.test(API.lastError) && API.lastError.length < 140 ? API.lastError : "";
+      if (res) toast(`Test email sent to ${email}. Check the inbox and spam folder.`, "success");
+      else toast(why || "The server could not send the test email. Email sending must be set up on the backend.", "error");
     }
 
     const ROLE_RESPONSIBILITY_OPTIONS = [
@@ -13580,6 +13646,7 @@ function clearApiCache() {
     }
 
     async function exportReport(type) {
+      if (type === "inventory") return exportData("csv");
       toast(`Fetching ${type} data…`, "info");
       let data = null, rows = [], keys = [];
       if (type === "inventory") {
@@ -13613,60 +13680,87 @@ function clearApiCache() {
       await exportReport("inventory");
     }
 
+    // ===================== DATA EXPORT (Settings > Data & Backup) =====================
+    const EXPORT_COLUMNS = [
+      ["Name", a => a.name], ["Engraving No", a => a.engraving_no], ["Serial", a => a.serial],
+      ["Category", a => a.category_name || a.category], ["Manufacturer", a => a.manufacturer], ["Model", a => a.model],
+      ["Facility", a => a.facility_name || a.Facility_name || a.facility], ["Status", a => a.status],
+      ["Condition", a => a.condition], ["Purchase Date", a => a.date || a.purchase_date], ["Warranty Expiry", a => a.warranty_expiry],
+    ];
+    const exportCell = v => (v === null || v === undefined) ? "" : (typeof v === "object" ? (v.name || v.title || "") : v);
+
+    async function loadExportTable() {
+      const data = await AssetAPI.getAll("?page_size=9999");
+      if (data === null) { toast("Could not load the data to export. Check your connection and try again.", "error"); return null; }
+      const rows = asList(data);
+      if (!rows.length) { toast("No data to export", "info"); return null; }
+      return { head: EXPORT_COLUMNS.map(c => c[0]), body: rows.map(r => EXPORT_COLUMNS.map(c => exportCell(c[1](r)))) };
+    }
+
     async function exportData(fmt) {
-      if (fmt === "csv") {
-        exportReport("inventory");
+      // open the PDF tab first: browsers block pop-ups that open after a wait
+      const win = fmt === "pdf" ? window.open("", "_blank") : null;
+      if (fmt === "pdf" && !win) { toast("Allow pop-ups for this site to export the PDF.", "error"); return; }
+      if (fmt === "excel" && typeof XLSX === "undefined") {
+        toast("The Excel library did not load. Check your internet connection, refresh the page and try again.", "error");
         return;
       }
+      toast(`Preparing ${fmt === "csv" ? "CSV" : fmt === "excel" ? "Excel" : "PDF"} export…`, "info");
+      const table = await loadExportTable();
+      if (!table) { win?.close(); return; }
+      const stamp = new Date().toISOString().slice(0, 10);
 
-      toast(`Preparing ${fmt.toUpperCase()} export…`, "info");
-      const data = await AssetAPI.getAll("?page_size=9999");
-      const rows = Array.isArray(data) ? data : (data?.results || []);
-      if (!rows.length) { toast("No data to export", "info"); return; }
+      if (fmt === "csv") {
+        const rows = table.body.map(r => Object.fromEntries(table.head.map((h, i) => [h, r[i]])));
+        downloadFile(toCSV(rows, table.head), `inventory_${stamp}.csv`, "text/csv;charset=utf-8");
+        toast(`CSV downloaded (${table.body.length} records)`, "success");
 
-      if (fmt === "excel") {
-              const keys = Object.keys(rows[0]).filter(k => !["id", "unit"].includes(k));
-        const sheetData = rows.map(r => {
-          const obj = {};
-          keys.forEach(k => obj[k] = r[k]);
-          return obj;
-        });
-        const ws = XLSX.utils.json_to_sheet(sheetData);
+      } else if (fmt === "excel") {
+        const ws = XLSX.utils.aoa_to_sheet([table.head, ...table.body]);
+        ws["!cols"] = table.head.map((h, i) => ({ wch: Math.min(40, Math.max(h.length, ...table.body.map(r => String(r[i]).length)) + 2) }));
         const wb = XLSX.utils.book_new();
         XLSX.utils.book_append_sheet(wb, ws, "Inventory");
-        XLSX.writeFile(wb, `inventory_${new Date().toISOString().slice(0, 10)}.xlsx`);
-        toast("Excel file downloaded", "success");
+        XLSX.writeFile(wb, `inventory_${stamp}.xlsx`);
+        toast(`Excel file downloaded (${table.body.length} records)`, "success");
 
       } else if (fmt === "pdf") {
-        const keys = ["name", "engraving_no", "serial", "facility_name", "status", "condition", "date"];
-        const labels = ["Name", "Engraving", "Serial", "Facility", "Status", "Condition", "Date"];
-        const html = `<!DOCTYPE html><html><head><title>Inventory Report</title>
+        const html = `<!DOCTYPE html><html><head><meta charset="utf-8"><title>Inventory Report</title>
         <style>
           body { font-family: Arial, sans-serif; padding: 24px; color: #111; }
           h2 { margin-bottom: 4px; }
           .sub { color: #666; font-size: 12px; margin-bottom: 18px; }
-          table { width: 100%; border-collapse: collapse; font-size: 11px; }
-          th, td { border: 1px solid #ddd; padding: 6px 8px; text-align: left; }
+          table { width: 100%; border-collapse: collapse; font-size: 10px; }
+          th, td { border: 1px solid #ddd; padding: 5px 7px; text-align: left; word-break: break-word; }
           th { background: #f4f4f4; font-weight: 700; }
+          thead { display: table-header-group; } tr { page-break-inside: avoid; }
+          @page { size: A4 landscape; margin: 12mm; }
           @media print { button { display: none; } }
         </style><\/head><body>
         <h2>Inventory Report</h2>
-        <div class="sub">Generated ${new Date().toLocaleString()} · ${rows.length} records</div>
+        <div class="sub">Generated ${esc(new Date().toLocaleString())} · ${table.body.length} records</div>
         <table>
-          <thead><tr>${labels.map(l => `<th>${l}</th>`).join("")}</tr></thead>
-          <tbody>
-            ${rows.map(r => `<tr>${keys.map(k => `<td>${r[k] ?? r[k.replace("facility_name","Facility_name")] ?? "—"}</td>`).join("")}</tr>`).join("")}
-          </tbody>
+          <thead><tr>${table.head.map(h => `<th>${esc(h)}</th>`).join("")}</tr></thead>
+          <tbody>${table.body.map(r => `<tr>${r.map(v => `<td>${esc(v === "" ? "—" : String(v))}</td>`).join("")}</tr>`).join("")}</tbody>
         </table>
         <br><button onclick="window.print()" style="padding:10px 24px;background:#2563eb;color:#fff;border:none;border-radius:6px;cursor:pointer;font-size:14px">Print / Save as PDF</button>
         <\/body><\/html>`;
+        win.document.open();
+        win.document.write(html);
+        win.document.close();
+        toast("PDF report opened in a new tab. Use Print / Save as PDF.", "success");
+      }
+    }
 
-        const blob = new Blob([html], { type: "text/html" });
-        const url = URL.createObjectURL(blob);
-        const win = window.open(url, "_blank");
-        if (!win) toast("Allow popups to export PDF", "error");
-        setTimeout(() => URL.revokeObjectURL(url), 10000);
-        toast("PDF report opened in new tab", "success");
+    // Auto backup switch and Back up now
+    async function backupNow(btn) {
+      if (btn) btn.disabled = true;
+      toast("Starting backup…", "info");
+      const res = await API.post("/settings/backup/", {});
+      if (btn) btn.disabled = false;
+      if (res) { toast("Backup completed", "success"); loadBackupStatus(); }
+      else {
+        const why = API.lastError && /\s/.test(API.lastError) && API.lastError.length < 140 ? API.lastError : "";
+        toast(why || "The server could not run the backup. Backups must be set up on the backend.", "error");
       }
     }
 
