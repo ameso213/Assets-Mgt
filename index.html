@@ -3,7 +3,7 @@
 
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>ResourceHub</title>
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@2.44.0/tabler-icons.min.css" />
   <link
@@ -13,6 +13,8 @@
   <script defer src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
   <script defer src="https://cdnjs.cloudflare.com/ajax/libs/docx/8.5.0/docx.umd.min.js"></script>
   <script defer src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+  <script defer src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+  <script defer src="https://cdnjs.cloudflare.com/ajax/libs/html5-qrcode/2.3.8/html5-qrcode.min.js"></script>
   <style>
     :root {
       --sb-bg: #ffffff;
@@ -3475,7 +3477,7 @@
       }
 
          .content {
-        padding: 16px 14px calc(100px + env(safe-area-inset-bottom)) 14px;
+        padding: 14px 12px calc(24px + env(safe-area-inset-bottom)) 12px;
       }
 
       .kpi-row {
@@ -3871,6 +3873,76 @@
       }
     }
 
+  
+    /* ===== Responsive layer ===== */
+    html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+    img, canvas, svg, video { max-width: 100%; }
+    .content { overscroll-behavior: contain; }
+    .modal { max-height: 88vh; max-height: 88dvh; }
+    .signout-box { width: min(360px, calc(100vw - 32px)); padding: 32px 24px; }
+    .toast { min-width: 0; max-width: calc(100vw - 24px); }
+
+    @media (min-width: 1600px) { .content { padding: 26px 40px; } }
+
+    /* small laptops / landscape tablets */
+    @media (max-width: 1200px) {
+      .dash-grid { grid-template-columns: 1fr 280px; }
+      .dst-grid, .cat-grid { grid-template-columns: repeat(2, 1fr); }
+      .profile-layout { grid-template-columns: 240px 1fr; }
+    }
+
+    /* tablets: sidebar becomes a slide-in menu */
+    @media (max-width: 1024px) {
+      .mob-menu-btn { display: grid !important; }
+      .sidebar { transform: translateX(-100%); transition: transform .25s ease; }
+      .sidebar.open { transform: translateX(0); box-shadow: var(--sh4); }
+      .main { margin-left: 0; }
+      .topbar { padding: 0 16px; }
+      .content { padding: 18px 16px calc(24px + env(safe-area-inset-bottom)); }
+      .dash-grid, .dispatch-grid, .profile-layout, .settings-layout { grid-template-columns: 1fr; }
+      .kpi-row { grid-template-columns: repeat(2, 1fr); }
+      .settings-nav { flex-direction: row; overflow-x: auto; gap: 4px; padding-bottom: 6px; border-bottom: 1px solid var(--border); }
+      .sn-item { white-space: nowrap; flex-shrink: 0; }
+      .sn-group-label { display: none; }
+    }
+
+    /* phones */
+    @media (max-width: 768px) {
+      .content { padding: 14px 12px calc(24px + env(safe-area-inset-bottom)); }
+      .ov, .sb-overlay, .signout-ov { backdrop-filter: none; }
+      .dst-grid, .cat-grid { grid-template-columns: 1fr; }
+    }
+
+    @media (max-width: 600px) {
+      .dd .dd-menu { position: fixed; top: 60px; left: 8px; right: 8px; min-width: 0 !important; width: auto; }
+    }
+
+    @media (max-width: 480px) {
+      .topbar { height: 54px; }
+      .tb-bc { font-size: 13px; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+      .ph-actions { flex-wrap: wrap; }
+      .ph-title { font-size: 18px; }
+      .ph-icon { width: 38px; height: 38px; }
+      .kpi { padding: 10px; }
+      .kpi-val { font-size: 17px; }
+      .pg-bar { flex-direction: column; gap: 8px; align-items: stretch; text-align: center; }
+      .pg-controls { justify-content: center; }
+      .mhd { padding: 14px 16px; }
+      .mft { padding: 12px 16px; flex-wrap: wrap; }
+      .mft .btn { flex: 1; }
+      .step-pill { padding: 8px 4px; font-size: 10px; }
+      .so-btns { flex-direction: column; }
+    }
+
+    /* landscape phones */
+    @media (max-height: 500px) {
+      .modal { max-height: 96vh; max-height: 96dvh; }
+      .signout-box { padding: 20px; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      * { animation-duration: .01ms !important; transition-duration: .01ms !important; }
+    }
   </style>
 </head>
 
@@ -3909,6 +3981,8 @@
       <i class="ti ti-transfer"></i> Movement Log
       <span class="nav-badge" id="nb-movements">0</span>
     </div>
+    <div class="nav-item" data-page="requests"><i class="ti ti-clipboard-list"></i> Transfer Requests</div>
+    <div class="nav-item" data-page="incidents"><i class="ti ti-alert-octagon"></i> Lost &amp; Stolen</div>
     <div class="nav-item" data-page="dispatch">
       <i class="ti ti-send"></i> Dispatch Asset
     </div>
@@ -4111,6 +4185,8 @@
       <div class="page" id="page-tracking"></div>
       <div class="page" id="page-movements"></div>
       <div class="page" id="page-dispatch"></div>
+      <div class="page" id="page-requests"></div>
+      <div class="page" id="page-incidents"></div>
       <div class="page" id="page-activity"></div>
 
       <!-- Facilities -->
@@ -4191,7 +4267,8 @@
             </div>
             <div class="sn-item" onclick="switchSettings('users',this)"><i class="ti ti-users"></i> User Access</div>
             <div class="sn-item" onclick="switchSettings('roles',this)"><i class="ti ti-shield-check"></i> Roles &amp;
-              Responsibilities</div>
+                         Responsibilities</div>
+            <div class="sn-item" onclick="switchSettings('servicerequests',this)"><i class="ti ti-clipboard-list"></i> Service Requests</div>
             <div class="sn-group-label">Asset Configuration</div>
             <div class="sn-item" onclick="switchSettings('customfields',this)"><i class="ti ti-forms"></i> Custom Fields
             </div>
@@ -4282,16 +4359,7 @@
                   <div class="tog-thumb"></div>
                 </label>
               </div>
-              <div class="setting-row">
-                <div>
-                  <div class="setting-label">Compact Sidebar</div>
-                  <div class="setting-desc">Collapse sidebar to icons only</div>
-                </div>
-                <label class="tog"><input type="checkbox" id="appr-compact" />
-                  <div class="tog-track"></div>
-                  <div class="tog-thumb"></div>
-                </label>
-              </div>
+              
               <div class="sf-group" style="margin-top:16px">
                 <div class="sf-label">Accent Color</div>
                 <div style="display:flex;gap:10px;margin-top:4px">
@@ -4447,16 +4515,10 @@
               <div
                 style="margin-bottom:18px;padding:14px;background:var(--blue-lt);border:1px solid var(--blue-bd);border-radius:var(--rsm);font-size:12px;color:var(--muted);line-height:1.6">
                 <i class="ti ti-info-circle" style="color:var(--blue);margin-right:5px"></i>
-                Role definitions are stored in this browser only. They do not change assigned user roles or enforce access;
-                shared role management and service requests require backend endpoints.
+                Roles and their responsibilities are saved on the server. Users get a role when they are invited or edited.
               </div>
 
-              <div class="subtype-tabs" role="tablist">
-                <div class="subtype-tab active" role="tab" aria-selected="true"
-                  onclick="setRolesTab('responsibilities',this)"><i class="ti ti-shield-check"></i>Responsibilities</div>
-                <div class="subtype-tab" role="tab" aria-selected="false"
-                  onclick="setRolesTab('service-requests',this)"><i class="ti ti-clipboard-list"></i>Service Requests</div>
-              </div>
+           
               <section id="roles-responsibilities-panel">
                   <div style="display:flex;justify-content:flex-end;margin:14px 0">
                     <button class="btn btn-primary btn-sm" onclick="openRoleEditor()"><i class="ti ti-plus"></i> Add Role</button>
@@ -4476,22 +4538,13 @@
                   </div>
               </section>
 
-              <section id="roles-service-requests-panel" style="display:none">
-                  <h4 style="font-size:14px;margin:16px 0 6px">Service Requests</h4>
-                  <div class="desc" style="margin-bottom:10px">Department in-charges can submit user deletion requests for the General Facility In-Charge to review.</div>
-                  <div class="panel" role="status" style="margin-top:12px;border:1px solid var(--orange-bd)">
-                    <div class="panel-body" style="display:flex;align-items:center;gap:14px">
-                      <div class="ph-icon" style="background:var(--orange-lt);flex-shrink:0">
-                        <i class="ti ti-alert-circle" style="color:var(--orange)"></i>
-                      </div>
-                      <div style="flex:1">
-                        <div style="font-weight:700;color:var(--text);margin-bottom:3px">User deletion requests are unavailable</div>
-                        <div style="font-size:12px;color:var(--muted)">The backend does not provide request submission or review endpoints yet.</div>
-                      </div>
-                      <span class="badge b-warning">Backend required</span>
-                    </div>
-                  </div>
-              </section>
+                        </div>
+
+            <!-- ── SERVICE REQUESTS ── -->
+            <div class="settings-section" id="ss-servicerequests">
+              <h3>Service Requests</h3>
+              <div class="desc">Ask for help or approval: remove a user, change access, reset a password, add a department or location, fix a record, or report a transfer problem. Your Facility In-Charge reviews your request. Requests from a Facility In-Charge go to the system administrators.</div>
+              <div id="sr-root"><div class="loading-row"><i class="ti ti-loader-2"></i></div></div>
             </div>
 
             <!-- ── CUSTOM FIELDS ── -->
@@ -5077,8 +5130,7 @@
               <div class="ph-title">Account Settings</div>
               <div class="ph-sub">Manage your account preferences</div>
             </div>
-          </div><button class="btn btn-primary" onclick="toast('Account settings saved.','success')"><i
-              class="ti ti-device-floppy"></i> Save</button>
+          </div>
         </div>
        <div class="acct-settings-grid" style="display:grid;grid-template-columns:1fr 1fr;gap:18px">
           <div class="panel">
@@ -5095,31 +5147,7 @@
                 onclick="changePassword()"><i class="ti ti-lock-check"></i> Update Password</button>
             </div>
           </div>
-          <div class="panel">
-            <div class="panel-hd">
-              <div class="panel-title">Preferences</div>
-            </div>
-            <div class="panel-body">
-              <div class="setting-row">
-                <div>
-                  <div class="setting-label">Email Digest</div>
-                  <div class="setting-desc">Receive weekly activity summary</div>
-                </div><label class="tog"><input type="checkbox" checked />
-                  <div class="tog-track"></div>
-                  <div class="tog-thumb"></div>
-                </label>
-              </div>
-              <div class="setting-row">
-                <div>
-                  <div class="setting-label">Login Alerts</div>
-                  <div class="setting-desc">Alert on new device login</div>
-                </div><label class="tog"><input type="checkbox" checked />
-                  <div class="tog-track"></div>
-                  <div class="tog-thumb"></div>
-                </label>
-              </div>
-            </div>
-          </div>
+          
         </div>
       </div>
 
@@ -5140,31 +5168,16 @@
             <div class="panel-title">Security Settings</div>
           </div>
           <div class="panel-body">
-            <div class="sec-item">
-              <div class="sec-left">
-                <div class="sec-icon" style="background:var(--green-lt)"><i class="ti ti-shield-check"
-                    style="color:var(--green)"></i></div>
-                <div>
-                  <div class="sec-label">Two-Factor Auth (2FA)</div>
-                  <div class="sec-desc">Protect with an OTP code</div>
-                </div>
-              </div><label class="tog"><input type="checkbox" />
-                <div class="tog-track"></div>
-                <div class="tog-thumb"></div>
-              </label>
-            </div>
+            
             <div class="sec-item">
               <div class="sec-left">
                 <div class="sec-icon" style="background:var(--blue-lt)"><i class="ti ti-lock"
                     style="color:var(--blue)"></i></div>
                 <div>
-                  <div class="sec-label">Auto Lock (15 min)</div>
-                  <div class="sec-desc">Lock session after inactivity</div>
+                  <div class="sec-label">Auto Sign-out (10 min)</div>
+                  <div class="sec-desc">You are signed out after 10 minutes of inactivity</div>
                 </div>
-              </div><label class="tog"><input type="checkbox" checked />
-                <div class="tog-track"></div>
-                <div class="tog-thumb"></div>
-              </label>
+              </div><span class="badge b-active">Always on</span>
             </div>
           </div>
         </div>
@@ -5225,7 +5238,8 @@
           <div class="fg"><label>Manufacturer</label><select class="fi" id="fmManufacturer">
             <option value="">— Select Manufacturer —</option>
           </select></div>
-          <div class="fg"><label>Model</label><input type="text" id="fmModel" placeholder="e.g. Latitude 5520" /></div>
+          <div class="fg"><label>Model</label><input type="text" id="fmModel" list="fmModelList" oninput="onModelPicked()" placeholder="e.g. Latitude 5520" />
+            <datalist id="fmModelList"></datalist></div>
           <div class="fg" id="fmEngravingNoWrap"><label>Engraving No</label><input type="text" id="fmEngravingNo"
               placeholder="Enter engraving number" /></div>
           <div class="fg" id="fmSerialWrap"><label>Serial Number</label><input type="text" id="fmSerial"
@@ -5236,6 +5250,7 @@
               placeholder="e.g. pieces, reams" /></div>
           <div class="fg full" id="fmSpecsWrap"><label>Specifications / Description</label><textarea class="fi"
               id="fmSpecs" placeholder="e.g. 8GB RAM, 1TB SSD…"></textarea></div>
+          <div class="fg full" id="fmExtra"></div>
           <div class="fg full"><label>Notes / Remarks</label><textarea class="fi" id="fmNotes"
               placeholder="Additional remarks…"></textarea></div>
           <hr class="fg-divider" />
@@ -5560,8 +5575,7 @@
         <input type="hidden" id="maintModalType" value="schedule" />
         <input type="hidden" id="maintEditId" />
         <div class="fgrid">
-          <div class="fg full"><label>Asset Name *</label><input type="text" id="maintAsset"
-              placeholder="e.g. Dell Latitude KAB001" /></div>
+          <div class="fg full"><label>Asset *</label><select class="fi" id="maintAsset"></select></div>
           <div class="fg full"><label>Service Type / Issue</label><input type="text" id="maintIssue"
               placeholder="e.g. Annual Cleaning, Oil Change" /></div>
           <div class="fg"><label>Priority</label><select class="fi" id="maintPriority">
@@ -5616,9 +5630,16 @@
           <div class="fg-section-label full">Asset &amp; Transfer</div>
 
           <div class="fg full">
-            <label>Asset *</label>
-            <select class="fi" id="disp-asset"></select>
-            <div id="disp-asset-info"></div>
+            <label>Item type</label>
+            <select class="fi" id="disp-type" onchange="loadDispatchItems()">
+              <option value="assets">Assets</option><option value="components">Components</option>
+              <option value="consumables">Consumables</option><option value="accessories">Accessories</option>
+            </select>
+          </div>
+          <div class="fg full">
+            <label>Items *</label>
+            <button type="button" class="btn btn-ghost btn-sm" onclick="scanForDispatch()"><i class="ti ti-qrcode"></i> Scan</button>
+            <div id="disp-items" style="max-height:180px;overflow-y:auto"></div>
           </div>
 
           <div class="fg full">
@@ -5707,6 +5728,7 @@
               onkeydown="if(event.key==='Enter')lookupSerial()" onfocus="this.style.borderColor='var(--blue)'"
               onblur="this.style.borderColor='var(--border)'" />
           </div>
+          <button class="btn btn-ghost" onclick="openScanner(c => { document.getElementById('manualSerial').value = c; lookupSerial(); })"><i class="ti ti-camera"></i></button>
           <button class="btn btn-primary" onclick="lookupSerial()" style="height:42px;padding:0 18px;flex-shrink:0"><i
               class="ti ti-search"></i> Lookup</button>
         </div>
@@ -5739,6 +5761,19 @@
         <button class="btn btn-ghost"
           onclick="document.getElementById('signoutOv').classList.remove('open')">Cancel</button>
         <button class="btn btn-danger" onclick="doSignOut()"><i class="ti ti-logout"></i> Sign Out</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- IDLE WARNING -->
+  <div class="signout-ov" id="idleOv" style="z-index:900">
+    <div class="signout-box">
+      <div class="so-icon"><i class="ti ti-clock"></i></div>
+      <div class="so-title">Still there?</div>
+      <div class="so-desc">You will be signed out in <strong id="idleSeconds">60</strong> seconds.</div>
+      <div class="so-btns">
+        <button class="btn btn-ghost" onclick="doSignOut()">Sign Out</button>
+        <button class="btn btn-primary" onclick="markActivity()">Stay Signed In</button>
       </div>
     </div>
   </div>
@@ -5860,6 +5895,7 @@
     <div class="dd-item" onclick="receiptAction('pdf')"><i class="ti ti-file-type-pdf"></i> Download PDF</div>
     <div class="dd-item" onclick="receiptAction('word')"><i class="ti ti-file-word"></i> Download Word</div>
     <div class="dd-item" onclick="receiptAction('view')"><i class="ti ti-eye"></i> View</div>
+    <div class="dd-item" onclick="uploadSignedReceipt(_receiptCtxId)"><i class="ti ti-upload"></i> Upload signed copy</div>
   </div>
 
     <!-- ASSET JOURNEY -->
@@ -5961,6 +5997,7 @@ function clearApiCache() {
     const API_BASE = "https://esthernagawa.pythonanywhere.com/api";
 
     let authToken = localStorage.getItem("token");
+    let _sessionEnded = false;
 
     function getUserLoginIdentity(user) {
       if (!user || typeof user !== "object") return "";
@@ -6024,6 +6061,8 @@ function clearApiCache() {
           detail,
         });
         localStorage.setItem("activityLog", JSON.stringify(entries.slice(0, 500)));
+        fetch(`${API_BASE}/activity-log/`, { method: "POST", headers: API.getHeaders(), keepalive: true,
+          body: JSON.stringify({ action, target, detail }) }).catch(() => { });
       } catch (e) {
         console.warn("Could not save activity log entry", e);
       }
@@ -6060,7 +6099,7 @@ function clearApiCache() {
        const FACILITY_SCOPED_API_RESOURCES = new Set([
       "assets", "components", "consumables", "accessories", "Facilities",
       "movements", "maintenance", "alerts", "dashboard", "analysis", "users",
-      "invitations", "departments",
+      "invitations", "departments", "locations",
     ]);
 
     function getFacilityId(value) {
@@ -6111,20 +6150,27 @@ function clearApiCache() {
       return false;
     }
 
+    // A department with no facility belongs to everyone
+    function isSharedDepartment(record, resource) {
+      if (resource !== "departments" && resource !== "locations") return false;
+      return ["facility", "Facility", "facility_id", "facility_name"]
+        .every(key => record?.[key] === undefined || record[key] === null || record[key] === "");
+    }
+
     function filterFacilityScopedResponse(endpoint, data) {
       if (!isFacilityScoped() || data === null || data === undefined) return data;
       const [path, query = ""] = endpoint.split("?", 2);
       const resource = path.split("/").filter(Boolean)[0];
       if (resource === "Facilities" && new URLSearchParams(query).get("purpose") === "dispatch") return data;
-      if (!["assets", "components", "consumables", "accessories", "Facilities", "movements", "maintenance", "alerts", "users", "invitations", "departments"].includes(resource)) return data;
+      if (!["assets", "components", "consumables", "accessories", "Facilities", "movements", "maintenance", "users", "invitations", "departments", "locations"].includes(resource)) return data;
       const isList = Array.isArray(data) || Array.isArray(data.results);
       if (isList) {
         const records = Array.isArray(data) ? data : data.results;
-        const filtered = records.filter(record => recordMatchesCurrentFacility(record, resource))
+        const filtered = records.filter(record => recordMatchesCurrentFacility(record, resource) || isSharedDepartment(record, resource))
           .map(record => resource === "movements" ? redactOtherMovementFacility(record) : record);
         return Array.isArray(data) ? filtered : { ...data, results: filtered, count: data.count ?? filtered.length };
       }
-      if (!recordMatchesCurrentFacility(data, resource)) return null;
+      if (!recordMatchesCurrentFacility(data, resource) && !isSharedDepartment(data, resource)) return null;
       return resource === "movements" ? redactOtherMovementFacility(data) : data;
     }
 
@@ -6153,7 +6199,21 @@ function clearApiCache() {
       };
     }
 
+    function readServerError(text) {
+      try {
+        const data = JSON.parse(text);
+        if (typeof data === "string") return data;
+        const msg = data.detail || data.message || data.error;
+        if (typeof msg === "string") return msg;
+        const first = Object.values(data)[0];
+        const line = Array.isArray(first) ? first[0] : first;
+        if (typeof line === "string") return line;
+      } catch (e) { }
+      return "";
+    }
+
     const API = {
+      lastError: "",
       getHeaders() {
         const h = { "Content-Type": "application/json" };
         if (authToken) h.Authorization = `Bearer ${authToken}`;
@@ -6209,6 +6269,7 @@ function clearApiCache() {
         return structuredClone(await pending);
       },
       async _fetch(endpoint, options = {}) {
+        if (_sessionEnded) return null;
         const method = String(options.method || "GET").toUpperCase();
         const resource = endpoint.split("?")[0].split("/").filter(Boolean)[0];
         let requestEndpoint = endpoint;
@@ -6216,15 +6277,14 @@ function clearApiCache() {
           requestEndpoint = appendFacilityScope(endpoint);
           if (!requestEndpoint) return null;
         }
+        API.lastError = "";
         try {
           const res = await fetch(API_BASE + requestEndpoint, {
             headers: this.getHeaders(),
             ...options
           });
           if (res.status === 401) {
-              localStorage.removeItem("token");
-            toast("Session expired – please log in again.", "error");
-            setTimeout(() => window.location.href = "auth.html", 1200);
+            endSession("expired");
             return null;
           }
           if (res.status === 204) {
@@ -6233,13 +6293,16 @@ function clearApiCache() {
           }
           if (!res.ok) {
             const errBody = await res.text();
+            API.lastError = readServerError(errBody) || `The server refused the request (error ${res.status}).`;
             throw new Error(`HTTP ${res.status}: ${errBody}`);
           }
           const data = await res.json();
+          if (_sessionEnded) return null;
           recordApiActivity(method, requestEndpoint);
           return method === "GET" ? filterFacilityScopedResponse(requestEndpoint, data) : data;
         } catch (e) {
           console.error("API Error:", requestEndpoint, e.message);
+          if (!API.lastError) API.lastError = "Could not reach the server. Check your internet connection.";
           return null;
         }
       },
@@ -6356,7 +6419,7 @@ function clearApiCache() {
 
     const VerifyAPI = {
       lookup: (serial) => API.get(`/assets/?serial=${encodeURIComponent(serial)}`),
-      markVerified: (id) => API.patch(`/assets/${id}/`, { verified: true }),
+      markVerified: (id) => API.post(`/assets/${id}/verify/`, { outcome: "found" }),
     };
 
     // ── new Settings service modules ──
@@ -6386,6 +6449,7 @@ function clearApiCache() {
     let _manufacturersCache = [];
     let _departmentsCache = [];
     let _inventoryDeviceTypes = [];
+    let _inventorySubcategories = [];
     let _usersCache = [];
     let _suppliersCache = [];
     let _chartsMap = {};
@@ -6871,6 +6935,8 @@ function clearApiCache() {
         ${canManageInventory() ? `<button class="act e" onclick="openEditItem('${sk}','${item.id}')" title="Edit"><i class="ti ti-pencil"></i></button>` : ""}
         ${canDeleteInventory() ? `<button class="act d" onclick="openDelItem('${sk}','${item.id}','${String(item.name || "").replace(/'/g, "\\'")}')" title="Delete"><i class="ti ti-trash"></i></button>` : ""}
         ${linkBtn}
+        ${sk === "assets" ? `<button class="act d" onclick="reportIncident(${item.id})" title="Report lost or stolen"><i class="ti ti-alert-octagon"></i></button>
+        <button class="act v" onclick="printLabel(${item.id})" title="Print QR label"><i class="ti ti-qrcode"></i></button>` : ""}
       </div></td>`;
         }
         default:
@@ -6917,6 +6983,7 @@ function clearApiCache() {
     }
 
     function toast(msg, type = "info") {
+      if (_sessionEnded) return;
       const wrap = document.getElementById("toastWrap");
       const t = document.createElement("div");
       t.className = `toast ${type}`;
@@ -6936,7 +7003,15 @@ function clearApiCache() {
         Maintenance: ["b-maint", "ti-tool"],
         Inactive: ["b-inactive", "ti-alert-circle"],
         "In Storage": ["b-storage", "ti-archive"],
+        Lost: ["b-critical", "ti-help-circle"],
+        Stolen: ["b-critical", "ti-alert-octagon"],
+        Missing: ["b-warning", "ti-search"],
+        "Written-off": ["b-inactive", "ti-ban"],
       };
+      const custom = CFG.statusLabels.find(l => (l.label || l.name) === s);
+      if (!map[s] && custom && custom.color) {
+        return `<span class="badge" style="color:${custom.color};background:${custom.color}1a;border:1px solid ${custom.color}55"><i class="ti ti-circle-filled"></i>${escapeRoleText(s)}</span>`;
+      }
       const [cls, ico] = map[s] || ["b-info", "ti-info-circle"];
       return `<span class="badge ${cls}"><i class="ti ${ico}"></i>${s}</span>`;
     }
@@ -7040,6 +7115,8 @@ function clearApiCache() {
         tracking: renderTrackingPage,
         movements: renderMovementsPage,
         dispatch: renderDispatchPage,
+        requests: renderRequestsPage,
+        incidents: renderIncidentsPage,
         verify: renderVerifyPage,
         activity: renderActivityLog,
         Facilities: renderFacilitiesPage,
@@ -7078,7 +7155,9 @@ function clearApiCache() {
 
     function gotoPage(p) { navigate(p); closeAllDD(); }
 
-    function renderActivityLog() {
+    async function renderActivityLog() {
+      const remote = await API.get("/activity-log/");
+      if (remote) localStorage.setItem("activityLog", JSON.stringify(asList(remote)));
       const el = document.getElementById("page-activity");
       if (!el) return;
       const currentUser = getActivityUser();
@@ -7186,6 +7265,7 @@ function clearApiCache() {
       const kData = scoped ? {} : (overview || {}); // scoped users compute KPIs from the filtered list, not the global overview
       let allAssets = (Array.isArray(assets) ? assets : assets?.results || []);
       if (scoped) allAssets = allAssets.filter(asset => recordMatchesCurrentFacility(asset, "assets"));
+      allAssets = allAssets.filter(a => !["Lost", "Stolen", "Written-off"].includes(a.status));
       const total = kData.total ?? allAssets.length;
       const active = kData.active ?? allAssets.filter(a => a.status === "Active").length;
       const maint = kData.maintenance ?? allAssets.filter(a => a.status === "Maintenance").length;
@@ -7298,6 +7378,7 @@ function clearApiCache() {
 
     // ===================== INVENTORY PAGE =====================
     async function renderInventoryPage(sk) {
+      await ensureStatusLabels();
       const el = document.getElementById(`page-${sk}`);
       if (!el) return;
       el.innerHTML = buildInventoryShell(sk);
@@ -7310,22 +7391,21 @@ function clearApiCache() {
         const c = await CategoryAPI.getAll();
         _categoriesCache = Array.isArray(c) ? c : (c?.results || []);
       }
-      const subtypeResults = await Promise.all(_categoriesCache.map(async category => {
-        const data = await CategoryAPI.getSubtypes(category.id);
-        if (data === null) return { failed: true, types: [] };
-        const types = Array.isArray(data) ? data : (data?.results || []);
-        return { failed: false, types: types.map(type => ({ ...type, category_name: type.category_name || category.name })) };
+      const typeResults = await Promise.all(_categoriesCache.map(async category => {
+        const [typesData, subsData] = await Promise.all([
+          CategoryAPI.getSubtypes(category.id),
+          CategoryAPI.getSubcategories(category.id),
+        ]);
+        return {
+          failed: typesData === null || subsData === null,
+          types: asList(typesData).map(t => ({ ...t, category_name: t.category_name || category.name })),
+          subs: asList(subsData).map(s => ({ ...s, categoryName: s.category_name || category.name })),
+        };
       }));
-      if (subtypeResults.some(result => result.failed)) {
-        toast("Some device types could not be loaded", "warning");
-      }
-      _inventoryDeviceTypes = subtypeResults.flatMap(result => result.types);
-      const deviceTypeFilter = document.getElementById(`subtype-${sk}`);
-      if (deviceTypeFilter) {
-        deviceTypeFilter.innerHTML = `<option value="">All Subcategories / Device Types</option>` +
-          _inventoryDeviceTypes.map(type => `<option value="${type.id}">${type.name}</option>`).join("");
-        deviceTypeFilter.value = PAGE_STATE[sk].subtype || "";
-      }
+      if (typeResults.some(r => r.failed)) toast("Some subcategories or device types could not be loaded", "warning");
+      _inventoryDeviceTypes = typeResults.flatMap(r => r.types);
+      _inventorySubcategories = typeResults.flatMap(r => r.subs);
+      fillInventoryTypeFilters(sk);
 
       await drawInventoryTable(sk);
     }
@@ -7358,11 +7438,14 @@ function clearApiCache() {
         </div>
         <div class="filter-group">
           <div class="filter-group-label"><i class="ti ti-adjustments-horizontal"></i> Filter by</div>
-          <select onchange="applyFilter('${sk}','Facility',this.value)"><option value="">All Facilities</option>${FacilityOpts}</select>
-          <select onchange="applyFilter('${sk}','status',this.value)"><option value="">All Status</option><option>Active</option><option>Maintenance</option><option>Inactive</option><option>In Storage</option></select>
+          ${canFilterByFacility() && _FacilitiesCache.length > 1 ? `<select onchange="applyFilter('${sk}','Facility',this.value)"><option value="">All Facilities</option>${FacilityOpts}</select>` : ""}
+          <select onchange="applyFilter('${sk}','status',this.value)"><option value="">All Status</option>${statusFilterOptions()}</select>
           <select onchange="applyFilter('${sk}','condition',this.value)"><option value="">All Conditions</option><option>New</option><option>Good</option><option>Fair</option><option>Poor</option></select>
-          <select id="subtype-${sk}" aria-label="Filter by subcategory or device type" onchange="applyFilter('${sk}','subtype',this.value)">
-            <option value="">All Subcategories / Device Types</option>
+          <select id="subcat-${sk}" aria-label="Filter by subcategory" onchange="applySubcategoryFilter('${sk}',this.value)">
+            <option value="">All Subcategories</option>
+          </select>
+          <select id="subtype-${sk}" aria-label="Filter by device type" onchange="applyFilter('${sk}','subtype',this.value)">
+            <option value="">All Device Types</option>
           </select>
           <div class="filter-group-label"><i class="ti ti-arrows-sort"></i> Sort by</div>
           <select id="sort-${sk}" aria-label="Sort by subcategory or device type" onchange="applyInventorySort('${sk}',this.value)">
@@ -7406,6 +7489,33 @@ function clearApiCache() {
       }, 350);
     }
 
+    function fillInventoryTypeFilters(sk) {
+      const state = PAGE_STATE[sk];
+      const subSel = document.getElementById(`subcat-${sk}`);
+      const typeSel = document.getElementById(`subtype-${sk}`);
+      if (subSel) {
+        subSel.innerHTML = `<option value="">All Subcategories</option>` +
+          _inventorySubcategories.map(s => `<option value="${s.id}">${escapeRoleText(s.name)}</option>`).join("");
+        subSel.value = state.subcategory || "";
+      }
+      if (typeSel) {
+        const types = state.subcategory
+          ? _inventoryDeviceTypes.filter(t => String(_getSubcategoryId(t)) === String(state.subcategory))
+          : _inventoryDeviceTypes;
+        typeSel.innerHTML = `<option value="">All Device Types</option>` +
+          types.map(t => `<option value="${t.id}">${escapeRoleText(t.name)}</option>`).join("");
+        typeSel.value = state.subtype || "";
+      }
+    }
+
+    function applySubcategoryFilter(sk, val) {
+      PAGE_STATE[sk].subcategory = val;
+      PAGE_STATE[sk].subtype = "";      // the old device type may not belong to the new subcategory
+      PAGE_STATE[sk].page = 1;
+      fillInventoryTypeFilters(sk);
+      drawInventoryTable(sk);
+    }
+
     function applyFilter(sk, key, val) {
       PAGE_STATE[sk][key] = val;
       PAGE_STATE[sk].page = 1;
@@ -7420,6 +7530,7 @@ function clearApiCache() {
 
     async function drawInventoryTable(sk) {
       const state = PAGE_STATE[sk];
+      if (!canFilterByFacility()) state.Facility = "";
       const tbEl = document.getElementById(`tb-${sk}`);
       const thEl = document.getElementById(`th-${sk}`);
       if (!tbEl) return;
@@ -7433,7 +7544,7 @@ function clearApiCache() {
       if (state.status) params.set("status", state.status);
       if (state.condition) params.set("condition", state.condition);
       if (state.subtype) params.set("subtype", state.subtype);
-      if (state.sortBy || scoped) {
+      if (state.sortBy || scoped || state.subcategory) {
         params.set("page", "1");
         params.set("page_size", "9999");
       } else {
@@ -7489,7 +7600,17 @@ function clearApiCache() {
           return descending ? -result : result;
         });
       }
-      if (state.sortBy || scoped) {
+      if (state.subcategory) {
+        rows = rows.filter(item => {
+          const direct = _getSubcategoryId(item);
+          if (direct !== "" && direct !== null && direct !== undefined) return String(direct) === String(state.subcategory);
+          const typeId = item.device_type ?? item.device_type_id ?? item.subtype ?? item.subtype_id;
+          const type = _inventoryDeviceTypes.find(t => String(t.id) === String(typeId));
+          return !!type && String(_getSubcategoryId(type)) === String(state.subcategory);
+        });
+        total = rows.length;
+      }
+      if (state.sortBy || scoped || state.subcategory) {
         const start = (state.page - 1) * PAGE_SIZE;
         rows = rows.slice(start, start + PAGE_SIZE);
       }
@@ -7575,6 +7696,10 @@ function clearApiCache() {
         await _fillSubcategorySelect(categoryId);
         await _fillDeviceTypeSelect(categoryId, null, document.getElementById("fmSubcategory").value);
         _fillManufacturerSelect();
+        await fillModelList();
+        _extraValues = {};
+        await renderExtraFields();
+        await fillStatusSelect();
         _fillDepartmentSelect();
         await _fillLinkedItemSelect(sk, null);
       } catch (err) {
@@ -7597,6 +7722,7 @@ function clearApiCache() {
       const apiMap = { assets: AssetAPI, components: ComponentAPI, consumables: ConsumableAPI, accessories: AccessoryAPI };
       const item = await apiMap[sk].getOne(id);
       if (!item) { toast("Could not load item", "error"); return; }
+      if (item.in_transit) { toast("This item is in transit and cannot be edited.", "error"); return; }
       const [manufacturers, departments] = await Promise.all([
         ManufacturerAPI.getAll(),
         DepartmentAPI.getAll(),
@@ -7612,6 +7738,7 @@ function clearApiCache() {
       document.getElementById("fmSaveLbl").textContent = "Update";
       _prepareFormFields(sk);
       _fillFacilitieselect(item.facility || item.Facility || item.facility_id || item.Facility_id);
+      document.getElementById("fmFacility").disabled = true; // moves go through Dispatch
       _fillCategorySelect(item.category || item.category_id);
       const categoryId = document.getElementById("fmCategory").value;
       const selectedSubcategory = item.subcategory ?? item.sub_category ?? item.subcategory_id ?? item.sub_category_id;
@@ -7622,7 +7749,10 @@ function clearApiCache() {
         document.getElementById("fmSubcategory").value
       );
       _fillManufacturerSelect(item.manufacturer);
+      await fillModelList();
       _fillDepartmentSelect(item.department);
+      _extraValues = item.custom_fields || {};
+      await renderExtraFields();
       updateFormPlaceholders();
 
       document.getElementById("fmName").value = item.name || "";
@@ -7636,7 +7766,7 @@ function clearApiCache() {
       document.getElementById("fmAssignedName").value = item.assigned_name || item.assigned_to_name || "";
       document.getElementById("fmAssignedTitle").value = item.assigned_title || "";
       document.getElementById("fmAssignedTel").value = item.assigned_tel || "";
-      document.getElementById("fmStatus").value = item.status || "Active";
+      await fillStatusSelect(item.status || "Active");
       document.getElementById("fmCond").value = item.condition || "New";
       document.getElementById("fmDate").value = item.date || item.date_acquired || "";
       if (document.getElementById("fmDistrict")) document.getElementById("fmDistrict").value = item.district || "";
@@ -7655,6 +7785,7 @@ function clearApiCache() {
       const isAc = sk === "accessories";
       const isCs = sk === "consumables";
       const isC = sk === "components";
+      document.getElementById("fmFacility").disabled = false;
       const show = (id, vis) => { const e = document.getElementById(id); if (e) e.style.display = vis ? "" : "none"; };
       show("fmEngravingNoWrap", isA || isC);
       show("fmSerialWrap", isA || isAc);
@@ -7783,6 +7914,8 @@ function clearApiCache() {
 
     async function onFormCategoryChange() {
       updateFormPlaceholders();
+      _extraValues = readExtraFields();
+      renderExtraFields();
       const categoryId = document.getElementById("fmCategory").value;
       await _fillSubcategorySelect(categoryId);
       await _fillDeviceTypeSelect(categoryId, null, document.getElementById("fmSubcategory").value);
@@ -8064,6 +8197,11 @@ function clearApiCache() {
         date: document.getElementById("fmDate").value,
       };
 
+      payload.custom_fields = readExtraFields();
+      if ([...document.querySelectorAll('[data-extra][data-required="true"]')].some(el => el.type === "checkbox" ? !el.checked : !el.value.trim())) {
+        toast("Fill the required extra fields", "error"); return;
+      }
+      if (editId && !payload.facility) { delete payload.facility; delete payload.Facility; }
       if (sk === "assets" || sk === "components") {
         payload.engraving_no = document.getElementById("fmEngravingNo").value.trim();
       }
@@ -8148,6 +8286,7 @@ function clearApiCache() {
         if ((k === "purchase_value" || k === "purchase_cost") && seen.has("value")) return "";
 
         let val = v ?? "—";
+        if (k === "custom_fields" && v) val = Object.entries(v).map(([n, x]) => `${esc(n)}: ${esc(x || "—")}`).join("<br>");
         if (val === "" || val === null) val = "—";
         if (k === "status") val = sBadge(v);
         if (k === "condition") val = cBadge(v);
@@ -8328,7 +8467,7 @@ function clearApiCache() {
         <td>${item.Facility_name || "—"}</td>
         <td>${item.assigned_name || "—"}</td>
         <td>${sBadge(item.status || "Active")}</td>
-        <td>${isVerified ? `<span class="badge b-verified"><i class="ti ti-circle-check"></i> Verified</span>` : `<button class="btn btn-success btn-sm" onclick="markVerified(${item.id},'${(item.serial || "").replace(/'/g, "\\'")}')"><i class="ti ti-circle-check"></i> Verify</button>`}</td>
+        <td>${isVerified ? `<span class="badge b-verified"><i class="ti ti-circle-check"></i> Verified</span><div class="acell-id">${esc(item.verified_by_name || "")} ${esc((item.verified_at || "").slice(0, 10))}</div>` : `<button class="btn btn-ghost btn-sm" onclick="markNotFound(${item.id})">Not found</button> ` + `<button class="btn btn-success btn-sm" onclick="markVerified(${item.id},'${(item.serial || "").replace(/'/g, "\\'")}')"><i class="ti ti-circle-check"></i> Verify</button>`}</td>
       </tr>`).join("")}
     </tbody>
   </table></div>`;
@@ -8383,9 +8522,9 @@ function clearApiCache() {
       const serial = document.getElementById("manualSerial").value.trim();
       if (!serial) return;
 
-      const data = await VerifyAPI.lookup(serial);
-      const items = Array.isArray(data) ? data : (data?.results || []);
-      const found = items.find(i => (i.serial || "").toLowerCase() === serial.toLowerCase());
+      let found;
+      if (serial.startsWith("RH:asset:")) found = await AssetAPI.getOne(serial.split(":")[2]);
+      else found = asList(await VerifyAPI.lookup(serial)).find(i => (i.serial || "").toLowerCase() === serial.toLowerCase());
 
       document.getElementById("verifyInitMsg").style.display = "none";
       document.getElementById("verifyResultArea").style.display = "block";
@@ -8583,6 +8722,7 @@ function clearApiCache() {
 
     // ── LIVE TRACKING PAGE ──────────────────────────────────────────────
     async function renderTrackingPage() {
+      await ensureStatusLabels();
   const el = document.getElementById("page-tracking");
   if (!el) return;
   el.innerHTML = `<div class="loading-row"><i class="ti ti-loader-2"></i></div>`;
@@ -8674,7 +8814,7 @@ function clearApiCache() {
           <option>Active</option><option>In Use</option>
           <option>In Storage</option><option>Maintenance</option><option>Inactive</option>
         </select>
-        ${hasGlobalFacilityAccess() ? `<select id="track-Facility" class="fsel" onchange="filterTrackingTable()">
+        ${canFilterByFacility() ? `<select id="track-Facility" class="fsel" onchange="filterTrackingTable()">
           <option value="">All Facilities</option>
           ${Facilities.map(s => `<option value="${s.id}">${s.name}</option>`).join("")}
         </select>` : ""}
@@ -8825,10 +8965,13 @@ function clearApiCache() {
           <input type="text" id="mov-search" placeholder="Search by asset, Facility, person, reason…"
             oninput="filterMovementsTable()" spellcheck="false"/>
         </div>
-        <select id="mov-facility" class="fsel" onchange="filterMovementsTable()">
+        <select id="mov-dir" class="fsel" onchange="filterMovementsTable()">
+          <option value="">All transfers</option><option value="in">Incoming</option><option value="out">Outgoing</option>
+        </select>
+        ${canFilterByFacility() ? `<select id="mov-facility" class="fsel" onchange="filterMovementsTable()">
           <option value="">All Facilities</option>
           ${[...new Set(movements.flatMap(m => [m._from, m._to].filter(Boolean)))] .map(f => `<option value="${f}">${f}</option>`).join("")}
-        </select>
+        </select>` : ""}
       </div>
       <div class="tw">
         <table>
@@ -8848,7 +8991,7 @@ function clearApiCache() {
               const byN    = m.transferred_by || m.transferredBy || m.authorised_by || m.by || "—";
               const facilityKey = `${fromN}|${toN}`.toLowerCase();
               return `
-                <tr data-facility="${facilityKey}" data-search="${(assetN + " " + fromN + " " + toN + " " + byN + " " + (m.reason || "")).toLowerCase()}">
+                <tr data-in="${isMyFacility(m, "to")}" data-out="${isMyFacility(m, "from")}" data-facility="${facilityKey}" data-search="${(assetN + " " + fromN + " " + toN + " " + byN + " " + (m.reason || "")).toLowerCase()}">
                   <td>
                     <span class="badge b-info" style="font-family:var(--mono);font-size:10px">
                                           ${movementRef(m.id)}
@@ -8866,7 +9009,7 @@ function clearApiCache() {
                   <td style="font-family:var(--mono);font-size:11px;color:var(--muted)">${m.date || m.transferred_at || m.created_at || "—"}</td>
                   <td style="font-size:12px">${byN}</td>
                   <td style="font-size:12px;white-space:nowrap">${m.reason || "—"}</td>
-                  <td><span class="badge b-active"><i class="ti ti-circle-check"></i>Completed</span></td>
+                  <td style="white-space:nowrap">${transferBadge(m)} ${transferActions(m)}</td>
                                 <td>
                     <button class="act" style="color:var(--purple);border-color:var(--purple-bd);background:var(--purple-lt)"
                       onclick="openAssetJourney('${movementAssetKey(m)}')" title="Asset journey">
@@ -8889,10 +9032,12 @@ function clearApiCache() {
     function filterMovementsTable() {
       const q = (document.getElementById("mov-search")?.value || "").toLowerCase();
       const facility = (document.getElementById("mov-facility")?.value || "").toLowerCase();
+      const dir = document.getElementById("mov-dir")?.value || "";
       document.querySelectorAll("#mov-tbody tr").forEach(row => {
-        const matchQ = !q || row.dataset.search.includes(q) || row.textContent.toLowerCase().includes(q);
-        const matchFacility = !facility || row.dataset.facility.includes(facility);
-        row.style.display = matchQ && matchFacility ? "" : "none";
+        const ok = (!q || row.textContent.toLowerCase().includes(q)) &&
+          (!facility || row.dataset.facility?.includes(facility)) &&
+          (!dir || row.dataset[dir] === "true");
+        row.style.display = ok ? "" : "none";
       });
     }
 
@@ -8942,8 +9087,8 @@ function clearApiCache() {
         <div class="panel-body">
           <div style="padding:14px;background:var(--purple-lt);border:1px solid var(--purple-bd);border-radius:var(--rsm);margin-bottom:20px;font-size:13px;color:var(--muted);line-height:1.6">
             <i class="ti ti-info-circle" style="color:var(--purple);margin-right:5px"></i>
-            When you dispatch an asset, the <strong>source Facility inventory decreases</strong> and the
-            <strong>destination increases</strong>. A timestamped movement record is created automatically as evidence.
+            A dispatched item stays <strong>In Transit</strong> until the receiving facility confirms it.
+            Ownership changes only on receipt.
           </div>
           <button class="btn btn-primary" onclick="openDispatchModal()">
             <i class="ti ti-send"></i> Open Dispatch Form
@@ -8981,251 +9126,92 @@ function clearApiCache() {
     }
 
 
-    // ── DISPATCH MODAL (works with existing modal system) ──────────────
-    async function openDispatchModal(preAssetId) {
-      if (!canDispatchAssets()) {
-        toast("You don't have permission to dispatch assets.", "error");
-        return;
-      }
-      // Reuse existing formOv modal adapted for dispatch
-      // OR use a new dedicated modal added in Step 4 below
+    // ── DISPATCH MODAL ──
+    let _dispatchRequest = null;
+    let _dispatchPick = new Map(); // "type:id" -> { type, id, name, qty, facility }
+
+    async function openDispatchModal(preAssetId, request) {
+      if (!canDispatchAssets()) { toast("You don't have permission to dispatch.", "error"); return; }
+      _dispatchRequest = request || null;
+      _dispatchPick = new Map();
+      const list = asList(hasGlobalFacilityAccess() ? await FacilityAPI.getAll() : await FacilityAPI.getDispatchDestinations());
+      const mine = String(getFacilityId(CURRENT_USER_FACILITY_ID) ?? "");
+      const to = document.getElementById("disp-to-Facility");
+      to.innerHTML = `<option value="">— Select destination —</option>` + list
+        .filter(f => hasGlobalFacilityAccess() || String(f.id) !== mine)
+        .map(f => `<option value="${f.id}">${esc(f.name)}</option>`).join("");
+      if (request) to.value = String(request.requesting_facility);
+      to.disabled = !!request;
+      document.getElementById("disp-date").value = today();
+      document.getElementById("disp-type").value = "assets";
       openOv("dispatchOv");
-
-      let destinationFacilities;
-      if (hasGlobalFacilityAccess()) {
-        if (!_FacilitiesCache.length) {
-          const facilities = await FacilityAPI.getAll();
-          if (facilities === null) {
-            closeOv("dispatchOv");
-            toast("Could not load facilities for dispatch.", "error");
-            return;
-          }
-          _FacilitiesCache = Array.isArray(facilities) ? facilities : (facilities?.results || []);
-        }
-        destinationFacilities = _FacilitiesCache;
-      } else {
-        const destinations = await FacilityAPI.getDispatchDestinations();
-        if (destinations === null) {
-          closeOv("dispatchOv");
-          toast("Could not load authorized dispatch destinations.", "error");
-          return;
-        }
-        destinationFacilities = Array.isArray(destinations) ? destinations : (destinations?.results || []);
-      }
-
-      const assets = await AssetAPI.getAll("?page_size=9999");
-      if (assets === null) {
-        closeOv("dispatchOv");
-        toast("Could not load assets for dispatch.", "error");
-        return;
-      }
-      let assetList = Array.isArray(assets) ? assets : (assets?.results || []);
-      if (isFacilityScoped()) {
-        assetList = assetList.filter(asset => recordMatchesCurrentFacility(asset, "assets"));
-      }
-
-      document.getElementById("disp-asset").innerHTML =
-        `<option value="">— Select asset —</option>` +
-        assetList.map(a => {
-          const facilityId = a.facility || a.Facility || a.facility_id || a.Facility_id || "";
-          const facilityName = a.facility_name || a.Facility_name || _FacilitiesCache.find(s => s.id == facilityId)?.name || "—";
-          const assignedName = a.assigned_name || a.assigned_to_name || a.assignedTo || "";
-          const label = `${a.name} (${a.engraving_no || a.serial || "—"}) · ${facilityName}${assignedName ? " · " + assignedName : ""}`;
-          return `<option value="${a.id}"
-            data-facility-id="${facilityId}"
-            data-facility-name="${facilityName}"
-            data-assigned="${assignedName}"
-            data-dept="${a.department || ""}"
-            data-tel="${a.assigned_tel || a.assignedTel || ""}"
-            ${a.id == preAssetId ? "selected" : ""}>${label}</option>`;
-        }).join("");
-
-      // Store current facility on the select element itself for saveDispatch
-      const updateCurrentFacility = () => {
-        const sel = document.getElementById("disp-asset");
-        const opt = sel.options[sel.selectedIndex];
-        sel.dataset.currentFacility = opt?.dataset?.facilityId || "";
-        sel.dataset.currentFacilityName = opt?.dataset?.facilityName || "";
-      };
-      document.getElementById("disp-asset").addEventListener("change", updateCurrentFacility);
-      updateCurrentFacility();
-
-      const currentFacilityId = String(getFacilityId(CURRENT_USER_FACILITY_ID) ?? "");
-      const allowedDestinations = hasGlobalFacilityAccess()
-        ? destinationFacilities
-        : destinationFacilities.filter(facility => String(facility.id) !== currentFacilityId);
-      document.getElementById("disp-to-Facility").innerHTML =
-        `<option value="">— Select destination —</option>` +
-        allowedDestinations.map(s => `<option value="${s.id}">${s.name}${hasGlobalFacilityAccess() && s.location ? ` — ${s.location}` : ""}</option>`).join("");
-
-      document.getElementById("disp-date").value = new Date().toISOString().slice(0, 10);
-
-      if (preAssetId) {
-        updateDispatchAssetInfo(preAssetId, assetList);
-      }
-
-      document.getElementById("disp-asset").onchange = function () {
-        // Clear auto-filled fields so they refill from the newly selected asset
-        const assignToEl = document.getElementById("disp-assign-to");
-        const deptEl = document.getElementById("disp-dept");
-        const telEl = document.getElementById("disp-tel");
-        if (assignToEl) assignToEl.value = "";
-        if (deptEl) deptEl.value = "";
-        if (telEl) telEl.value = "";
-        updateDispatchAssetInfo(this.value, assetList);
-      };
+      await loadDispatchItems(preAssetId);
     }
 
-    function updateDispatchAssetInfo(assetId, assetList) {
-      const a = assetList.find(x => x.id == assetId);
-      const infoEl = document.getElementById("disp-asset-info");
-      if (!infoEl) return;
-      if (!a) { infoEl.innerHTML = ""; return; }
+    async function loadDispatchItems(preId) {
+      const type = document.getElementById("disp-type").value;
+      const box = document.getElementById("disp-items");
+      box.innerHTML = "Loading…";
+      let items = asList(await ITEM_APIS()[type].getAll("?page_size=9999"));
+      if (isFacilityScoped()) items = items.filter(i => recordMatchesCurrentFacility(i, type));
+      items = items.filter(i => !i.in_transit && !LOST_STATUSES.includes(i.status));
+      box.innerHTML = items.map(i => {
+        const key = `${type}:${i.id}`;
+        const facility = getFacilityId(i.facility || i.Facility || i.facility_id) ?? "";
+        if (preId && String(i.id) === String(preId)) _dispatchPick.set(key, { type, id: i.id, name: i.name, qty: 1, facility });
+        const max = i.qty || i.quantity || 1;
+        return `<div style="display:flex;gap:8px;align-items:center;padding:4px 0">
+          <input type="checkbox" data-key="${key}" data-name="${esc(i.name)}" data-facility="${facility}" ${_dispatchPick.has(key) ? "checked" : ""} onchange="pickDispatch(this)">
+          <span style="flex:1">${esc(i.name)} (${esc(i.engraving_no || i.serial || "—")})</span>
+          ${type === "assets" ? "" : `<input type="number" data-qty="${key}" min="1" max="${max}" value="1" style="width:70px"> / ${max}`}
+        </div>`;
+      }).join("") || "No items available";
+    }
 
-      // Resolve facility — try name field first, then look up from cache by id
-      const facilityId = a.facility || a.Facility || a.facility_id || a.Facility_id || null;
-      const facilityFromCache = _FacilitiesCache.find(s => s.id == facilityId);
-      const facilityName = a.facility_name || a.Facility_name || a.facility_display || facilityFromCache?.name || "—";
-      const facilityLocation = facilityFromCache?.location || facilityFromCache?.district || a.district || a.region || "";
+    function pickDispatch(cb) {
+      const [type, id] = cb.dataset.key.split(":");
+      if (cb.checked) _dispatchPick.set(cb.dataset.key, { type, id: Number(id), name: cb.dataset.name, qty: 1, facility: cb.dataset.facility });
+      else _dispatchPick.delete(cb.dataset.key);
+    }
 
-      // Resolve assigned person
-      const assignedName = a.assigned_name || a.assigned_to_name || a.assignedTo || a.assigned_to || "";
-      const assignedTitle = a.assigned_title || a.assignedTitle || "";
-      const assignedTel = a.assigned_tel || a.assignedTel || "";
-      const department = a.department || "";
-      const value = a.value || a.purchase_value || null;
-
-      // Auto-fill dispatch form fields with current asset assignment
-      const assignToEl = document.getElementById("disp-assign-to");
-      const deptEl = document.getElementById("disp-dept");
-      const telEl = document.getElementById("disp-tel");
-      if (assignToEl && !assignToEl.value) assignToEl.value = assignedName;
-      if (deptEl && !deptEl.value) deptEl.value = department;
-      if (telEl && !telEl.value) telEl.value = assignedTel;
-
-      infoEl.innerHTML = `
-      <div style="margin-top:10px;padding:14px;background:var(--bg);border:1px solid var(--border);border-radius:var(--rsm);font-size:12px">
-        <div style="font-size:10px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.5px;margin-bottom:10px">Current Asset Details</div>
-        <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
-          <div>
-            <div style="color:var(--muted);font-size:10px;text-transform:uppercase;letter-spacing:.5px">Current Facility</div>
-            <div style="font-weight:700;font-size:13px;margin-top:2px">${facilityName}</div>
-            ${facilityLocation ? `<div style="font-size:11px;color:var(--muted)">${facilityLocation}</div>` : ""}
-          </div>
-          <div>
-            <div style="color:var(--muted);font-size:10px;text-transform:uppercase;letter-spacing:.5px">Status</div>
-            <div style="margin-top:2px">${sBadge(a.status || "Active")}</div>
-          </div>
-          <div>
-            <div style="color:var(--muted);font-size:10px;text-transform:uppercase;letter-spacing:.5px">Assigned To</div>
-            <div style="font-weight:600;font-size:13px;margin-top:2px">${assignedName || "—"}</div>
-            ${assignedTitle ? `<div style="font-size:11px;color:var(--muted)">${assignedTitle}</div>` : ""}
-            ${assignedTel ? `<div style="font-size:11px;color:var(--muted);font-family:var(--mono)">${assignedTel}</div>` : ""}
-          </div>
-          <div>
-            <div style="color:var(--muted);font-size:10px;text-transform:uppercase;letter-spacing:.5px">Condition</div>
-            <div style="margin-top:2px">${cBadge(a.condition)}</div>
-          </div>
-     ${department ? `<div>
-            <div style="color:var(--muted);font-size:10px;text-transform:uppercase;letter-spacing:.5px">Department</div>
-            <div style="font-weight:600;font-size:13px;margin-top:2px">${department}</div>
-          </div>` : ""}
-          ${value ? `<div>
-            <div style="color:var(--muted);font-size:10px;text-transform:uppercase;letter-spacing:.5px">Value</div>
-            <div style="font-weight:700;font-size:13px;color:var(--green);font-family:var(--mono);margin-top:2px">UGX ${Number(value).toLocaleString()}</div>
-          </div>` : ""}
-        </div>
-      </div>`;
+    function scanForDispatch() {
+      openScanner(code => {
+        const id = code.startsWith("RH:asset:") ? code.split(":")[2] : null;
+        const cb = id && document.querySelector(`#disp-items input[data-key="assets:${id}"]`);
+        if (!cb) { toast("That label is not in the available list", "error"); return; }
+        cb.checked = true; pickDispatch(cb); toast("Item added", "success");
+      });
     }
 
     async function saveDispatch() {
-      if (!canDispatchAssets()) {
-        toast("You don't have permission to dispatch assets.", "error");
-        return;
+      if (!canDispatchAssets()) return;
+      const val = id => document.getElementById(id).value.trim();
+      const to = val("disp-to-Facility"), reason = val("disp-reason"), by = val("disp-by");
+      if (!_dispatchPick.size || !to || !reason || !by) { toast("Choose items and fill all required fields", "error"); return; }
+      const picks = [..._dispatchPick.values()];
+      for (const p of picks) {
+        p.qty = Number(document.querySelector(`[data-qty="${p.type}:${p.id}"]`)?.value || p.qty);
+        if (String(p.facility) === String(to)) { toast(`${p.name} is already at that facility`, "error"); return; }
       }
-      const assetId = document.getElementById("disp-asset").value;
-      const toFacilityId = document.getElementById("disp-to-Facility").value;
-      const reason = document.getElementById("disp-reason").value;
-      const by = document.getElementById("disp-by").value.trim();
-      const notes = document.getElementById("disp-notes").value.trim();
-      const date = document.getElementById("disp-date").value;
-      const assignTo = document.getElementById("disp-assign-to").value.trim();
-      const dept = document.getElementById("disp-dept").value.trim();
-      const tel = document.getElementById("disp-tel").value.trim();
-
-      if (!assetId || !toFacilityId || !reason || !by) {
-        toast("Please fill all required fields", "error"); return;
+      const batch = `BATCH-${Date.now()}`;
+      let sent = 0;
+      for (const p of picks) {
+        const res = await API.post("/movements/", {
+          item_type: p.type, item_id: p.id, asset: p.type === "assets" ? p.id : null,
+          asset_name: p.name, qty: p.qty, batch_ref: batch, request: _dispatchRequest?.id || null,
+          from_facility: p.facility, to_facility: to, to_Facility: to,
+          reason, transferred_by: by, date: val("disp-date"), notes: val("disp-notes"),
+          assigned_name: val("disp-assign-to") || null, department: val("disp-dept") || null, assigned_tel: val("disp-tel") || null,
+        });
+        if (res) sent++;
       }
-
-      const dispSel = document.getElementById("disp-asset");
-      const selectedAsset = await AssetAPI.getOne(assetId);
-      if (!selectedAsset) {
-        toast("The selected asset could not be verified.", "error");
-        return;
-      }
-      const fromFacilityId = getFacilityId(
-        selectedAsset.facility || selectedAsset.Facility || selectedAsset.facility_id || selectedAsset.Facility_id
-      );
-      if (fromFacilityId === null || fromFacilityId === undefined || fromFacilityId === "") {
-        toast("The selected asset has no source facility and cannot be dispatched.", "error");
-        return;
-      }
-      if (isFacilityScoped() && !recordMatchesCurrentFacility(selectedAsset, "assets")) {
-        toast("You may dispatch only assets assigned to your facility.", "error");
-        return;
-      }
-      if (String(fromFacilityId) === String(toFacilityId)) {
-        toast("Choose a destination different from the source facility.", "error");
-        return;
-      }
-      const destinationSelect = document.getElementById("disp-to-Facility");
-      const destinationIsAvailable = Array.from(destinationSelect.options).some(option => option.value === String(toFacilityId));
-      if (!destinationIsAvailable) {
-        toast("Choose an authorized destination facility.", "error");
-        return;
-      }
-      const fromFacilityName = receiptFacilityName(
-        selectedAsset.facility_name || selectedAsset.Facility_name || dispSel?.dataset?.currentFacilityName,
-        fromFacilityId
-      );
-      const toFacilityEl = document.getElementById("disp-to-Facility");
-     
-
-      const toFacilityObj = _FacilitiesCache.find(s => String(s.id) === String(toFacilityId));
-      const toFacilityName = toFacilityObj?.name || toFacilityEl.options[toFacilityEl.selectedIndex]?.text?.split("—")[0].trim() || "";
-
-      const payload = {
-        asset: assetId,
-        to_facility: toFacilityId,
-        to_Facility: toFacilityId,
-        to_facility_name: toFacilityName,
-        from_facility: fromFacilityId || null,
-        from_Facility: fromFacilityId || null,
-        from_facility_name: fromFacilityName || "",
-        asset_name: document.getElementById("disp-asset").options[document.getElementById("disp-asset").selectedIndex]?.text?.split("(")[0].trim() || "",
-        reason,
-        transferred_by: by,
-        transferredBy: by,
-        authorised_by: by,
-        notes,
-        date,
-        assigned_to: assignTo || null,
-        assigned_name: assignTo || null,
-        department: dept || null,
-        assigned_tel: tel || null,
-      };
-
-      const res = await API.post("/movements/", payload);
-      if (res) {
-        toast("Asset dispatched successfully! Inventories updated.", "success");
-        closeOv("dispatchOv");
-        if (curPage === "tracking") renderTrackingPage();
-        if (curPage === "movements") renderMovementsPage();
-        if (curPage === "dispatch") renderDispatchPage();
-        if (curPage === "Facilities") renderFacilitiesPage();
-            } else {
-        toast("Dispatch failed — check API connection", "error");
-      }
+      toast(`${sent} of ${picks.length} dispatched, awaiting receipt`, sent === picks.length ? "success" : "error");
+      if (!sent) return;
+      closeOv("dispatchOv");
+      if (curPage === "tracking") renderTrackingPage();
+      if (curPage === "movements") renderMovementsPage();
+      if (curPage === "requests") renderRequestsPage();
+      if (curPage === "dispatch") renderDispatchPage();
     }
 
  
@@ -9519,7 +9505,7 @@ function clearApiCache() {
         ["Authorised By", data.transferred_by || data.transferredBy || "—"],
         ["Reason", data.reason || "—"],
         ["Notes", data.notes || "—"],
-        ["Status", "Completed"],
+        ["Status", transferLabel(data)],
       ].map(([l, v]) => `<div class="vi full"><div class="vi-lbl">${l}</div><div class="vi-val">${v}</div></div>`).join("");
           document.getElementById("vmGrid").innerHTML = grid;
       document.getElementById("vmSub").textContent = `Movement Record · ${movementRef(data.id)}`;
@@ -9568,7 +9554,7 @@ function clearApiCache() {
       ]);
       const all = Array.isArray(movData) ? movData : (movData?.results || []);
       const moves = all
-        .filter(m => movementAssetKey(m) === String(assetKey))
+        .filter(m => movementAssetKey(m) === String(assetKey) && isCompletedMove(m))
         .sort((a, b) =>
           new Date(a.date || a.created_at) - new Date(b.date || b.created_at) ||
           Number(a.id) - Number(b.id));
@@ -9816,7 +9802,7 @@ function clearApiCache() {
         items: [{
           name:      assetName,
           serial:    asset?.serial || "",
-          qty:       asset?.qty || asset?.quantity || 1,
+          qty:       movement.qty || asset?.qty || asset?.quantity || 1,
           condition: asset?.condition || "Good",
           value:     asset?.value || asset?.purchase_value || null,
         }],
@@ -9865,7 +9851,7 @@ function clearApiCache() {
       document.getElementById("receipt-modal-ref").textContent = ref;
       document.getElementById("rp-doc-title").textContent = cfg.title;
       document.getElementById("rp-ref").textContent       = ref;
-      document.getElementById("rp-date").textContent      = receiptTodayStr();
+      document.getElementById("rp-date").textContent = receiptDateStr(data.movementDate);
           document.getElementById("rp-facility").textContent  = receiptClean(data.facility);
       document.getElementById("rp-issuing-facility").textContent = receiptClean(data.fromStore);
       document.getElementById("rp-district").textContent  = receiptClean(data.district);
@@ -9936,7 +9922,7 @@ function clearApiCache() {
           body { margin: 0; font-family: 'Times New Roman', Times, serif; font-size: 12pt; background: #fff; color: #000; }
           table { border-collapse: collapse; width: 100%; }
           img { max-width: 100%; }
-        </style></head><body>${clone.outerHTML}</body></html>`);
+        </style><\/head><body>${clone.outerHTML}<\/body><\/html>`);
     }
 
     // PRINT WORD: prints the Word-document layout (same content as the .docx download)
@@ -9966,14 +9952,14 @@ function clearApiCache() {
           table { border-collapse: collapse; width: 100%; margin: 10px 0; }
           th, td { border: 1px solid #000; padding: 3px 5px; font-size: 10pt; height: 20px; text-align: left; }
           th:first-child, td:first-child { width: 40px; text-align: center; }
-        </style></head><body>
+        </style><\/head><body>
         <p class="c" style="font-size:9pt"><b>REPUBLIC OF UGANDA</b></p>
         <p class="c" style="font-size:11pt"><b>MINISTRY OF HEALTH</b></p>
         <p class="c" style="margin-bottom:14px"><b><i><u>${esc(cfg.title.toUpperCase())}</u></i></b></p>
         ${line("Name of Receiving Facility:", data.facility)}
         ${line("Issuing Facility:", data.fromStore)}
         ${line("District:", data.district)}
-        ${line("Date:", receiptTodayStr())}
+        ${line("Date:", receiptDateStr(data.movementDate))}
         ${line("No:", ref)}
         <table>
           <thead><tr><th>Qty</th><th>Description</th><th>Serial no</th></tr></thead>
@@ -9990,7 +9976,7 @@ function clearApiCache() {
         ${line("Signature:", "")}
         ${line("Phone Number:", data.issuerPhone)}
         ${line("Date:", "")}
-        </body></html>`);
+        <\/body><\/html>`);
     }
     
 
@@ -10085,7 +10071,7 @@ function clearApiCache() {
          linePara("Name of Receiving Facility:", data.facility),
           linePara("Issuing Facility:", data.fromStore),
           linePara("District:", data.district),
-          linePara("Date:", receiptTodayStr()),
+          linePara("Date:", receiptDateStr(data.movementDate)),
           linePara("No:", ref),
           para([],AlignmentType.LEFT,{after:100}),
           new Table({rows:tableRows, width:{size:100,type:WidthType.PERCENTAGE}}),
@@ -10194,6 +10180,8 @@ function clearApiCache() {
         const dot = document.createElement("div");
         dot.className = "ni-dot";
         item.append(icon, body, dot);
+        item.style.cursor = "pointer";
+        item.onclick = () => { closeAllDD(); navigate(alert.page || "alerts"); };
         return item;
       }));
     }
@@ -10201,16 +10189,9 @@ function clearApiCache() {
     async function refreshNotifications({ notifyNew = true } = {}) {
       if (_notificationRefreshPromise) return _notificationRefreshPromise;
       _notificationRefreshPromise = (async () => {
-        const data = await AlertAPI.getAll("?page_size=100");
-        if (data === null) {
-          const list = document.getElementById("notifList");
-          if (list && document.getElementById("notifMenu")?.classList.contains("open")) {
-            list.innerHTML = `<div style="padding:20px;text-align:center;color:var(--red);font-size:13px">Could not load notifications. Check your connection and try again.</div>`;
-          }
-          return false;
-        }
-
-        const alerts = normalizeAlertList(data);
+        const [data, local] = await Promise.all([AlertAPI.getAll("?page_size=100"), getLocalAlerts()]);
+        _serverAlertsDown = data === null;
+        const alerts = [...local, ...normalizeAlertList(data)];
         const unreadAlerts = alerts.filter(isAlertUnread);
         const newlyArrived = _notificationBaselineReady
           ? unreadAlerts.filter(alert => !_knownNotificationIds.has(getAlertIdentity(alert)))
@@ -10303,63 +10284,163 @@ function clearApiCache() {
     function startNotificationPolling() {
       if (_notificationPollTimer) clearInterval(_notificationPollTimer);
       _notificationPollTimer = setInterval(() => {
-        if (document.visibilityState === "visible") refreshNotifications();
+        const idle = Date.now() - lastActivityAt() >= POLL_IDLE_MS;
+        if (document.visibilityState === "visible" && !idle) refreshNotifications();
       }, NOTIFICATION_POLL_INTERVAL);
       document.addEventListener("visibilitychange", () => {
         if (document.visibilityState === "visible") refreshNotifications();
       });
     }
 
+    // ── Alerts worked out from live records ──
+    const LOCAL_ALERT_REFRESH_MS = 2 * 60 * 1000;
+    let _localAlerts = [];
+    let _localAlertsAt = 0;
+    let _serverAlertsDown = false;
+
+    const alertStoreKey = name => `${name}:${getActivityUser().actor}`;
+    function alertIdSet(name) {
+      try { return new Set(JSON.parse(localStorage.getItem(alertStoreKey(name)) || "[]")); }
+      catch { return new Set(); }
+    }
+    function rememberAlertIds(name, ids) {
+      const all = [...new Set([...alertIdSet(name), ...ids.map(String)])].slice(-500);
+      localStorage.setItem(alertStoreKey(name), JSON.stringify(all));
+    }
+
+    async function getLocalAlerts(force) {
+      if (force || Date.now() - _localAlertsAt >= LOCAL_ALERT_REFRESH_MS) {
+        const list = async url => asList(await API.get(url));
+        const [moves, requests, incidents, assets, tasks, srs] = await Promise.all([
+          list("/movements/?page_size=9999"),
+          list("/transfer-requests/"),
+          list("/incidents/"),
+          list("/assets/?page_size=9999"),
+          list("/maintenance/scheduled/"),
+          list("/service-requests/"),
+        ]);
+        const out = [];
+        const add = (id, severity, title, description, page, date) =>
+          out.push({ id: `local:${id}`, severity, title, description, page, created_at: date });
+        const age = d => Math.floor((Date.now() - new Date(d)) / 86400000);
+        const mine = v => !isFacilityScoped() || String(v) === String(getFacilityId(CURRENT_USER_FACILITY_ID));
+
+        moves.forEach(m => {
+          const s = transferKey(m);
+          const name = m.asset_name || "Item";
+          const date = m.date || m.created_at;
+          if (s === "in_transit" && (isMyFacility(m, "to") || isMyFacility(m, "from"))) {
+            const late = age(date) >= OVERDUE_DAYS;
+            add(`transit:${m.id}:${late}`, late ? "critical" : "info",
+              late ? `Transfer overdue: ${name}` : `Awaiting receipt: ${name}`,
+              `${movementRef(m.id)} has been in transit for ${Math.max(0, age(date))} day(s).`, "movements", date);
+          }
+          if (s === "disputed" || (s === "rejected" && !m.return_confirmed))
+            add(`${s}:${m.id}`, "warning", `Transfer ${s}: ${name}`, `${movementRef(m.id)} needs action.`, "movements", date);
+        });
+        requests.forEach(r => {
+          const s = String(r.status || "").toLowerCase();
+          if (s === "pending" && mine(r.source_facility) && (isFacilityLead() || hasGlobalFacilityAccess()))
+            add(`request:${r.id}:${s}`, "warning", `Request awaiting approval: ${r.item}`, `REQ-${r.id}`, "requests", r.created_at);
+          if (s === "approved" && mine(r.source_facility) && canDispatchAssets())
+            add(`request:${r.id}:${s}`, "info", `Approved request to dispatch: ${r.item}`, `REQ-${r.id}`, "requests", r.created_at);
+        });
+        incidents.forEach(i => {
+          if (String(i.status || "").toLowerCase() === "pending" && (isFacilityLead() || hasGlobalFacilityAccess()))
+            add(`incident:${i.id}`, "critical", `${i.type} report: ${i.asset_name}`, "Waiting for approval.", "incidents", i.date);
+        });
+        assets.forEach(a => {
+          if (!a.warranty_expiry) return;
+          const left = -age(a.warranty_expiry);
+          if (left >= 0 && left <= 30)
+            add(`warranty:${a.id}:${a.warranty_expiry}`, "warning", `Warranty ending: ${a.name}`, `Expires on ${a.warranty_expiry}.`, "assets", a.updated_at);
+        });
+        tasks.forEach(t => {
+          if (t.date && t.date < today() && !/complete|done|cancel/i.test(t.status || ""))
+            add(`maintenance:${t.id}:${t.date}`, "warning", `Maintenance overdue: ${t.asset || "Asset"}`, `Was due on ${t.date}.`, "maintenance_scheduled", t.date);
+        });
+        srs.forEach(r => {
+          const can = srCan(r);
+          if (can.respond) add(`sr:${r.id}:${r.status}`, r.priority === "Urgent" ? "critical" : "warning",
+            `Service request to review: ${r.subject}`, `${srRef(r)} from ${r.requested_by_name || r.requested_by_email}`, "settings", r.created_at);
+          else if (can.own && ["approved", "rejected", "completed"].includes(srKey(r)))
+            add(`sr-own:${r.id}:${r.status}`, "info", `Your request was ${srKey(r)}: ${r.subject}`, srRef(r), "settings", r.responded_at || r.created_at);
+        });
+        _localAlerts = out;
+        _localAlertsAt = Date.now();
+      }
+      const done = alertIdSet("alertsDone");
+      const read = alertIdSet("alertsRead");
+      return _localAlerts.filter(a => !done.has(a.id)).map(a => ({ ...a, read: read.has(a.id) }));
+    }
+
+    const isLocalAlert = id => String(id).startsWith("local:");
+    const isAlertActive = a => !alertFlagIsTrue(a.resolved) && !alertFlagIsTrue(a.is_resolved);
+    function alertSeverity(a) {
+      const value = String(a.severity || a.type || "info").toLowerCase();
+      return ["critical", "warning"].includes(value) ? value : "info";
+    }
+
     function renderAlertsList() {
-      const filtered = _allAlerts.filter(a => !alertFlagIsTrue(a.resolved) && !alertFlagIsTrue(a.is_resolved) && (alertFilter === "all" || a.type === alertFilter || a.severity === alertFilter));
+      const filtered = _allAlerts.filter(a => isAlertActive(a) && (alertFilter === "all" || alertSeverity(a) === alertFilter));
       const sub = document.getElementById("alerts-sub");
-      if (sub) sub.textContent = `${filtered.length} active alert${filtered.length !== 1 ? "s" : ""}`;
+      if (sub) sub.textContent = `${filtered.length} active alert${filtered.length !== 1 ? "s" : ""}` +
+        (_serverAlertsDown ? " (server alerts unavailable)" : "");
       const list = document.getElementById("alerts-list");
       if (!list) return;
       if (!filtered.length) {
         list.innerHTML = `<div class="empty-td"><i class="ti ti-circle-check"></i>No active alerts</div>`;
         return;
       }
+      const styles = { critical: ["var(--red)", "var(--red-lt)", "ti-alert-octagon"], warning: ["var(--orange)", "var(--orange-lt)", "ti-alert-triangle"], info: ["var(--blue)", "var(--blue-lt)", "ti-info-circle"] };
       list.innerHTML = filtered.map(a => {
-        const sev = a.type || a.severity || "info";
-        const colors = { critical: ["var(--red)", "var(--red-lt)", "ti-alert-octagon"], warning: ["var(--orange)", "var(--orange-lt)", "ti-alert-triangle"], info: ["var(--blue)", "var(--blue-lt)", "ti-info-circle"] };
-        const [clr, bg, ico] = colors[sev] || colors.info;
+        const [clr, bg, ico] = styles[alertSeverity(a)];
+        const id = esc(a.id);
         return `
       <div class="alert-item">
         <div class="alert-side" style="background:${clr}"></div>
         <div class="alert-icon-wrap" style="background:${bg}"><i class="ti ${ico}" style="color:${clr}"></i></div>
         <div class="alert-body">
-          <div class="alert-title">${a.title || a.message}</div>
-          <div class="alert-desc">${a.description || a.desc || ""}</div>
+          <div class="alert-title">${esc(getAlertTitle(a))}</div>
+          <div class="alert-desc">${esc(a.description || a.desc || "")}</div>
           <div class="alert-meta"><span class="alert-time">${timeAgo(a.created_at || a.time)}</span></div>
         </div>
-        <div class="alert-actions"><button class="btn btn-xs btn-ghost" onclick="resolveAlert(${a.id})"><i class="ti ti-check"></i> Resolve</button></div>
+        <div class="alert-actions">
+          ${a.page ? `<button class="btn btn-xs btn-ghost" onclick="navigate('${a.page}')"><i class="ti ti-eye"></i> View</button>` : ""}
+          <button class="btn btn-xs btn-ghost" data-id="${id}" onclick="resolveAlert(this.dataset.id)"><i class="ti ti-check"></i> Resolve</button>
+        </div>
       </div>`;
       }).join("");
     }
 
+    function refreshAlertViews() {
+      const unread = _allAlerts.filter(isAlertUnread);
+      renderAlertsList();
+      updateNotificationIndicators(unread.length);
+      renderNotificationList(unread);
+    }
+
+    async function resolveOne(id) {
+      if (isLocalAlert(id)) rememberAlertIds("alertsDone", [id]);
+      else if (await AlertAPI.resolve(id) === null) return false;
+      const alert = _allAlerts.find(a => String(a.id) === String(id));
+      if (alert) alert.resolved = true;
+      return true;
+    }
+
     async function resolveAlert(id) {
-      const res = await AlertAPI.resolve(id);
-      if (res !== null) {
-        const idx = _allAlerts.findIndex(a => String(a.id) === String(id));
-        if (idx > -1) _allAlerts[idx].resolved = true;
-        renderAlertsList();
-        updateNotificationIndicators(_allAlerts.filter(isAlertUnread).length);
-        if (document.getElementById("notifMenu")?.classList.contains("open")) {
-          renderNotificationList(_allAlerts.filter(isAlertUnread));
-        }
-        toast("Alert resolved", "success");
-      } else toast("Failed to resolve alert", "error");
+      const ok = await resolveOne(id);
+      refreshAlertViews();
+      toast(ok ? "Alert resolved" : "Failed to resolve alert", ok ? "success" : "error");
     }
 
     async function resolveAll() {
-      const activeAlerts = _allAlerts.filter(a => !alertFlagIsTrue(a.resolved) && !alertFlagIsTrue(a.is_resolved));
       let failed = 0;
-      for (const alert of activeAlerts) {
-        if (await AlertAPI.resolve(alert.id) === null) failed += 1;
+      for (const alert of _allAlerts.filter(isAlertActive)) {
+        if (!await resolveOne(alert.id)) failed += 1;
       }
-      await renderAlertsPage();
-      toast(failed ? `${failed} alert${failed === 1 ? "" : "s"} could not be resolved.` : "All alerts resolved.", failed ? "error" : "success");
+      refreshAlertViews();
+      toast(failed ? `${failed} alert(s) could not be resolved.` : "All alerts resolved.", failed ? "error" : "success");
     }
 
     function filterAlerts(type, el) {
@@ -10370,16 +10451,16 @@ function clearApiCache() {
     }
 
     async function markAllAlertsRead() {
-      const result = await AlertAPI.markAllRead();
-      if (result === null) {
-        toast("Could not mark notifications as read.", "error");
-        return;
+      rememberAlertIds("alertsRead", _allAlerts.filter(a => isLocalAlert(a.id)).map(a => a.id));
+      const hasServerUnread = _allAlerts.some(a => !isLocalAlert(a.id) && isAlertUnread(a));
+      if (hasServerUnread && await AlertAPI.markAllRead() === null) {
+        toast("Server notifications could not be marked as read.", "error");
+        _allAlerts.filter(a => isLocalAlert(a.id)).forEach(a => a.read = true);
+      } else {
+        _allAlerts.forEach(a => a.read = true);
+        toast("All marked as read", "info");
       }
-      _allAlerts.forEach(alert => { alert.read = true; alert.is_read = true; });
-      updateNotificationIndicators(0);
-      renderAlertsList();
-      renderNotificationList([]);
-      toast("All marked as read", "info");
+      refreshAlertViews();
       closeAllDD();
     }
 
@@ -10424,10 +10505,8 @@ function clearApiCache() {
       };
     }
     function getRoleDisplay(u) {
-      const overrides = getRoleOverrides();
-      const Facilityd = overrides[String(u.id)];
-      if (Facilityd) return Facilityd;
-      if (u.role && u.role !== "User") return u.role;
+      const role = u.role && typeof u.role === "object" ? u.role.name : u.role;
+      if (role && role !== "User") return role;
       if (u.is_staff) return "Administrator";
       return "User";
     }
@@ -10608,12 +10687,13 @@ function clearApiCache() {
         const initialSetting = isFacilityLead() ? "users" : "appearance";
         document.querySelector(`.settings-nav .sn-item[onclick*="'${initialSetting}'"]`)?.classList.add("active");
         document.getElementById("settings-save-button").style.display = "none";
-        document.querySelectorAll("#page-settings .settings-section .btn-primary").forEach(button => {
+        document.querySelectorAll("#page-settings .settings-section .btn-primary:not([data-keep])").forEach(button => {
           button.style.display = "none";
         });
         if (isFacilityLead()) {
           document.getElementById("invite-user-button").style.display = "";
           document.querySelector('#ss-departments button[onclick="deptAdd()"]')?.style.removeProperty("display");
+          document.querySelector('#ss-locations button[onclick="locAdd()"]')?.style.removeProperty("display");
         }
         document.querySelectorAll(".settings-section").forEach(section => {
           section.classList.toggle("active", section.id === `ss-${initialSetting}`);
@@ -10627,6 +10707,7 @@ function clearApiCache() {
         if (backupRow) backupRow.style.display = "none";
         if (backupStatus) backupStatus.style.display = "none";
         loadMyNotifPrefs();
+        renderServiceRequests();
         const viewOnlySettings = [
           loadCustomFields(), loadStatusLabels(), loadAssetModels(), loadCategories(),
           renderSupplierSettings(), loadManufacturers(), loadLocations(), loadCompanies(), loadDepreciation(),
@@ -10653,6 +10734,9 @@ function clearApiCache() {
         renderSupplierSettings(),
         loadManufacturers(), loadDepartments(), loadLocations(), loadCompanies(), loadDepreciation(),
       ]);
+      renderAssetModels();
+      await renderServiceRequests();
+      await loadRoles();
       renderRoleDefinitions();
       enhanceSettingsTableControls(document);
     }
@@ -10725,16 +10809,7 @@ function clearApiCache() {
       document.getElementById(`ss-${s}`)?.classList.add("active");
     }
 
-    function setRolesTab(tab, selectedTab) {
-      const showRequests = tab === "service-requests";
-      document.getElementById("roles-responsibilities-panel").style.display = showRequests ? "none" : "";
-      document.getElementById("roles-service-requests-panel").style.display = showRequests ? "" : "none";
-      document.querySelectorAll("#ss-roles .subtype-tab").forEach(item => {
-        const active = item === selectedTab;
-        item.classList.toggle("active", active);
-        item.setAttribute("aria-selected", active ? "true" : "false");
-      });
-    }
+
 
        // ── Role access ──
     // Must match the exact role name your backend gives the facility lead
@@ -10751,10 +10826,8 @@ function clearApiCache() {
     }
 
     function scopedSettingsAllowed() {
-      const personalAndReference = ["appearance", "notifications", ...FACILITY_REFERENCE_SETTINGS];
-      return isFacilityLead()
-        ? [...personalAndReference, "users", "departments", "data"]
-        : personalAndReference;
+      const base = ["appearance", "notifications", "servicerequests", ...FACILITY_REFERENCE_SETTINGS];
+      return isFacilityLead() ? [...base, "users", "departments", "locations", "data"] : base;
     }
 
     function isFacilityLead() {
@@ -10762,18 +10835,24 @@ function clearApiCache() {
     }
     function isDepartmentLead() { return DEPARTMENT_LEAD_ROLES.includes(normalizedCurrentRole()); }
     function isStoresPerson() { return STORE_ROLES.includes(normalizedCurrentRole()); }
-    function hasUserManagementAccess() { return hasGlobalFacilityAccess() || isFacilityLead(); }
-    function canManageDepartments() { return hasGlobalFacilityAccess() || isFacilityLead(); }
-    function canManageInventory() {
-      return hasGlobalFacilityAccess() || isFacilityLead() || isStoresPerson();
+    // Uses the responsibilities from /api/profile/; falls back to the role name if the server sends none
+    function can(key, roleFallback) {
+      return Array.isArray(CURRENT_USER_RESPONSIBILITIES) && CURRENT_USER_RESPONSIBILITIES.length
+        ? CURRENT_USER_RESPONSIBILITIES.includes(key)
+        : roleFallback;
     }
-    function canManageTracking() { return hasGlobalFacilityAccess() || isFacilityLead() || isStoresPerson(); }
-    function canDispatchAssets() { return hasGlobalFacilityAccess() || isStoresPerson(); }
+    function hasUserManagementAccess() { return hasGlobalFacilityAccess() || can("manage_department_users", isFacilityLead()); }
+    function canManageDepartments() { return hasGlobalFacilityAccess() || can("manage_departments", isFacilityLead()); }
+    function canManageInventory() {
+      return hasGlobalFacilityAccess() || can("manage_inventory", isFacilityLead() || isStoresPerson());
+    }
+    function canManageTracking() { return hasGlobalFacilityAccess() || can("manage_tracking", isFacilityLead() || isStoresPerson()); }
+    function canDispatchAssets() { return hasGlobalFacilityAccess() || can("dispatch_assets", isStoresPerson()); }
     function canDeleteInventory() { return hasGlobalFacilityAccess() || isFacilityLead(); }
-    function canManageMaintenance() { return hasGlobalFacilityAccess() || isFacilityLead(); }
+    function canManageMaintenance() { return hasGlobalFacilityAccess() || can("manage_maintenance", isFacilityLead()); }
     function canManageReferenceData() { return hasGlobalFacilityAccess(); }
     function canManageSettingsType(type) {
-      return hasGlobalFacilityAccess() || (type === "dept" && isFacilityLead());
+      return hasGlobalFacilityAccess() || (["dept", "loc"].includes(type) && isFacilityLead());
     }
     function canAssignRole(role) {
       if (!isFacilityLead()) return hasGlobalFacilityAccess();
@@ -10874,29 +10953,39 @@ function clearApiCache() {
       })[char]);
     }
 
-    function getRoleDefinitions() {
-      try {
-        const stored = localStorage.getItem("roleDefinitions");
-        if (stored === null) return DEFAULT_ROLE_DEFINITIONS.map(role => ({ ...role, responsibilities: [...role.responsibilities] }));
-        const roles = JSON.parse(stored);
-        if (!Array.isArray(roles)) throw new Error("Saved role definitions are not a list.");
-        return roles;
-      } catch (error) {
-        console.error("Could not load role definitions.", error);
-        toast("Could not load saved role definitions.", "error");
-        return [];
-      }
+    let _serverRoles = [];
+
+    function normalizeRole(role) {
+      const list = Array.isArray(role.responsibilities) ? role.responsibilities : [];
+      return {
+        ...role,
+        scope: role.scope || "facility",
+        department: role.department || "",
+        responsibilities: list.map(item => (item && typeof item === "object") ? (item.key || item.code || item.name) : item),
+      };
     }
 
-    function saveRoleDefinitions(roles) {
-      try {
-        localStorage.setItem("roleDefinitions", JSON.stringify(roles));
-        return true;
-      } catch (error) {
-        console.error("Could not save role definitions.", error);
-        toast("Could not save role definitions in this browser.", "error");
-        return false;
-      }
+    function getRoleDefinitions() { return _serverRoles; }
+
+    async function loadRoles() {
+      const data = await API.get("/roles/");
+      if (data === null) return false;
+      _serverRoles = asList(data).map(normalizeRole);
+      fillRoleDropdowns();
+      return true;
+    }
+
+    // Adds the roles created in Settings to the role dropdowns
+    function fillRoleDropdowns() {
+      ["inv-role", "userRole"].forEach(id => {
+        const select = document.getElementById(id);
+        if (!select) return;
+        const have = new Set(Array.from(select.options).map(o => (o.value || o.textContent).trim()));
+        _serverRoles.forEach(role => {
+          if (role.name && !have.has(role.name)) select.add(new Option(role.name, role.name));
+        });
+        restrictRoleOptions(id);
+      });
     }
 
     function getRoleScopeLabel(role) {
@@ -10925,13 +11014,13 @@ function clearApiCache() {
           <td>${escapeRoleText(getRoleScopeLabel(role))}</td>
           <td>${responsibilities.length ? responsibilities.map(escapeRoleText).join("<br>") : "—"}</td>
           <td><div class="cfg-actions">
-            <button class="cfg-act v" type="button" onclick="viewRole(${index})" title="View browser-local role" aria-label="View ${escapeRoleText(role.name)}">
+            <button class="cfg-act v" type="button" onclick="viewRole(${index})" title="View role" aria-label="View ${escapeRoleText(role.name)}">
               <i class="ti ti-eye"></i>
             </button>
-            <button class="cfg-act e" type="button" onclick="editRole(${index})" title="Edit browser-local role" aria-label="Edit ${escapeRoleText(role.name)}">
+            <button class="cfg-act e" type="button" onclick="editRole(${index})" title="Edit role" aria-label="Edit ${escapeRoleText(role.name)}">
               <i class="ti ti-pencil"></i>
             </button>
-            <button class="cfg-act d" type="button" onclick="deleteRole(${index})" title="Delete browser-local role" aria-label="Delete ${escapeRoleText(role.name)}">
+            <button class="cfg-act d" type="button" onclick="deleteRole(${index})" title="Delete role" aria-label="Delete ${escapeRoleText(role.name)}">
               <i class="ti ti-trash"></i>
             </button>
           </div></td>
@@ -11021,7 +11110,7 @@ function clearApiCache() {
     function viewRole(index) { openRoleEditor(index, "view"); }
     function editRole(index) { openRoleEditor(index, "edit"); }
 
-    function saveRoleDefinition() {
+    async function saveRoleDefinition() {
       const name = document.getElementById("role-editor-name").value.trim();
       const scope = document.getElementById("role-editor-scope").value;
       const department = document.getElementById("role-editor-department").value.trim();
@@ -11049,12 +11138,15 @@ function clearApiCache() {
       }
 
       const role = { name, scope, department, responsibilities };
-      if (_roleEditorIndex === null) roles.push(role);
-      else roles[_roleEditorIndex] = role;
-      if (!saveRoleDefinitions(roles)) return;
+      const existing = _roleEditorIndex === null ? null : roles[_roleEditorIndex];
+      const res = existing
+        ? await API.put(`/roles/${existing.id}/`, role)
+        : await API.post("/roles/", role);
+      if (!res) { toast(API.lastError || "Could not save the role.", "error"); return; }
       closeOv("roleEditorOv");
+      await loadRoles();
       renderRoleDefinitions();
-      toast(_roleEditorIndex === null ? "Role definition saved in this browser." : "Role definition updated in this browser.", "success");
+      toast(existing ? "Role updated." : "Role saved.", "success");
     }
 
     async function deleteRole(index) {
@@ -11065,10 +11157,11 @@ function clearApiCache() {
         return;
       }
       if (!await confirmAction(`Delete the "${role.name}" role definition?`)) return;
-      roles.splice(index, 1);
-      if (!saveRoleDefinitions(roles)) return;
+      const res = await API.delete(`/roles/${role.id}/`);
+      if (!res) { toast(API.lastError || "Could not delete the role.", "error"); return; }
+      await loadRoles();
       renderRoleDefinitions();
-      toast("Role definition deleted from this browser.", "success");
+      toast("Role deleted.", "success");
     }
 
     // ── Users (real API, real edit/delete modal) ──
@@ -11240,7 +11333,7 @@ function clearApiCache() {
         closeOv("userOv");
         await renderUserSettings();
       } else {
-        toast("Save failed — check console for details", "error");
+        toast(API.lastError || "Save failed. Please try again.", "error");
       }
     }
     let _userDelTgt = null;
@@ -11501,26 +11594,6 @@ function clearApiCache() {
       CFG.customFields = await fetchListSafe(() => CustomFieldAPI.getAll(), "custom fields");
       renderCustomFields();
     }
-    function renderCustomFields() {
-      const b = document.getElementById("cf-body"); if (!b) return;
-      b.innerHTML = CFG.customFields.length ? CFG.customFields.map(f => `<tr>
-    <td style="font-weight:600">${f.name || "—"}</td>
-    <td>${f.field_type || f.type || "—"}</td>
-    <td>${f.applies_to || f.appliesTo || "—"}</td>
-    <td>${(f.required || f.is_required) ? '<span class="badge b-active"><i class="ti ti-check"></i> Yes</span>' : "—"}</td>
-    <td>${cfgActBtns(`cfEdit('cf','${f.id}')`, `cfDel('cf','${f.id}')`, `cfView('cf','${f.id}')`)}</td>
-  </tr>`).join("") : emptyRow(5, "No custom fields defined");
-    }
-    function renderStatusLabels() {
-      const b = document.getElementById("sl-body"); if (!b) return;
-      b.innerHTML = CFG.statusLabels.length ? CFG.statusLabels.map(s => `<tr>
-    <td><div style="display:flex;align-items:center;gap:8px"><span class="color-dot" style="background:${s.color}"></span><strong>${s.label}</strong></div></td>
-    <td><span style="width:20px;height:20px;border-radius:4px;background:${s.color};display:inline-block;border:1px solid rgba(0,0,0,.1)"></span></td>
-    <td style="color:var(--muted);font-size:12px">${s.type || ""}</td>
-    <td>${(s.isDefault || s.is_default) ? '<span class="badge b-active"><i class="ti ti-star-filled"></i> Default</span>' : "—"}</td>
-    <td>${cfgActBtns(`cfEdit('sl','${s.id}')`, `cfDel('sl','${s.id}')`)}</td>
-  </tr>`).join("") : emptyRow(5, "No status labels");
-    }
 
     // ── Status Labels ──
     async function loadStatusLabels() {
@@ -11529,34 +11602,8 @@ function clearApiCache() {
       CFG.statusLabels = await fetchListSafe(() => StatusLabelAPI.getAll(), "status labels");
       renderStatusLabels();
     }
-    function renderStatusLabels() {
-      const b = document.getElementById("sl-body"); if (!b) return;
-      b.innerHTML = CFG.statusLabels.length ? CFG.statusLabels.map(s => `<tr>
-    <td><div style="display:flex;align-items:center;gap:8px"><span class="color-dot" style="background:${s.color}"></span><strong>${s.label}</strong></div></td>
-    <td><span style="width:20px;height:20px;border-radius:4px;background:${s.color};display:inline-block;border:1px solid rgba(0,0,0,.1)"></span></td>
-    <td style="color:var(--muted);font-size:12px">${s.type || ""}</td>
-    <td>${(s.isDefault || s.is_default) ? '<span class="badge b-active"><i class="ti ti-star-filled"></i> Default</span>' : "—"}</td>
-    <td>${cfgActBtns(`cfEdit('sl','${s.id}')`, `cfDel('sl','${s.id}')`, `cfView('sl','${s.id}')`)}</td>
-  </tr>`).join("") : emptyRow(5, "No status labels");
-    }
 
     // ── Asset Models ──
-    async function loadAssetModels() {
-      const b = document.getElementById("am-body"); if (!b) return;
-      b.innerHTML = loadingRow(6);
-      CFG.assetModels = await fetchListSafe(() => AssetModelAPI.getAll(), "asset models");
-      renderAssetModels();
-    }
-    function renderAssetModels() {
-      const b = document.getElementById("am-body"); if (!b) return;
-      const q = (document.getElementById("am-search")?.value || "").trim().toLowerCase();
-      const rows = q ? CFG.assetModels.filter(m => (m.name || "").toLowerCase().includes(q) || (m.manufacturer || "").toLowerCase().includes(q)) : CFG.assetModels;
-      b.innerHTML = rows.length ? rows.map(m => `<tr>
-    <td style="font-weight:600">${m.name}</td><td>${m.manufacturer || ""}</td><td><span class="badge b-info">${m.category || ""}</span></td>
-    <td style="font-family:var(--mono);font-size:11px;color:var(--muted)">${m.eol || "—"}</td><td><span class="badge b-teal">${m.assets ?? 0}</span></td>
-    <td>${cfgActBtns(`cfEdit('am','${m.id}')`, `cfDel('am','${m.id}')`, `cfView('am','${m.id}')`)}</td>
-  </tr>`).join("") : emptyRow(6, q ? "No models match your search" : "No models registered");
-    }
 
     // ── Manufacturers ──
     async function loadManufacturers() {
@@ -11584,9 +11631,9 @@ function clearApiCache() {
     function renderDepartments() {
       const b = document.getElementById("dept-body"); if (!b) return;
       b.innerHTML = CFG.departments.length ? CFG.departments.map(d => `<tr>
-    <td style="font-weight:600">${d.name}</td><td>${d.manager || ""}</td><td style="color:var(--muted);font-size:12px">${d.location || ""}</td>
+    <td style="font-weight:600">${d.name}${isSharedDepartment(d, "departments") ? ' <span class="badge b-info">Shared</span>' : ""}</td><td>${d.manager || ""}</td><td style="color:var(--muted);font-size:12px">${d.location || ""}</td>
     <td><span class="badge b-info">${d.users ?? 0}</span></td><td><span class="badge b-teal">${d.assets ?? 0}</span></td>
-    <td>${cfgActBtns(`cfEdit('dept','${d.id}')`, `cfDel('dept','${d.id}')`, `cfView('dept','${d.id}')`, canManageDepartments())}</td>
+    <td>${cfgActBtns(`cfEdit('dept','${d.id}')`, `cfDel('dept','${d.id}')`, `cfView('dept','${d.id}')`, hasGlobalFacilityAccess() || (canManageDepartments() && !isSharedDepartment(d, "departments")))}</td>
   </tr>`).join("") : emptyRow(6, "No departments defined");
     }
 
@@ -11600,9 +11647,9 @@ function clearApiCache() {
     function renderLocations() {
       const b = document.getElementById("loc-body"); if (!b) return;
       b.innerHTML = CFG.locations.length ? CFG.locations.map(l => `<tr>
-    <td style="font-weight:600">${l.name}</td><td style="color:var(--muted);font-size:12px">${l.parent || "—"}</td>
+    <td style="font-weight:600">${l.name}${isSharedDepartment(l, "locations") ? ' <span class="badge b-info">Shared</span>' : ""}</td><td style="color:var(--muted);font-size:12px">${l.parent || "—"}</td>
     <td style="color:var(--muted);font-size:12px">${l.address || ""}</td><td style="font-family:var(--mono);font-size:11px">${l.currency || ""}</td>
-    <td><span class="badge b-teal">${l.assets ?? 0}</span></td><td>${cfgActBtns(`cfEdit('loc','${l.id}')`, `cfDel('loc','${l.id}')`, `cfView('loc','${l.id}')`)}</td>
+    <td><span class="badge b-teal">${l.assets ?? 0}</span></td><td>${cfgActBtns(`cfEdit('loc','${l.id}')`, `cfDel('loc','${l.id}')`, `cfView('loc','${l.id}')`, hasGlobalFacilityAccess() || (isFacilityLead() && !isSharedDepartment(l, "locations")))}</td>
   </tr>`).join("") : emptyRow(6, "No locations defined");
     }
 
@@ -11712,7 +11759,9 @@ function clearApiCache() {
     }
 
     function isDepartmentInChargeRole(role) {
-      return String(role || "").trim().toLowerCase().replace(/[_-]+/g, " ").replace(/\s+/g, " ") === "department in charge";
+      const name = String(role || "").trim().toLowerCase().replace(/[_-]+/g, " ").replace(/\s+/g, " ");
+      if (name === "department in charge") return true;
+      return _serverRoles.some(r => String(r.name).trim().toLowerCase() === name && r.scope === "department");
     }
 
     function updateInviteDepartmentField() {
@@ -11877,7 +11926,7 @@ function clearApiCache() {
           facility_name: facilityName || "", location: location || "",
           note: document.getElementById("inv-note")?.value.trim() || "",
         });
-        if (!res) { toast("Failed to send invitation.", "error"); return; }
+        if (!res) { toast(API.lastError || "Failed to send invitation.", "error"); return; }
         document.getElementById("inv-pwd").value = "";
         document.getElementById("inv-cpwd").value = "";
         if (res.email_sent === false) {
@@ -11945,151 +11994,7 @@ function clearApiCache() {
       };
       openOv("cfgOv");
     }
-    function cfAdd() {
-      if (!hasGlobalFacilityAccess()) {
-        toast("Only Administrators and System Managers can manage shared asset settings.", "error");
-        return;
-      }
-      document.getElementById("cfgTitle").textContent = "Add Custom Field";
-      document.getElementById("cfgSub").textContent = "Define an extra data field for asset records";
-      document.getElementById("cfgIcoI").className = "ti ti-forms";
-      document.getElementById("cfgBody").innerHTML = `
-    <div class="fgrid">
-      <div class="fg full"><label>Field Name *</label><input type="text" class="fi" id="cfgName" placeholder="e.g. MAC Address"/></div>
-      <div class="fg"><label>Field Type</label>
-        <select class="fi" id="cfgFieldType">
-          <option value="Text">Text</option>
-          <option value="Number">Number</option>
-          <option value="Date">Date</option>
-          <option value="Checkbox">Checkbox</option>
-          <option value="Dropdown">Dropdown</option>
-          <option value="URL">URL</option>
-        </select>
-      </div>
-      <div class="fg"><label>Applies To</label>
-        <select class="fi" id="cfgAppliesTo">
-          <option value="All">All</option>
-          <option value="Assets">Assets</option>
-          <option value="Components">Components</option>
-          <option value="Consumables">Consumables</option>
-          <option value="Accessories">Accessories</option>
-        </select>
-      </div>
-      <div class="fg full" style="display:flex;align-items:center;gap:12px;padding:10px 0">
-        <input type="checkbox" id="cfgRequired" style="width:16px;height:16px;accent-color:var(--blue);cursor:pointer"/>
-        <label for="cfgRequired" style="font-size:13px;font-weight:500;color:var(--text);text-transform:none;letter-spacing:0;cursor:pointer">Required field</label>
-      </div>
-    </div>`;
-      document.getElementById("cfgSaveBtn").onclick = async () => {
-        const n = document.getElementById("cfgName")?.value.trim();
-        if (!n) { toast("Field name is required", "error"); return; }
-        const payload = {
-          name: n,
-          type: document.getElementById("cfgFieldType").value,
-          appliesTo: document.getElementById("cfgAppliesTo").value,
-          required: document.getElementById("cfgRequired").checked,
-        };
-        const res = await CustomFieldAPI.create(payload);
-        if (res) { toast(`Custom field "${n}" added`, "success"); closeOv("cfgOv"); loadCustomFields(); }
-        else toast("Failed to add custom field", "error");
-      };
-      openOv("cfgOv");
-    }
-    function slAdd() {
-      document.getElementById("cfgTitle").textContent = "Add Status Label";
-      document.getElementById("cfgSub").textContent = "Define a status label for categorising asset states";
-      document.getElementById("cfgIcoI").className = "ti ti-tags";
-      document.getElementById("cfgBody").innerHTML = `
-    <div class="fgrid">
-      <div class="fg full"><label>Label Name *</label><input type="text" class="fi" id="cfgName" placeholder="e.g. Decommissioned"/></div>
-      <div class="fg"><label>Color</label>
-        <select class="fi" id="cfgColor" onchange="slPreviewColor(this.value)">
-          <option value="#2563eb" data-hex="#2563eb">🔵 Blue — In Use / Active</option>
-          <option value="#059669" data-hex="#059669">🟢 Green — Operational / Good</option>
-          <option value="#d97706" data-hex="#d97706">🟡 Amber — Maintenance / Warning</option>
-          <option value="#dc2626" data-hex="#dc2626">🔴 Red — Faulty / Critical</option>
-          <option value="#7c3aed" data-hex="#7c3aed">🟣 Purple — In Storage</option>
-          <option value="#0891b2" data-hex="#0891b2">🩵 Teal — Deployed / Available</option>
-          <option value="#db2777" data-hex="#db2777">🩷 Pink — Pending / On Hold</option>
-          <option value="#6b7280" data-hex="#6b7280">⚫ Grey — Inactive / Retired</option>
-          <option value="#ea580c" data-hex="#ea580c">🟠 Orange — Needs Attention</option>
-          <option value="#166534" data-hex="#166534">🌿 Dark Green — Verified / Certified</option>
-        </select>
-      </div>
-      <div class="fg"><label>Type</label>
-        <select class="fi" id="cfgStatusType">
-          <option value="deployable">Deployable</option>
-          <option value="pending">Pending</option>
-          <option value="undeployable">Undeployable</option>
-          <option value="archived">Archived</option>
-        </select>
-      </div>
-      <div class="fg full">
-        <div id="slColorPreview" style="display:flex;align-items:center;gap:10px;padding:10px 14px;background:var(--bg);border:1px solid var(--border);border-radius:var(--rsm)">
-          <span id="slColorDot" style="width:14px;height:14px;border-radius:50%;background:#2563eb;flex-shrink:0;display:inline-block"></span>
-          <span id="slColorLabel" style="font-size:12px;font-weight:600;color:#2563eb">Blue — In Use / Active</span>
-          <span id="slColorHex" style="font-size:11px;font-family:var(--mono);color:var(--muted);margin-left:auto">#2563eb</span>
-        </div>
-      </div>
-      <div class="fg full">
-        <div id="slDefaultRow" onclick="slToggleDefault()"
-          style="display:flex;align-items:center;gap:12px;padding:12px 14px;background:var(--bg);border:1px solid var(--border);border-radius:var(--rsm);cursor:pointer;transition:all .15s;user-select:none">
-          <div id="slDefaultCheck"
-            style="width:18px;height:18px;border-radius:4px;border:2px solid var(--border);background:var(--surface);display:grid;place-items:center;flex-shrink:0;transition:all .15s">
-          </div>
-          <div>
-            <div style="font-size:13px;font-weight:600;color:var(--text)">Set as default status</div>
-            <div style="font-size:11px;color:var(--muted);margin-top:2px">New assets will use this status automatically</div>
-          </div>
-          <span id="slDefaultBadge" style="display:none;margin-left:auto" class="badge b-active"><i class="ti ti-star-filled"></i> Default</span>
-        </div>
-      </div>
-    </div>`;
 
-      // initialise default state
-      window._slIsDefault = false;
-
-      document.getElementById("cfgSaveBtn").onclick = async () => {
-        const n = document.getElementById("cfgName")?.value.trim();
-        if (!n) { toast("Label name is required", "error"); return; }
-        const payload = {
-          label: n,
-          color: document.getElementById("cfgColor").value,
-          type: document.getElementById("cfgStatusType").value,
-          isDefault: window._slIsDefault,
-          is_default: window._slIsDefault,
-        };
-        const res = await StatusLabelAPI.create(payload);
-        if (res) {
-          if (window._slIsDefault) toast(`"${n}" set as default status label`, "success");
-          else toast(`Status label "${n}" added`, "success");
-          closeOv("cfgOv");
-          loadStatusLabels();
-        } else toast("Failed to add status label", "error");
-      };
-      openOv("cfgOv");
-    }
-
-    function slPreviewColor(hex) {
-      const map = {
-        "#2563eb": "Blue — In Use / Active",
-        "#059669": "Green — Operational / Good",
-        "#d97706": "Amber — Maintenance / Warning",
-        "#dc2626": "Red — Faulty / Critical",
-        "#7c3aed": "Purple — In Storage",
-        "#0891b2": "Teal — Deployed / Available",
-        "#db2777": "Pink — Pending / On Hold",
-        "#6b7280": "Grey — Inactive / Retired",
-        "#ea580c": "Orange — Needs Attention",
-        "#166534": "Dark Green — Verified / Certified",
-      };
-      const dot = document.getElementById("slColorDot");
-      const label = document.getElementById("slColorLabel");
-      const hexEl = document.getElementById("slColorHex");
-      if (dot) dot.style.background = hex;
-      if (label) { label.textContent = map[hex] || hex; label.style.color = hex; }
-      if (hexEl) hexEl.textContent = hex;
-    }
 
     function slToggleDefault() {
       window._slIsDefault = !window._slIsDefault;
@@ -12114,42 +12019,6 @@ function clearApiCache() {
     }
 
 
-    function amAdd() {
-      document.getElementById("cfgTitle").textContent = "Add Asset Model";
-      document.getElementById("cfgSub").textContent = "Register a specific hardware or software model";
-      document.getElementById("cfgIcoI").className = "ti ti-cube";
-      document.getElementById("cfgBody").innerHTML = `
-    <div class="fgrid">
-      <div class="fg full"><label>Model Name *</label><input type="text" class="fi" id="cfgName" placeholder="e.g. Latitude 5520"/></div>
-      <div class="fg"><label>Manufacturer</label>
-        <select class="fi" id="cfgAmManufacturer">
-          <option value="">— Select manufacturer —</option>
-          ${CFG.manufacturers.map(m => `<option value="${m.id}">${m.name}</option>`).join("")}
-        </select>
-      </div>
-      <div class="fg"><label>Category</label>
-        <select class="fi" id="cfgAmCategory">
-          <option value="">— Select category —</option>
-          ${CFG.categories.map(c => `<option value="${c.id}">${c.name}</option>`).join("")}
-        </select>
-      </div>
-      <div class="fg full"><label>End of Life (EOL) Date</label><input type="date" class="fi" id="cfgEol"/></div>
-    </div>`;
-      document.getElementById("cfgSaveBtn").onclick = async () => {
-        const n = document.getElementById("cfgName")?.value.trim();
-        if (!n) { toast("Model name is required", "error"); return; }
-        const payload = {
-          name: n,
-          manufacturer: document.getElementById("cfgAmManufacturer").value || null,
-          category: document.getElementById("cfgAmCategory").value || null,
-          eol: document.getElementById("cfgEol").value || null,
-        };
-        const res = await AssetModelAPI.create(payload);
-        if (res) { toast(`Asset model "${n}" added`, "success"); closeOv("cfgOv"); loadAssetModels(); }
-        else toast("Failed to add asset model", "error");
-      };
-      openOv("cfgOv");
-    }
 
 
     function catAdd() {
@@ -12286,8 +12155,8 @@ function clearApiCache() {
       openOv("cfgOv");
     }
     function locAdd() {
-      if (!hasGlobalFacilityAccess()) {
-        toast("Only Administrators and System Managers can manage shared locations.", "error");
+      if (!(hasGlobalFacilityAccess() || isFacilityLead())) {
+        toast("Only Administrators, System Managers, and the Facility In-Charge can manage locations.", "error");
         return;
       }
       document.getElementById("cfgTitle").textContent = "Add Location";
@@ -12317,6 +12186,7 @@ function clearApiCache() {
           address: document.getElementById("cfgAddress").value.trim(),
           currency: document.getElementById("cfgLocCurrency").value,
         };
+        if (isFacilityScoped()) { payload.facility = getFacilityId(CURRENT_USER_FACILITY_ID); payload.Facility = payload.facility; }
         const res = await LocationAPI.create(payload);
         if (res) { toast(`Location "${n}" added`, "success"); closeOv("cfgOv"); loadLocations(); }
         else toast("Failed to add location", "error");
@@ -12430,155 +12300,13 @@ function clearApiCache() {
       }
       if (type === "cf") {
         const item = CFG.customFields.find(x => String(x.id) === String(id));
-        if (!item) return;
-        document.getElementById("cfgTitle").textContent = "Edit Custom Field";
-        document.getElementById("cfgSub").textContent = "Update this custom field";
-        document.getElementById("cfgIcoI").className = "ti ti-forms";
-        document.getElementById("cfgBody").innerHTML = `
-      <div class="fgrid">
-        <div class="fg full"><label>Field Name *</label><input type="text" class="fi" id="cfgName" value="${item.name || ""}"/></div>
-        <div class="fg"><label>Field Type</label>
-          <select class="fi" id="cfgFieldType">
-            <option ${item.type === "Text" ? "selected" : ""}>Text</option>
-            <option ${item.type === "Number" ? "selected" : ""}>Number</option>
-            <option ${item.type === "Date" ? "selected" : ""}>Date</option>
-            <option ${item.type === "Checkbox" ? "selected" : ""}>Checkbox</option>
-            <option ${item.type === "Dropdown" ? "selected" : ""}>Dropdown</option>
-            <option ${item.type === "URL" ? "selected" : ""}>URL</option>
-          </select>
-        </div>
-        <div class="fg"><label>Applies To</label>
-          <select class="fi" id="cfgAppliesTo">
-            <option ${item.appliesTo === "All" ? "selected" : ""}>All</option>
-            <option ${item.appliesTo === "Assets" ? "selected" : ""}>Assets</option>
-            <option ${item.appliesTo === "Components" ? "selected" : ""}>Components</option>
-            <option ${item.appliesTo === "Consumables" ? "selected" : ""}>Consumables</option>
-            <option ${item.appliesTo === "Accessories" ? "selected" : ""}>Accessories</option>
-          </select>
-        </div>
-        <div class="fg full" style="display:flex;align-items:center;gap:12px;padding:10px 0">
-          <input type="checkbox" id="cfgRequired" ${item.required ? "checked" : ""} style="width:16px;height:16px;accent-color:var(--blue);cursor:pointer"/>
-          <label for="cfgRequired" style="font-size:13px;font-weight:500;color:var(--text);text-transform:none;letter-spacing:0;cursor:pointer">Required field</label>
-        </div>
-      </div>`;
-        document.getElementById("cfgSaveBtn").onclick = async () => {
-          const n = document.getElementById("cfgName")?.value.trim();
-          if (!n) { toast("Field name is required", "error"); return; }
-          const res = await API.put(`/custom-fields/${id}/`, {
-            name: n,
-            type: document.getElementById("cfgFieldType").value,
-            appliesTo: document.getElementById("cfgAppliesTo").value,
-            required: document.getElementById("cfgRequired").checked,
-          });
-          if (res) { toast(`Custom field "${n}" updated`, "success"); closeOv("cfgOv"); loadCustomFields(); }
-          else toast("Update failed", "error");
-        };
-        openOv("cfgOv");
-
+        if (item) cfOpenForm(item);
       } else if (type === "sl") {
         const item = CFG.statusLabels.find(x => String(x.id) === String(id));
-        if (!item) return;
-        document.getElementById("cfgTitle").textContent = "Edit Status Label";
-        document.getElementById("cfgSub").textContent = "Update this status label";
-        document.getElementById("cfgIcoI").className = "ti ti-tags";
-        document.getElementById("cfgBody").innerHTML = `
-      <div class="fgrid">
-        <div class="fg full"><label>Label Name *</label><input type="text" class="fi" id="cfgName" value="${item.label || item.name || ""}"/></div>
-        <div class="fg"><label>Color</label>
-          <select class="fi" id="cfgColor" onchange="slPreviewColor(this.value)">
-            <option value="#2563eb" ${item.color === "#2563eb" ? "selected" : ""}>● Blue — In Use / Active</option>
-            <option value="#059669" ${item.color === "#059669" ? "selected" : ""}>● Green — Operational / Good</option>
-            <option value="#d97706" ${item.color === "#d97706" ? "selected" : ""}>● Amber — Maintenance / Warning</option>
-            <option value="#dc2626" ${item.color === "#dc2626" ? "selected" : ""}>● Red — Faulty / Critical</option>
-            <option value="#7c3aed" ${item.color === "#7c3aed" ? "selected" : ""}>● Purple — In Storage</option>
-            <option value="#0891b2" ${item.color === "#0891b2" ? "selected" : ""}>● Teal — Deployed / Available</option>
-            <option value="#db2777" ${item.color === "#db2777" ? "selected" : ""}>● Pink — Pending / On Hold</option>
-            <option value="#6b7280" ${item.color === "#6b7280" ? "selected" : ""}>● Grey — Inactive / Retired</option>
-            <option value="#ea580c" ${item.color === "#ea580c" ? "selected" : ""}>● Orange — Needs Attention</option>
-            <option value="#166534" ${item.color === "#166534" ? "selected" : ""}>● Dark Green — Verified / Certified</option>
-          </select>
-        </div>
-        <div class="fg"><label>Type</label>
-          <select class="fi" id="cfgStatusType">
-            <option value="deployable" ${item.type === "deployable" ? "selected" : ""}>Deployable</option>
-            <option value="pending" ${item.type === "pending" ? "selected" : ""}>Pending</option>
-            <option value="undeployable" ${item.type === "undeployable" ? "selected" : ""}>Undeployable</option>
-            <option value="archived" ${item.type === "archived" ? "selected" : ""}>Archived</option>
-          </select>
-        </div>
-        <div class="fg full">
-          <div id="slColorPreview" style="display:flex;align-items:center;gap:10px;padding:10px 14px;background:var(--bg);border:1px solid var(--border);border-radius:var(--rsm)">
-            <span id="slColorDot" style="width:14px;height:14px;border-radius:50%;background:${item.color || "#2563eb"};flex-shrink:0;display:inline-block"></span>
-            <span id="slColorLabel" style="font-size:12px;font-weight:600;color:${item.color || "#2563eb"}">${item.color || "#2563eb"}</span>
-            <span id="slColorHex" style="font-size:11px;font-family:var(--mono);color:var(--muted);margin-left:auto">${item.color || "#2563eb"}</span>
-          </div>
-        </div>
-        <div class="fg full">
-          <div id="slDefaultRow" onclick="slToggleDefault()"
-            style="display:flex;align-items:center;gap:12px;padding:12px 14px;background:${(item.isDefault || item.is_default) ? "var(--green-lt)" : "var(--bg)"};border:1px solid ${(item.isDefault || item.is_default) ? "var(--green-bd)" : "var(--border)"};border-radius:var(--rsm);cursor:pointer;transition:all .15s;user-select:none">
-            <div id="slDefaultCheck"
-              style="width:18px;height:18px;border-radius:4px;border:2px solid ${(item.isDefault || item.is_default) ? "var(--green)" : "var(--border)"};background:${(item.isDefault || item.is_default) ? "var(--green)" : "var(--surface)"};display:grid;place-items:center;flex-shrink:0;transition:all .15s">
-              ${(item.isDefault || item.is_default) ? '<i class="ti ti-check" style="font-size:11px;color:#fff"></i>' : ""}
-            </div>
-            <div>
-              <div style="font-size:13px;font-weight:600;color:var(--text)">Set as default status</div>
-              <div style="font-size:11px;color:var(--muted);margin-top:2px">New assets will use this status automatically</div>
-            </div>
-            <span id="slDefaultBadge" style="display:${(item.isDefault || item.is_default) ? "inline-flex" : "none"};margin-left:auto" class="badge b-active"><i class="ti ti-star-filled"></i> Default</span>
-          </div>
-        </div>
-      </div>`;
-        window._slIsDefault = !!(item.isDefault || item.is_default);
-        document.getElementById("cfgSaveBtn").onclick = async () => {
-          const n = document.getElementById("cfgName")?.value.trim();
-          if (!n) { toast("Label name is required", "error"); return; }
-          const res = await API.put(`/status-labels/${id}/`, {
-            label: n, color: document.getElementById("cfgColor").value,
-            type: document.getElementById("cfgStatusType").value,
-            isDefault: window._slIsDefault, is_default: window._slIsDefault,
-          });
-          if (res) { toast(`Status label "${n}" updated`, "success"); closeOv("cfgOv"); loadStatusLabels(); }
-          else toast("Update failed", "error");
-        };
-        openOv("cfgOv");
-
+        if (item) slOpenForm(item);
       } else if (type === "am") {
         const item = CFG.assetModels.find(x => String(x.id) === String(id));
-        if (!item) return;
-        document.getElementById("cfgTitle").textContent = "Edit Asset Model";
-        document.getElementById("cfgSub").textContent = "Update this asset model";
-        document.getElementById("cfgIcoI").className = "ti ti-cube";
-        document.getElementById("cfgBody").innerHTML = `
-      <div class="fgrid">
-        <div class="fg full"><label>Model Name *</label><input type="text" class="fi" id="cfgName" value="${item.name || ""}"/></div>
-        <div class="fg"><label>Manufacturer</label>
-          <select class="fi" id="cfgAmManufacturer">
-            <option value="">— Select manufacturer —</option>
-            ${CFG.manufacturers.map(m => `<option value="${m.id}" ${String(item.manufacturer) === String(m.id) ? "selected" : ""}>${m.name}</option>`).join("")}
-          </select>
-        </div>
-        <div class="fg"><label>Category</label>
-          <select class="fi" id="cfgAmCategory">
-            <option value="">— Select category —</option>
-            ${CFG.categories.map(c => `<option value="${c.id}" ${String(item.category) === String(c.id) ? "selected" : ""}>${c.name}</option>`).join("")}
-          </select>
-        </div>
-        <div class="fg full"><label>End of Life (EOL) Date</label><input type="date" class="fi" id="cfgEol" value="${item.eol || ""}"/></div>
-      </div>`;
-        document.getElementById("cfgSaveBtn").onclick = async () => {
-          const n = document.getElementById("cfgName")?.value.trim();
-          if (!n) { toast("Model name is required", "error"); return; }
-          const res = await API.put(`/asset-models/${id}/`, {
-            name: n,
-            manufacturer: document.getElementById("cfgAmManufacturer").value || null,
-            category: document.getElementById("cfgAmCategory").value || null,
-            eol: document.getElementById("cfgEol").value || null,
-          });
-          if (res) { toast(`Asset model "${n}" updated`, "success"); closeOv("cfgOv"); loadAssetModels(); }
-          else toast("Update failed", "error");
-        };
-        openOv("cfgOv");
-
+        if (item) amOpenForm(item);
       } else if (type === "mfg") {
         const item = CFG.manufacturers.find(x => String(x.id) === String(id));
         if (!item) return;
@@ -12661,11 +12389,13 @@ function clearApiCache() {
         document.getElementById("cfgSaveBtn").onclick = async () => {
           const n = document.getElementById("cfgName")?.value.trim();
           if (!n) { toast("Location name required", "error"); return; }
-          const res = await API.put(`/locations/${id}/`, {
+          const locPayload = {
             name: n, parent: document.getElementById("cfgParent").value.trim(),
             address: document.getElementById("cfgAddress").value.trim(),
             currency: document.getElementById("cfgLocCurrency").value,
-          });
+          };
+          if (isFacilityScoped()) { locPayload.facility = getFacilityId(CURRENT_USER_FACILITY_ID); locPayload.Facility = locPayload.facility; }
+          const res = await API.put(`/locations/${id}/`, locPayload);
           if (res) { toast(`Location "${n}" updated`, "success"); closeOv("cfgOv"); loadLocations(); }
           else toast("Update failed", "error");
         };
@@ -12841,6 +12571,9 @@ function clearApiCache() {
           let val = v ?? "—";
           if (val === "" || val === null) val = "—";
           if (typeof v === "boolean") val = v ? "Yes" : "No";
+          if (type === "am" && (k === "manufacturer" || k === "category")) {
+            val = refName(v, k === "manufacturer" ? CFG.manufacturers : CFG.categories) || "—";
+          }
           if ((k === "isDefault" || k === "is_default") && v) val = `<span class="badge b-active"><i class="ti ti-star-filled"></i> Default</span>`;
           if (k === "color" && v) val = `<span class="color-dot" style="background:${v};display:inline-block;margin-right:6px;vertical-align:middle"></span>${v}`;
           const lbl = k.replace(/_/g, " ").replace(/\b\w/g, l => l.toUpperCase());
@@ -12876,6 +12609,498 @@ function clearApiCache() {
       }
       toast(subcategory ? `Subcategory "${subcategory.name}" deleted.` : "Item removed.", "success");
       await RELOAD_AFTER_DELETE[type]?.(id);
+    }
+
+
+    // ===================== SETTINGS HELPERS =====================
+    function nameTaken(list, name, ignoreId, getName = x => x.name) {
+      return list.some(x => String(x.id) !== String(ignoreId ?? "") &&
+        String(getName(x) || "").trim().toLowerCase() === name.toLowerCase());
+    }
+    function refName(value, list) {
+      if (value && typeof value === "object") return value.name || "";
+      if (value === null || value === undefined || value === "") return "";
+      const hit = list.find(x => String(x.id) === String(value) || x.name === value);
+      return hit?.name || (/^\d+$/.test(String(value)) ? "" : String(value));
+    }
+    function refId(value, list) {
+      if (value && typeof value === "object") return String(value.id ?? "");
+      const hit = list.find(x => String(x.id) === String(value) || x.name === value);
+      return hit ? String(hit.id) : "";
+    }
+
+    // ===================== CUSTOM FIELDS =====================
+    const CF_TYPES = ["Text", "Number", "Date", "Checkbox", "Dropdown", "URL"];
+    const CF_APPLIES = ["All", "Assets", "Components", "Consumables", "Accessories"];
+
+    function cfNormalize(f) {
+      return {
+        id: f.id,
+        name: f.name || "",
+        type: f.field_type || f.type || "Text",
+        appliesTo: f.applies_to || f.appliesTo || "All",
+        required: !!(f.required ?? f.is_required),
+        options: Array.isArray(f.options) ? f.options.join(", ") : (f.options || ""),
+      };
+    }
+
+    function cfFormHtml(f = {}) {
+      const opts = (list, cur) => list.map(v =>
+        `<option value="${v}" ${String(cur).toLowerCase() === v.toLowerCase() ? "selected" : ""}>${v}</option>`).join("");
+      return `
+      <div class="fgrid">
+        <div class="fg full"><label>Field Name *</label><input type="text" class="fi" id="cfgName" value="${escapeRoleText(f.name || "")}" placeholder="e.g. MAC Address"/></div>
+        <div class="fg"><label>Field Type</label><select class="fi" id="cfgFieldType" onchange="cfToggleOptions()">${opts(CF_TYPES, f.type || "Text")}</select></div>
+        <div class="fg"><label>Applies To</label><select class="fi" id="cfgAppliesTo">${opts(CF_APPLIES, f.appliesTo || "All")}</select></div>
+        <div class="fg full" id="cfgOptionsWrap" style="display:none"><label>Dropdown options * (comma separated)</label><input type="text" class="fi" id="cfgOptions" value="${escapeRoleText(f.options || "")}" placeholder="Option 1, Option 2, Option 3"/></div>
+        <div class="fg full" style="display:flex;align-items:center;gap:12px;padding:10px 0">
+          <input type="checkbox" id="cfgRequired" ${f.required ? "checked" : ""} style="width:16px;height:16px;accent-color:var(--blue);cursor:pointer"/>
+          <label for="cfgRequired" style="font-size:13px;font-weight:500;color:var(--text);text-transform:none;letter-spacing:0;cursor:pointer">Required field</label>
+        </div>
+      </div>`;
+    }
+
+    function cfToggleOptions() {
+      const wrap = document.getElementById("cfgOptionsWrap");
+      if (wrap) wrap.style.display = document.getElementById("cfgFieldType").value === "Dropdown" ? "" : "none";
+    }
+
+    function cfReadForm(ignoreId) {
+      const name = document.getElementById("cfgName")?.value.trim();
+      const type = document.getElementById("cfgFieldType").value;
+      const appliesTo = document.getElementById("cfgAppliesTo").value;
+      const required = document.getElementById("cfgRequired").checked;
+      const options = type === "Dropdown"
+        ? document.getElementById("cfgOptions").value.split(",").map(s => s.trim()).filter(Boolean) : [];
+      if (!name) { toast("Field name is required", "error"); return null; }
+      if (type === "Dropdown" && !options.length) { toast("Add at least one dropdown option", "error"); return null; }
+      if (CFG.customFields.some(f => {
+        const n = cfNormalize(f);
+        return String(f.id) !== String(ignoreId ?? "") && n.name.toLowerCase() === name.toLowerCase() && n.appliesTo === appliesTo;
+      })) {
+        toast("A field with that name already exists for this item type", "error"); return null;
+      }
+      return {
+        name, type, field_type: type, appliesTo, applies_to: appliesTo,
+        required, is_required: required, options: options.join(", "),
+      };
+    }
+
+    function cfOpenForm(item) {
+      if (!hasGlobalFacilityAccess()) { toast("Only Administrators and System Managers can manage shared asset settings.", "error"); return; }
+      document.getElementById("cfgTitle").textContent = item ? "Edit Custom Field" : "Add Custom Field";
+      document.getElementById("cfgSub").textContent = "Define an extra data field for asset records";
+      document.getElementById("cfgIcoI").className = "ti ti-forms";
+      document.getElementById("cfgBody").innerHTML = cfFormHtml(item ? cfNormalize(item) : {});
+      cfToggleOptions();
+      document.getElementById("cfgSaveBtn").onclick = async () => {
+        const payload = cfReadForm(item?.id); if (!payload) return;
+        const res = item ? await API.put(`/custom-fields/${item.id}/`, payload) : await CustomFieldAPI.create(payload);
+        if (!res) { toast(API.lastError || "Could not save custom field", "error"); return; }
+        toast(`Custom field "${payload.name}" ${item ? "updated" : "added"}`, "success");
+        closeOv("cfgOv");
+        loadCustomFields();
+      };
+      openOv("cfgOv");
+    }
+    function cfAdd() { cfOpenForm(null); }
+
+    function renderCustomFields() {
+      const b = document.getElementById("cf-body"); if (!b) return;
+      b.innerHTML = CFG.customFields.length ? CFG.customFields.map(raw => {
+        const f = cfNormalize(raw);
+        return `<tr>
+          <td style="font-weight:600">${escapeRoleText(f.name)}</td>
+          <td>${escapeRoleText(f.type)}</td>
+          <td>${escapeRoleText(f.appliesTo)}</td>
+          <td>${f.required ? '<span class="badge b-active"><i class="ti ti-check"></i> Yes</span>' : "—"}</td>
+          <td>${cfgActBtns(`cfEdit('cf','${f.id}')`, `cfDel('cf','${f.id}')`, `cfView('cf','${f.id}')`)}</td>
+        </tr>`;
+      }).join("") : emptyRow(5, "No custom fields defined");
+    }
+
+    // Extra fields on the asset form (dropdowns and checkboxes work)
+    async function renderExtraFields() {
+      const sk = document.getElementById("fmPageKey").value;
+      if (!CFG.customFields.length) CFG.customFields = asList(await CustomFieldAPI.getAll());
+      const cat = _categoriesCache.find(c => String(c.id) === document.getElementById("fmCategory").value)?.name || "";
+      const fields = CFG.customFields.map(cfNormalize)
+        .filter(f => ["all", sk].includes(f.appliesTo.toLowerCase()))
+        .map(f => ({ ...f, options: f.options.split(",").map(s => s.trim()).filter(Boolean) }));
+      if (/vehicle|fleet|motor|transport/i.test(cat))
+        FLEET_FIELDS.forEach(([name, type]) => { if (!fields.some(f => f.name === name)) fields.push({ name, type }); });
+      document.getElementById("fmExtra").innerHTML = fields.map(f => {
+        const v = _extraValues[f.name] ?? "";
+        const attrs = `data-extra="${escapeRoleText(f.name)}" data-required="${!!f.required}"`;
+        let input;
+        if (f.type === "Checkbox") {
+          input = `<input type="checkbox" ${attrs} ${v === true || v === "true" ? "checked" : ""}>`;
+        } else if (f.type === "Dropdown" && f.options?.length) {
+          input = `<select class="fi" ${attrs}><option value="">— Select —</option>${f.options.map(o =>
+            `<option ${String(v) === o ? "selected" : ""}>${escapeRoleText(o)}</option>`).join("")}</select>`;
+        } else {
+          const t = { Number: "number", Date: "date", URL: "url" }[f.type] || "text";
+          input = `<input class="fi" type="${t}" ${attrs} value="${escapeRoleText(v)}">`;
+        }
+        return `<div class="fg" style="margin-bottom:8px"><label>${escapeRoleText(f.name)}${f.required ? " *" : ""}</label>${input}</div>`;
+      }).join("");
+    }
+
+    // ===================== STATUS LABELS =====================
+    const SL_COLORS = [
+      ["#2563eb", "Blue — In Use / Active"], ["#059669", "Green — Operational / Good"],
+      ["#d97706", "Amber — Maintenance / Warning"], ["#dc2626", "Red — Faulty / Critical"],
+      ["#7c3aed", "Purple — In Storage"], ["#0891b2", "Teal — Deployed / Available"],
+      ["#db2777", "Pink — Pending / On Hold"], ["#6b7280", "Grey — Inactive / Retired"],
+      ["#ea580c", "Orange — Needs Attention"], ["#166534", "Dark Green — Verified / Certified"],
+    ];
+    const SL_TYPES = [["deployable", "Deployable"], ["pending", "Pending"], ["undeployable", "Undeployable"], ["archived", "Archived"]];
+
+    function slPreviewColor(hex) {
+      const label = (SL_COLORS.find(([h]) => h === hex) || [])[1] || "Custom color";
+      const dot = document.getElementById("slColorDot"), lbl = document.getElementById("slColorLabel"), hx = document.getElementById("slColorHex");
+      if (dot) dot.style.background = hex;
+      if (lbl) { lbl.textContent = label; lbl.style.color = hex; }
+      if (hx) hx.textContent = hex;
+    }
+
+    function slFormHtml(item = {}) {
+      const color = item.color || "#2563eb";
+      const type = String(item.type || "deployable").toLowerCase();
+      const colors = SL_COLORS.some(([h]) => h === color) ? SL_COLORS : [...SL_COLORS, [color, "Custom color"]];
+      return `
+      <div class="fgrid">
+        <div class="fg full"><label>Label Name *</label><input type="text" class="fi" id="cfgName" value="${escapeRoleText(item.label || item.name || "")}" placeholder="e.g. Decommissioned"/></div>
+        <div class="fg"><label>Color</label><select class="fi" id="cfgColor" onchange="slPreviewColor(this.value)">
+          ${colors.map(([h, l]) => `<option value="${h}" ${h === color ? "selected" : ""}>${escapeRoleText(l)}</option>`).join("")}</select></div>
+        <div class="fg"><label>Type</label><select class="fi" id="cfgStatusType">
+          ${SL_TYPES.map(([v, l]) => `<option value="${v}" ${v === type ? "selected" : ""}>${l}</option>`).join("")}</select></div>
+        <div class="fg full"><div style="display:flex;align-items:center;gap:10px;padding:10px 14px;background:var(--bg);border:1px solid var(--border);border-radius:var(--rsm)">
+          <span id="slColorDot" style="width:14px;height:14px;border-radius:50%;flex-shrink:0;display:inline-block"></span>
+          <span id="slColorLabel" style="font-size:12px;font-weight:600"></span>
+          <span id="slColorHex" style="font-size:11px;font-family:var(--mono);color:var(--muted);margin-left:auto"></span></div></div>
+        <div class="fg full">
+          <div id="slDefaultRow" onclick="slToggleDefault()" style="display:flex;align-items:center;gap:12px;padding:12px 14px;background:var(--bg);border:1px solid var(--border);border-radius:var(--rsm);cursor:pointer;transition:all .15s;user-select:none">
+            <div id="slDefaultCheck" style="width:18px;height:18px;border-radius:4px;border:2px solid var(--border);background:var(--surface);display:grid;place-items:center;flex-shrink:0;transition:all .15s"></div>
+            <div><div style="font-size:13px;font-weight:600;color:var(--text)">Set as default status</div>
+            <div style="font-size:11px;color:var(--muted);margin-top:2px">New assets will use this status automatically</div></div>
+            <span id="slDefaultBadge" style="display:none;margin-left:auto" class="badge b-active"><i class="ti ti-star-filled"></i> Default</span>
+          </div>
+        </div>
+      </div>`;
+    }
+
+    function slOpenForm(item) {
+      if (!hasGlobalFacilityAccess()) { toast("Only Administrators and System Managers can manage status labels.", "error"); return; }
+      document.getElementById("cfgTitle").textContent = item ? "Edit Status Label" : "Add Status Label";
+      document.getElementById("cfgSub").textContent = "Define a status label for categorising asset states";
+      document.getElementById("cfgIcoI").className = "ti ti-tags";
+      document.getElementById("cfgBody").innerHTML = slFormHtml(item || {});
+      window._slIsDefault = false;
+      if (item && (item.isDefault || item.is_default)) slToggleDefault();
+      slPreviewColor(document.getElementById("cfgColor").value);
+      document.getElementById("cfgSaveBtn").onclick = () => slSave(item?.id);
+      openOv("cfgOv");
+    }
+    function slAdd() { slOpenForm(null); }
+
+    async function slSave(id) {
+      const label = document.getElementById("cfgName")?.value.trim();
+      if (!label) { toast("Label name is required", "error"); return; }
+      const builtIn = ["active", "maintenance", "inactive", "in storage"].includes(label.toLowerCase());
+      if (builtIn || nameTaken(CFG.statusLabels, label, id, s => s.label || s.name)) {
+        toast("A status with that name already exists", "error"); return;
+      }
+      const isDefault = !!window._slIsDefault;
+      const payload = {
+        label, name: label,
+        color: document.getElementById("cfgColor").value,
+        type: document.getElementById("cfgStatusType").value,
+        isDefault, is_default: isDefault,
+      };
+      const res = id ? await API.put(`/status-labels/${id}/`, payload) : await StatusLabelAPI.create(payload);
+      if (!res) { toast(API.lastError || "Could not save status label", "error"); return; }
+      if (isDefault) {   // only one default at a time
+        const savedId = res.id || id;
+        for (const o of CFG.statusLabels.filter(x => String(x.id) !== String(savedId) && (x.isDefault || x.is_default))) {
+          await API.put(`/status-labels/${o.id}/`, { label: o.label || o.name, name: o.label || o.name, color: o.color, type: o.type, isDefault: false, is_default: false });
+        }
+      }
+      toast(`Status label "${label}" ${id ? "updated" : "added"}`, "success");
+      closeOv("cfgOv");
+      loadStatusLabels();
+    }
+
+    function renderStatusLabels() {
+      const b = document.getElementById("sl-body"); if (!b) return;
+      b.innerHTML = CFG.statusLabels.length ? CFG.statusLabels.map(s => `<tr>
+        <td><div style="display:flex;align-items:center;gap:8px"><span class="color-dot" style="background:${escapeRoleText(s.color)}"></span><strong>${escapeRoleText(s.label || s.name)}</strong></div></td>
+        <td><span style="width:20px;height:20px;border-radius:4px;background:${escapeRoleText(s.color)};display:inline-block;border:1px solid rgba(0,0,0,.1)"></span></td>
+        <td style="color:var(--muted);font-size:12px">${escapeRoleText(s.type || "")}</td>
+        <td>${(s.isDefault || s.is_default) ? '<span class="badge b-active"><i class="ti ti-star-filled"></i> Default</span>' : "—"}</td>
+        <td>${cfgActBtns(`cfEdit('sl','${s.id}')`, `cfDel('sl','${s.id}')`, `cfView('sl','${s.id}')`)}</td>
+      </tr>`).join("") : emptyRow(5, "No status labels");
+    }
+
+    async function ensureStatusLabels() {
+      if (!CFG.statusLabels.length) CFG.statusLabels = asList(await StatusLabelAPI.getAll());
+    }
+    function statusFilterOptions() {
+      const names = new Set(["Active", "Maintenance", "Inactive", "In Storage",
+        ...CFG.statusLabels.map(s => s.label || s.name).filter(Boolean)]);
+      return [...names].map(n => `<option>${escapeRoleText(n)}</option>`).join("");
+    }
+
+    // ===================== ASSET MODELS =====================
+    async function loadAssetModels() {
+      const b = document.getElementById("am-body"); if (!b) return;
+      b.innerHTML = loadingRow(6);
+      const [models, mfgs, cats] = await Promise.all([
+        fetchListSafe(() => AssetModelAPI.getAll(), "asset models"),
+        CFG.manufacturers.length ? CFG.manufacturers : fetchListSafe(() => ManufacturerAPI.getAll(), "manufacturers"),
+        CFG.categories.length ? CFG.categories : fetchListSafe(() => CategoryAPI.getAll(), "categories"),
+      ]);
+      CFG.assetModels = models; CFG.manufacturers = mfgs; CFG.categories = cats;
+      renderAssetModels();
+    }
+
+    function renderAssetModels() {
+      const b = document.getElementById("am-body"); if (!b) return;
+      b.innerHTML = CFG.assetModels.length ? CFG.assetModels.map(m => {
+        const mfg = m.manufacturer_name || refName(m.manufacturer, CFG.manufacturers);
+        const cat = m.category_name || refName(m.category, CFG.categories);
+        return `<tr>
+          <td style="font-weight:600">${escapeRoleText(m.name)}</td>
+          <td>${escapeRoleText(mfg)}</td>
+          <td>${cat ? `<span class="badge b-info">${escapeRoleText(cat)}</span>` : ""}</td>
+          <td style="font-family:var(--mono);font-size:11px;color:var(--muted)">${escapeRoleText(m.eol || m.eol_date || "—")}</td>
+          <td><span class="badge b-teal">${m.assets ?? 0}</span></td>
+          <td>${cfgActBtns(`cfEdit('am','${m.id}')`, `cfDel('am','${m.id}')`, `cfView('am','${m.id}')`)}</td>
+        </tr>`;
+      }).join("") : emptyRow(6, "No models registered");
+    }
+
+    async function amOpenForm(item) {
+      if (!hasGlobalFacilityAccess()) { toast("Only Administrators and System Managers can manage asset models.", "error"); return; }
+      if (!CFG.manufacturers.length) CFG.manufacturers = await fetchListSafe(() => ManufacturerAPI.getAll(), "manufacturers");
+      if (!CFG.categories.length) CFG.categories = await fetchListSafe(() => CategoryAPI.getAll(), "categories");
+      const mfgId = refId(item?.manufacturer, CFG.manufacturers);
+      const catId = refId(item?.category, CFG.categories);
+      document.getElementById("cfgTitle").textContent = item ? "Edit Asset Model" : "Add Asset Model";
+      document.getElementById("cfgSub").textContent = "Register a specific hardware or software model";
+      document.getElementById("cfgIcoI").className = "ti ti-cube";
+      document.getElementById("cfgBody").innerHTML = `
+      <div class="fgrid">
+        <div class="fg full"><label>Model Name *</label><input type="text" class="fi" id="cfgName" value="${escapeRoleText(item?.name || "")}" placeholder="e.g. Latitude 5520"/></div>
+        <div class="fg"><label>Manufacturer</label><select class="fi" id="cfgAmManufacturer"><option value="">— Select manufacturer —</option>
+          ${CFG.manufacturers.map(m => `<option value="${m.id}" ${String(m.id) === mfgId ? "selected" : ""}>${escapeRoleText(m.name)}</option>`).join("")}</select></div>
+        <div class="fg"><label>Category</label><select class="fi" id="cfgAmCategory"><option value="">— Select category —</option>
+          ${CFG.categories.map(c => `<option value="${c.id}" ${String(c.id) === catId ? "selected" : ""}>${escapeRoleText(c.name)}</option>`).join("")}</select></div>
+        <div class="fg full"><label>End of Life (EOL) Date</label><input type="date" class="fi" id="cfgEol" value="${escapeRoleText(item?.eol || item?.eol_date || "")}"/></div>
+      </div>`;
+      document.getElementById("cfgSaveBtn").onclick = async () => {
+        const name = document.getElementById("cfgName").value.trim();
+        if (!name) { toast("Model name is required", "error"); return; }
+        const manufacturer = document.getElementById("cfgAmManufacturer").value || null;
+        if (CFG.assetModels.some(m => String(m.id) !== String(item?.id ?? "") &&
+          String(m.name).toLowerCase() === name.toLowerCase() &&
+          refId(m.manufacturer, CFG.manufacturers) === String(manufacturer || ""))) {
+          toast("That model already exists for this manufacturer", "error"); return;
+        }
+        const eol = document.getElementById("cfgEol").value || null;
+        const payload = { name, manufacturer, category: document.getElementById("cfgAmCategory").value || null, eol, eol_date: eol };
+        const res = item ? await API.put(`/asset-models/${item.id}/`, payload) : await AssetModelAPI.create(payload);
+        if (!res) { toast(API.lastError || "Could not save asset model", "error"); return; }
+        toast(`Asset model "${name}" ${item ? "updated" : "added"}`, "success");
+        closeOv("cfgOv");
+        loadAssetModels();
+      };
+      openOv("cfgOv");
+    }
+    function amAdd() { amOpenForm(null); }
+
+    // Model suggestions on the asset form
+    async function fillModelList() {
+      if (!CFG.assetModels.length) CFG.assetModels = asList(await AssetModelAPI.getAll());
+      const list = document.getElementById("fmModelList");
+      if (list) list.innerHTML = CFG.assetModels.map(m => `<option value="${escapeRoleText(m.name)}"></option>`).join("");
+    }
+    function onModelPicked() {
+      const v = document.getElementById("fmModel").value.trim().toLowerCase();
+      const m = CFG.assetModels.find(x => String(x.name).toLowerCase() === v);
+      if (!m) return;
+      const mfg = m.manufacturer_name || refName(m.manufacturer, [..._manufacturersCache, ...CFG.manufacturers]);
+      const sel = document.getElementById("fmManufacturer");
+      if (mfg && sel && [...sel.options].some(o => o.value === mfg)) sel.value = mfg;
+    }
+
+    // ===================== SERVICE REQUESTS (facility level) =====================
+    const SR_TYPES = [
+      ["user_deletion", "Delete a user"], ["user_access", "Change a user's role or access"],
+      ["password_reset", "Reset a user's password"], ["department", "Add or change a department"],
+      ["location", "Add or change a location"], ["inventory_fix", "Correct or delete an inventory record"],
+      ["transfer_issue", "Problem with a transfer"], ["other", "Other"],
+    ];
+    const SR_STATUS = {
+      open: ["Open", "b-info"], escalated: ["Escalated", "b-warning"], approved: ["Approved", "b-active"],
+      rejected: ["Rejected", "b-inactive"], completed: ["Completed", "b-teal"], cancelled: ["Cancelled", "b-storage"],
+    };
+    const SR_PRIORITY = { Urgent: "b-critical", High: "b-warning", Medium: "b-info", Low: "b-low" };
+    let _srRows = [], _srTab = "mine", _srFilter = "";
+
+    const srKey = r => String(r.status || "open").toLowerCase();
+    const srRef = r => `SR-${String(r.id).padStart(3, "0")}`;
+    const srMe = () => String(getActivityUser().actor || "").toLowerCase();
+    const srRequester = r => String(r.requested_by_email || r.requested_by || "").toLowerCase();
+    const srTypeLabel = r => (SR_TYPES.find(t => t[0] === r.type) || [])[1] || r.type_label || r.type || "—";
+    const srIsLeadRole = role => FACILITY_LEAD_ROLES.includes(String(role || "").trim().toLowerCase().replace(/[_-]+/g, " ").replace(/\s+/g, " "));
+
+    // What the signed-in person may do with a request
+    function srCan(r) {
+      const own = srRequester(r) === srMe(), s = srKey(r);
+      const admin = hasGlobalFacilityAccess(), lead = isFacilityLead();
+      const fromLead = srIsLeadRole(r.requested_by_role);
+      return {
+        own,
+        respond: !own && ((admin && ["open", "escalated"].includes(s)) || (lead && s === "open" && !fromLead)),
+        escalate: lead && !admin && !own && s === "open" && !fromLead,
+        complete: !own && s === "approved" && (admin || lead),
+        cancel: own && s === "open",
+      };
+    }
+
+    async function renderServiceRequests() {
+      const root = document.getElementById("sr-root"); if (!root) return;
+      const data = await API.get("/service-requests/");
+      if (data === null) {
+        root.innerHTML = `<div class="empty-td"><i class="ti ti-alert-circle"></i>Could not load service requests. Check your connection and try again.</div>`;
+        return;
+      }
+      _srRows = asList(data).sort((a, b) => Number(b.id) - Number(a.id));
+      drawServiceRequests();
+    }
+
+    function drawServiceRequests() {
+      const root = document.getElementById("sr-root"); if (!root) return;
+      const reviewer = hasGlobalFacilityAccess() || isFacilityLead();
+      if (!reviewer) _srTab = "mine";
+      const mine = _srRows.filter(r => srCan(r).own);
+      const others = _srRows.filter(r => !srCan(r).own);
+      const waiting = others.filter(r => srCan(r).respond).length;
+      const list = (_srTab === "review" ? others : mine).filter(r => !_srFilter || srKey(r) === _srFilter);
+      const statusOpts = Object.entries(SR_STATUS).map(([k, [l]]) => `<option value="${k}" ${_srFilter === k ? "selected" : ""}>${l}</option>`).join("");
+
+      root.innerHTML = `
+      <div style="display:flex;justify-content:flex-end;margin-bottom:14px">
+        <button class="btn btn-primary btn-sm" data-keep onclick="newServiceRequest()"><i class="ti ti-plus"></i> New Request</button>
+      </div>
+      <div class="panel">
+        <div class="subtype-tabs" role="tablist">
+          <div class="subtype-tab ${_srTab === "mine" ? "active" : ""}" onclick="setSrTab('mine')"><i class="ti ti-user"></i>My Requests (${mine.length})</div>
+          ${reviewer ? `<div class="subtype-tab ${_srTab === "review" ? "active" : ""}" onclick="setSrTab('review')"><i class="ti ti-inbox"></i>To Review${waiting ? ` <span class="nav-badge red">${waiting}</span>` : ""}</div>` : ""}
+        </div>
+        <div class="fbar">
+          <div class="sw"><i class="ti ti-search"></i><input type="text" placeholder="Search requests…" oninput="searchPanelTable(this)" autocomplete="off"></div>
+          <select class="fsel" onchange="_srFilter=this.value;drawServiceRequests()"><option value="">All statuses</option>${statusOpts}</select>
+        </div>
+        <div style="overflow-x:auto"><table>
+          <thead><tr><th>Ref</th><th>Type</th><th>Subject</th>${_srTab === "review" ? "<th>Requested by</th>" : ""}<th>Priority</th><th>Status</th><th>Date</th><th>Actions</th></tr></thead>
+          <tbody>${list.map(r => {
+            const [label, cls] = SR_STATUS[srKey(r)] || [r.status, "b-info"];
+            const can = srCan(r);
+            const needsMe = can.respond || can.complete;
+            return `<tr>
+              <td style="font-family:var(--mono);font-size:11px">${srRef(r)}</td>
+              <td>${escapeRoleText(srTypeLabel(r))}</td>
+              <td style="font-weight:600;max-width:240px">${escapeRoleText(r.subject)}</td>
+              ${_srTab === "review" ? `<td><div class="person-cell"><div class="person-name">${escapeRoleText(r.requested_by_name || r.requested_by_email)}</div><div class="person-title">${escapeRoleText(r.requested_by_role || "")}</div></div></td>` : ""}
+              <td><span class="badge ${SR_PRIORITY[r.priority] || "b-info"}">${escapeRoleText(r.priority || "Medium")}</span></td>
+              <td><span class="badge ${cls}">${label}</span></td>
+              <td style="font-family:var(--mono);font-size:11px;color:var(--muted)">${fmtDay(r.created_at)}</td>
+              <td><button class="btn ${needsMe ? "btn-primary" : "btn-ghost"} btn-xs" data-keep onclick="openServiceRequest(${r.id})">${needsMe ? "Review" : "View"}</button></td>
+            </tr>`;
+          }).join("") || emptyRow(_srTab === "review" ? 8 : 7, _srTab === "review" ? "Nothing to review" : "You have not sent any requests yet")}</tbody>
+        </table></div>
+      </div>`;
+    }
+
+    function setSrTab(tab) { _srTab = tab; drawServiceRequests(); }
+
+    function newServiceRequest() {
+      askForm("New Service Request", [
+        { id: "type", label: "What do you need?", type: "select", options: SR_TYPES.map(t => [t[0], t[1]]), required: true },
+        { id: "subject", label: "Subject", required: true },
+        { id: "related", label: "Related user or record (email, asset name, department…)" },
+        { id: "priority", label: "Priority", type: "select", options: ["Low", "Medium", "High", "Urgent"].map(v => [v, v]) },
+        { id: "description", label: "Explain the request and why", type: "textarea", required: true },
+      ], v => { _srTab = "mine"; return postAction("/service-requests/", v, "Request sent", renderServiceRequests); });
+    }
+
+    function ensureSrModal() {
+      if (document.getElementById("srOv")) return;
+      const o = document.createElement("div");
+      o.className = "ov"; o.id = "srOv";
+      o.setAttribute("onclick", "bgClose(event,'srOv')");
+      o.innerHTML = `<div class="modal"><div class="mhd"><div class="mhd-l">
+          <div class="m-ico" style="background:var(--blue-lt)"><i class="ti ti-clipboard-list" style="color:var(--blue)"></i></div>
+          <div><div class="m-title" id="srTitle">Request</div><div class="m-sub" id="srSub"></div></div></div>
+          <button class="close-btn" onclick="closeOv('srOv')"><i class="ti ti-x"></i></button></div>
+        <div class="mbody" id="srBody"></div></div>`;
+      document.body.appendChild(o);
+    }
+
+    function openServiceRequest(id) {
+      const r = _srRows.find(x => String(x.id) === String(id)); if (!r) return;
+      ensureSrModal();
+      const can = srCan(r);
+      const [label, cls] = SR_STATUS[srKey(r)] || [r.status, "b-info"];
+      document.getElementById("srTitle").textContent = `${srRef(r)} · ${r.subject}`;
+      document.getElementById("srSub").innerHTML = `<span class="badge ${cls}">${label}</span>`;
+      const row = (l, v) => `<div class="vi full"><div class="vi-lbl">${l}</div><div class="vi-val">${v || "—"}</div></div>`;
+      const history = (r.history || []).map(h => `
+        <div style="padding:8px 0;border-bottom:1px solid var(--border-light);font-size:12px">
+          <strong>${escapeRoleText(h.action)}</strong> by ${escapeRoleText(h.by)}${h.role ? ` (${escapeRoleText(h.role)})` : ""}
+          <span style="color:var(--muted);font-family:var(--mono);font-size:11px"> · ${fmtDay(h.at)}</span>
+          ${h.remarks ? `<div style="color:var(--muted);margin-top:2px">${escapeRoleText(h.remarks)}</div>` : ""}</div>`).join("");
+
+      let actions = "";
+      if (can.respond || can.complete || can.cancel) {
+        actions = `<div style="margin-top:16px;padding-top:14px;border-top:1px solid var(--border)">
+          <div class="fg"><label>${can.cancel ? "Reason (optional)" : "Your response"}</label><textarea class="fi" id="sr-remarks" placeholder="${can.respond ? "Explain your decision. Required when rejecting." : "Add a note…"}"></textarea></div>
+          ${can.respond ? `<div style="font-size:11px;color:var(--muted);margin-top:6px">Approving records your decision. Then make the change yourself (for example in User Access) and mark the request completed.</div>` : ""}
+          <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px">
+            ${can.respond ? `<button class="btn btn-success btn-sm" data-keep onclick="srAct(${r.id},'approve')"><i class="ti ti-check"></i> Approve</button>
+            <button class="btn btn-danger btn-sm" data-keep onclick="srAct(${r.id},'reject')"><i class="ti ti-x"></i> Reject</button>` : ""}
+            ${can.escalate ? `<button class="btn btn-ghost btn-sm" onclick="srAct(${r.id},'escalate')"><i class="ti ti-arrow-up-right"></i> Escalate to Admin</button>` : ""}
+            ${can.complete ? `<button class="btn btn-primary btn-sm" data-keep onclick="srAct(${r.id},'complete')"><i class="ti ti-circle-check"></i> Mark completed</button>` : ""}
+            ${can.cancel ? `<button class="btn btn-ghost btn-sm" onclick="srAct(${r.id},'cancel')"><i class="ti ti-ban"></i> Cancel request</button>` : ""}
+          </div></div>`;
+      }
+
+      document.getElementById("srBody").innerHTML = `<div class="vg">
+        ${row("Type", escapeRoleText(srTypeLabel(r)))}
+        ${row("Priority", `<span class="badge ${SR_PRIORITY[r.priority] || "b-info"}">${escapeRoleText(r.priority || "Medium")}</span>`)}
+        ${row("Requested by", escapeRoleText(`${r.requested_by_name || r.requested_by_email || ""}${r.requested_by_role ? " · " + r.requested_by_role : ""}`))}
+        ${row("Facility", escapeRoleText(r.facility_name))}
+        ${row("Related to", escapeRoleText(r.related))}
+        ${row("Submitted", fmtDay(r.created_at))}
+        ${row("Details", escapeRoleText(r.description))}
+        ${r.remarks ? row("Response", escapeRoleText(r.remarks) + (r.reviewed_by_name ? ` <span style="color:var(--muted)">— ${escapeRoleText(r.reviewed_by_name)}</span>` : "")) : ""}
+      </div>
+      ${history ? `<div style="margin-top:14px"><div class="sf-label" style="margin-bottom:4px">History</div>${history}</div>` : ""}
+      ${actions}`;
+      openOv("srOv");
+    }
+
+    async function srAct(id, action) {
+      const remarks = document.getElementById("sr-remarks")?.value.trim() || "";
+      if (action === "reject" && !remarks) { toast("Give a reason so the requester knows why.", "error"); return; }
+      const done = { approve: "Request approved", reject: "Request rejected", escalate: "Sent to the administrators", complete: "Marked completed", cancel: "Request cancelled" };
+      const res = await API.post(`/service-requests/${id}/${action}/`, { remarks });
+      if (!res) { toast(API.lastError || "Could not update the request.", "error"); return; }
+      toast(done[action], "success");
+      closeOv("srOv");
+      renderServiceRequests();
     }
 
     // ===================== PROFILE =====================
@@ -13141,7 +13366,7 @@ function clearApiCache() {
       else toast("Resolve failed", "error");
     }
 
-    function openMaintModal(type, editId) {
+    async function openMaintModal(type, editId) {
       if ((type === "schedule" || editId) && !canManageMaintenance()) {
         toast("Only the Facility In-Charge or a system administrator can manage scheduled maintenance and existing requests.", "error");
         return;
@@ -13156,6 +13381,20 @@ function clearApiCache() {
       document.getElementById("maintDurationFG").style.display = isReq ? "none" : "";
       ["maintAsset", "maintIssue", "maintAssigned", "maintDuration", "maintReporter", "maintNotes"].forEach(id => { document.getElementById(id).value = ""; });
       document.getElementById("maintPriority").value = "Medium";
+      let assets = asList(await AssetAPI.getAll("?page_size=9999"));
+      if (isFacilityScoped()) assets = assets.filter(a => recordMatchesCurrentFacility(a, "assets"));
+      const sel = document.getElementById("maintAsset");
+      sel.replaceChildren(new Option("— Select asset —", ""), ...assets.map(a => new Option(`${a.name} (${a.engraving_no || a.serial || "—"})`, a.id)));
+      if (editId) {
+        const rows = asList(await (isReq ? MaintenanceAPI.getRequests() : MaintenanceAPI.getScheduled()));
+        const r = rows.find(x => String(x.id) === String(editId)) || {};
+        const set = (id, v) => { if (v) document.getElementById(id).value = v; };
+        set("maintAsset", r.asset_id || assets.find(a => a.name === r.asset)?.id);
+        set("maintIssue", r.issue || r.service); set("maintAssigned", r.assigned);
+        set("maintDuration", r.duration); set("maintReporter", r.reporter);
+        set("maintNotes", r.notes); set("maintPriority", r.priority);
+        set("maintDate", r.date || r.reported); set("maintStatus", r.status);
+      }
       openOv("maintOv");
     }
 
@@ -13166,11 +13405,13 @@ function clearApiCache() {
         toast("You don't have permission to change this maintenance record.", "error");
         return;
       }
-      const asset = document.getElementById("maintAsset").value.trim();
-      if (!asset) { toast("Asset name is required", "error"); return; }
+      const sel = document.getElementById("maintAsset");
+      const assetId = sel.value;
+      if (!assetId) { toast("Select an asset", "error"); return; }
+      const asset = sel.options[sel.selectedIndex].text.replace(/ \([^()]*\)$/, "");
 
       const payload = {
-        asset, issue: document.getElementById("maintIssue").value.trim(),
+        asset, asset_id: Number(assetId), issue: document.getElementById("maintIssue").value.trim(),
         priority: document.getElementById("maintPriority").value,
         date: document.getElementById("maintDate").value,
         assigned: document.getElementById("maintAssigned").value.trim(),
@@ -13408,7 +13649,7 @@ function clearApiCache() {
           th, td { border: 1px solid #ddd; padding: 6px 8px; text-align: left; }
           th { background: #f4f4f4; font-weight: 700; }
           @media print { button { display: none; } }
-        </style></head><body>
+        </style><\/head><body>
         <h2>Inventory Report</h2>
         <div class="sub">Generated ${new Date().toLocaleString()} · ${rows.length} records</div>
         <table>
@@ -13418,7 +13659,7 @@ function clearApiCache() {
           </tbody>
         </table>
         <br><button onclick="window.print()" style="padding:10px 24px;background:#2563eb;color:#fff;border:none;border-radius:6px;cursor:pointer;font-size:14px">Print / Save as PDF</button>
-        </body></html>`;
+        <\/body><\/html>`;
 
         const blob = new Blob([html], { type: "text/html" });
         const url = URL.createObjectURL(blob);
@@ -13432,13 +13673,24 @@ function clearApiCache() {
     // ===================== PROFILE TOPBAR =====================
     // Who is logged in, and what facility (if any) scopes their dashboard
     let CURRENT_USER_ROLE = "User";
+    let CURRENT_USER_RESPONSIBILITIES = null;
     let CURRENT_USER_FACILITY_ID = null;
     let CURRENT_USER_FACILITY_NAME = "";
     const UNSCOPED_ROLES = ["admin", "administrator", "system manager", "general system manager"];
     function hasGlobalFacilityAccess() {
-      return UNSCOPED_ROLES.includes(String(CURRENT_USER_ROLE || "").trim().toLowerCase());
+      const r = String(CURRENT_USER_ROLE || "").trim().toLowerCase();
+      if (!UNSCOPED_ROLES.includes(r)) return false;
+      // a user tied to one facility is a facility user, unless they are a full Administrator
+      if (CURRENT_USER_FACILITY_ID && r !== "admin" && r !== "administrator") return false;
+      return true;
     }
     function isFacilityScoped() { return !hasGlobalFacilityAccess(); }
+    // The facility dropdown filter is for system-wide users only
+    function canFilterByFacility() {
+      if (isStoresPerson() || isFacilityLead() || isDepartmentLead()) return false;
+      if (CURRENT_USER_FACILITY_ID && !/^(admin|administrator)$/i.test(String(CURRENT_USER_ROLE).trim())) return false;
+      return hasGlobalFacilityAccess();
+    }
 
     function paintProfile(p) {
       const name = `${p.first_name || ""} ${p.last_name || ""}`.trim() || p.username || p.email || "User";
@@ -13456,11 +13708,16 @@ function clearApiCache() {
 
     function setProfileState(p) {
       const facility = p.facility || p.Facility || p.facility_id || p.facilityId || null;
-      CURRENT_USER_ROLE = p.role || (p.is_superuser || p.is_staff ? "Administrator" : "User");
+      const _rawRole = (p.role && typeof p.role === "object") ? (p.role.name || p.role.title || "") : p.role;
+      CURRENT_USER_ROLE = String(_rawRole || "").trim() || (p.is_superuser ? "Administrator" : "User");
       CURRENT_USER_FACILITY_ID = getFacilityId(facility);
          CURRENT_USER_FACILITY_NAME = p.facility_name || p.Facility_name ||
         (facility && typeof facility === "object" ? facility.name || facility.facility_name || "" : "");
+      CURRENT_USER_RESPONSIBILITIES = Array.isArray(p.responsibilities)
+        ? p.responsibilities.map(item => (item && typeof item === "object") ? (item.key || item.code || item.name) : item)
+        : null;
       applyRoleAccess();
+      if (hasUserManagementAccess() && localStorage.getItem("token")) loadRoles();
     }
 
     function paintFromCache() {
@@ -13471,6 +13728,7 @@ function clearApiCache() {
           setProfileState(cached);
           paintProfile(cached);
           hasFull = true;
+          _profileFromCache = true;
         } else {
           const u = JSON.parse(localStorage.getItem("user") || "{}");
           if (u.email || u.username) paintProfile(u);
@@ -13502,17 +13760,24 @@ function clearApiCache() {
       return hasFull;
     }
 
+    let _profileFromCache = false;
     async function loadUserProfile() {
       const p = await UserAPI.getProfile();
       if (!p) { toast("Could not refresh your profile. Check your connection.", "error"); return; }
       const full = { ...p, role: p.role || "User" };
+      const who = () => `${CURRENT_USER_ROLE}|${getFacilityId(CURRENT_USER_FACILITY_ID)}`;
+      const before = who();
       setProfileState(full);
+      const changed = _profileFromCache && before !== who();
       try {
         localStorage.setItem("profileCache", JSON.stringify(full));
         const storedUser = JSON.parse(localStorage.getItem("user") || "{}");
         localStorage.setItem("user", JSON.stringify({ ...storedUser, ...full }));
       } catch (e) { }
       paintProfile(full);
+      if (!changed && curPage && PAGE_STATE[curPage]) renderInventoryPage(curPage);
+      // The saved profile belonged to someone else: start again with the right role and facility
+      if (changed) { clearApiCache(); window.location.reload(); }
     }
 
     // ===================== UI UTILITIES =====================
@@ -13564,19 +13829,67 @@ function clearApiCache() {
     }
     function closeAllDD() { document.querySelectorAll(".dd-menu").forEach(m => m.classList.remove("open")); }
     function openSignOut() { document.getElementById("signoutOv")?.classList.add("open"); closeAllDD(); }
-    function doSignOut() {
-      recordActivity("Signed out", "Session", "User signed out");
-      localStorage.removeItem("token");
-      localStorage.removeItem("refreshToken");
-      localStorage.removeItem("user");
+    // ===================== SESSION =====================
+    const IDLE_LIMIT_MS = 10 * 60 * 1000;
+    const IDLE_WARNING_MS = 60 * 1000;
+    const POLL_IDLE_MS = 2 * 60 * 1000;
+    const SESSION_KEYS = ["token", "refreshToken", "user", "profileCache", "dashCache", "dashHtml", "badgeCache", "lastActivity"];
+    let _idleTimer = null;
+
+    function lastActivityAt() {
+      return Number(localStorage.getItem("lastActivity")) || 0;
+    }
+
+    function endSession(reason) {
+      if (_sessionEnded) return;
+      const details = { manual: "User signed out", idle: "Signed out after inactivity", expired: "Session expired" };
+      if (details[reason]) recordActivity("Signed out", "Session", details[reason]);
+      _sessionEnded = true;
+      clearInterval(_idleTimer);
+      document.querySelectorAll(".ov, .signout-ov").forEach(o => o.classList.remove("open"));
+      document.getElementById("toastWrap")?.replaceChildren();
+      clearInterval(_notificationPollTimer);
+      SESSION_KEYS.forEach(key => localStorage.removeItem(key));
       clearApiCache();
-      localStorage.removeItem("profileCache");
-      localStorage.removeItem("dashCache");
-      localStorage.removeItem("dashHtml");
-      localStorage.removeItem("badgeCache");
       authToken = null;
-      toast("Signed out", "info");
-      setTimeout(() => window.location.href = "auth.html", 800);
+      const showReason = reason === "idle" || reason === "expired";
+      window.location.replace(showReason ? `auth.html?reason=${reason}` : "auth.html");
+    }
+
+    function doSignOut() { endSession("manual"); }
+
+    function markActivity() {
+      if (_sessionEnded) return;
+      const now = Date.now();
+      const last = lastActivityAt();
+      // A sleeping computer must not be revived by the first mouse move
+      if (last && now - last >= IDLE_LIMIT_MS) { endSession("idle"); return; }
+      if (now - last > 5000) localStorage.setItem("lastActivity", String(now));
+      document.getElementById("idleOv").classList.remove("open");
+    }
+
+    function checkIdle() {
+      if (!localStorage.getItem("token")) { endSession(); return; }
+      if (IDLE_LIMIT_MS - (Date.now() - lastActivityAt()) <= 0) endSession("idle");
+    }
+
+    function startIdleWatch() {
+      const last = lastActivityAt();
+      if (last && Date.now() - last >= IDLE_LIMIT_MS) { endSession("idle"); return false; }
+      if (!last) localStorage.setItem("lastActivity", String(Date.now()));
+      ["mousemove", "pointerdown", "keydown", "wheel", "touchstart", "touchmove"].forEach(type =>
+        document.addEventListener(type, markActivity, { capture: true, passive: true })
+      );
+      window.addEventListener("storage", e => {
+        if (e.key !== "token") return;
+        if (!e.newValue) endSession();
+        else window.location.reload();
+      });
+      window.addEventListener("pageshow", e => {
+        if (e.persisted && !localStorage.getItem("token")) window.location.replace("auth.html");
+      });
+      _idleTimer = setInterval(checkIdle, 1000);
+      return true;
     }
 
     function toggleSidebar() { document.getElementById("sidebar").classList.toggle("open"); document.getElementById("sbOverlay").classList.toggle("open"); }
@@ -13611,6 +13924,275 @@ function clearApiCache() {
     }
 
 
+    // ===================== SHARED HELPERS =====================
+    const esc = v => escapeRoleText(v);
+    const asList = d => Array.isArray(d) ? d : (d?.results || []);
+    const today = () => new Date().toISOString().slice(0, 10);
+    const ITEM_APIS = () => ({ assets: AssetAPI, components: ComponentAPI, consumables: ConsumableAPI, accessories: AccessoryAPI });
+    const LOST_STATUSES = ["Lost", "Stolen", "Missing", "Written-off"];
+
+    function askForm(title, fields, onSave) {
+      document.getElementById("cfgTitle").textContent = title;
+      document.getElementById("cfgSub").textContent = "";
+      document.getElementById("cfgIcoI").className = "ti ti-forms";
+      document.getElementById("cfgBody").innerHTML = fields.map(f => {
+        let input;
+        if (f.type === "select") input = `<select class="fi" id="af-${f.id}">${f.options.map(([v, l]) => `<option value="${esc(v)}">${esc(l)}</option>`).join("")}</select>`;
+        else if (f.type === "textarea") input = `<textarea class="fi" id="af-${f.id}"></textarea>`;
+        else input = `<input class="fi" type="${f.type || "text"}" id="af-${f.id}" value="${esc(f.value ?? "")}">`;
+        return `<div class="fg" style="margin-bottom:12px"><label>${esc(f.label)}${f.required ? " *" : ""}</label>${input}</div>`;
+      }).join("");
+      document.getElementById("cfgSaveBtn").onclick = async () => {
+        const values = {};
+        for (const f of fields) {
+          values[f.id] = document.getElementById(`af-${f.id}`).value.trim();
+          if (f.required && !values[f.id]) { toast(`${f.label} is required`, "error"); return; }
+        }
+        if (await onSave(values) !== false) closeOv("cfgOv");
+      };
+      openOv("cfgOv");
+    }
+
+    async function postAction(url, body, message, refresh) {
+      const res = await API.post(url, body);
+      if (!res) { toast("Action failed. Check that the server supports it.", "error"); return false; }
+      toast(message, "success");
+      refresh?.();
+      return true;
+    }
+
+    // ===================== TRANSFERS =====================
+    const TRANSFER_STATUS = {
+      in_transit: ["In Transit", "b-warning"], received: ["Received", "b-active"],
+      disputed: ["Disputed", "b-critical"], rejected: ["Rejected", "b-inactive"],
+      cancelled: ["Cancelled", "b-storage"], completed: ["Completed", "b-active"],
+    };
+    const OVERDUE_DAYS = 3;
+    const transferKey = m => String(m.status || "completed").toLowerCase().replace(/[ -]/g, "_");
+    const transferLabel = m => (TRANSFER_STATUS[transferKey(m)] || [m.status || "Completed"])[0];
+    const isCompletedMove = m => ["received", "completed"].includes(transferKey(m));
+
+    function transferBadge(m) {
+      const [label, cls] = TRANSFER_STATUS[transferKey(m)] || [m.status, "b-info"];
+      const days = Math.floor((Date.now() - new Date(m.date || m.created_at)) / 86400000);
+      const late = transferKey(m) === "in_transit" && days >= OVERDUE_DAYS
+        ? ` <span class="badge b-critical">${days} days</span>` : "";
+      return `<span class="badge ${cls}">${esc(label)}</span>${late}`;
+    }
+
+    function isMyFacility(m, side) {
+      if (!isFacilityScoped()) return true;
+      const mine = String(getFacilityId(CURRENT_USER_FACILITY_ID));
+      const name = String(CURRENT_USER_FACILITY_NAME || "").trim().toLowerCase();
+      return receiptSideValues(m, side).some(v => v !== undefined && v !== null && v !== "" &&
+        (String(getFacilityId(v)) === mine || (name && String(v).toLowerCase() === name)));
+    }
+
+    function transferActions(m) {
+      const s = transferKey(m);
+      const handler = hasGlobalFacilityAccess() || isStoresPerson() || isFacilityLead();
+      const btn = (action, label) => `<button class="btn btn-ghost btn-xs" onclick="transferAction(${m.id},'${action}')">${label}</button>`;
+      let out = "";
+      if (s === "in_transit" && handler && isMyFacility(m, "to")) out += btn("receive", "Receive") + btn("dispute", "Dispute") + btn("reject", "Reject");
+      if (s === "in_transit" && canDispatchAssets() && isMyFacility(m, "from")) out += btn("cancel", "Cancel");
+      if (s === "rejected" && !m.return_confirmed && handler && isMyFacility(m, "from")) out += btn("confirm-return", "Confirm return");
+      if (s === "disputed" && hasGlobalFacilityAccess()) out += btn("resolve", "Resolve");
+      return out;
+    }
+
+    function transferAction(id, action) {
+      const fields = {
+        receive: [
+          { id: "serial", label: "Serial / engraving number checked" },
+          { id: "condition", label: "Condition", type: "select", options: ["Good", "New", "Fair", "Poor"].map(v => [v, v]) },
+          { id: "assigned_name", label: "Assign to" },
+          { id: "remarks", label: "Remarks", type: "textarea" },
+        ],
+        dispute: [{ id: "remarks", label: "What is wrong?", type: "textarea", required: true }],
+        reject: [{ id: "remarks", label: "Reason", type: "textarea", required: true }],
+        cancel: [{ id: "remarks", label: "Reason", type: "textarea", required: true }],
+        "confirm-return": [{ id: "remarks", label: "Condition on return", type: "textarea", required: true }],
+        resolve: [
+          { id: "outcome", label: "Outcome", type: "select", options: [["received", "Receiver keeps it"], ["rejected", "Return to sender"]] },
+          { id: "remarks", label: "Decision notes", type: "textarea", required: true },
+        ],
+      }[action];
+      askForm(`Transfer: ${action.replace("-", " ")}`, fields,
+        v => postAction(`/movements/${id}/${action}/`, v, "Transfer updated", renderMovementsPage));
+    }
+
+    // ===================== TRANSFER REQUESTS =====================
+    let _requests = [];
+    async function renderRequestsPage() {
+      const el = document.getElementById("page-requests");
+      _requests = asList(await API.get("/transfer-requests/"));
+      el.innerHTML = `
+        <div class="ph"><div class="ph-title">Transfer Requests</div>
+          ${isFacilityLead() || isStoresPerson() || hasGlobalFacilityAccess() ? `<button class="btn btn-primary" onclick="newRequest()"><i class="ti ti-plus"></i><span> New Request</span></button>` : ""}
+        </div>
+               <div class="panel">
+        <div class="fbar"><div class="sw"><i class="ti ti-search"></i><input type="text" placeholder="Search reports…" oninput="searchPanelTable(this)"></div></div>
+        <div class="tw"><table data-table-key="incidents">
+          <thead><tr><th>ID</th><th>Item</th><th>Qty</th><th>Requested by</th><th>From</th><th>Reason</th><th>Status</th><th>Actions</th></tr></thead>
+          <tbody>${_requests.map(r => {
+            const source = !isFacilityScoped() || String(r.source_facility) === String(getFacilityId(CURRENT_USER_FACILITY_ID));
+            const s = String(r.status || "pending").toLowerCase();
+            let act = "";
+            if (s === "pending" && source && (isFacilityLead() || hasGlobalFacilityAccess()))
+              act = `<button class="btn btn-success btn-xs" onclick="decideRequest(${r.id},'approve')">Approve</button> <button class="btn btn-ghost btn-xs" onclick="decideRequest(${r.id},'decline')">Decline</button>`;
+            if (s === "approved" && source && canDispatchAssets())
+              act = `<button class="btn btn-primary btn-xs" onclick="dispatchRequest(${r.id})">Dispatch</button>`;
+            return `<tr><td>REQ-${r.id}</td><td>${esc(r.item)}</td><td>${esc(r.qty)}</td><td>${esc(r.requesting_facility_name)}</td><td>${esc(r.source_facility_name)}</td><td>${esc(r.reason)}</td><td><span class="badge b-info">${esc(s)}</span></td><td>${act}</td></tr>`;
+               }).join("") || emptyRow(8, "No requests yet")}</tbody>
+        </table></div></div>`;
+      enhanceTableVisibilityControls(el);
+    }
+
+    async function newRequest() {
+      const list = asList(await FacilityAPI.getDispatchDestinations());
+      const options = [["", "Select facility"], ...list.map(f => [f.id, f.name])];
+      const fields = [
+        { id: "source_facility", label: "Request from", type: "select", options, required: true },
+        { id: "item", label: "Item needed", required: true },
+        { id: "qty", label: "Quantity", type: "number", value: 1, required: true },
+        { id: "reason", label: "Reason", type: "textarea", required: true },
+      ];
+      if (hasGlobalFacilityAccess()) fields.unshift({ id: "requesting_facility", label: "Requesting facility", type: "select", options, required: true });
+      askForm("New Transfer Request", fields,
+        v => postAction("/transfer-requests/", v, "Request sent", renderRequestsPage));
+    }
+
+    function decideRequest(id, action) {
+      askForm(`${action === "approve" ? "Approve" : "Decline"} request`,
+        [{ id: "remarks", label: "Remarks", type: "textarea", required: action === "decline" }],
+        v => postAction(`/transfer-requests/${id}/${action}/`, v, "Request updated", renderRequestsPage));
+    }
+
+    function dispatchRequest(id) {
+      openDispatchModal(null, _requests.find(r => r.id === id));
+    }
+
+    // ===================== INCIDENTS =====================
+    function reportIncident(assetId) {
+      askForm("Report Lost or Stolen", [
+        { id: "type", label: "Type", type: "select", options: ["Lost", "Stolen", "Missing"].map(v => [v, v]) },
+        { id: "date", label: "Date noticed", type: "date", value: today(), required: true },
+        { id: "police_reference", label: "Police reference (needed if stolen)" },
+        { id: "description", label: "What happened", type: "textarea", required: true },
+      ], v => {
+        if (v.type === "Stolen" && !v.police_reference) { toast("Enter the police reference", "error"); return false; }
+        return postAction("/incidents/", { ...v, asset: assetId }, "Report sent for approval");
+      });
+    }
+
+    async function renderIncidentsPage() {
+      const rows = asList(await API.get("/incidents/"));
+      const approver = hasGlobalFacilityAccess() || isFacilityLead();
+      const btn = (id, a, l) => `<button class="btn btn-ghost btn-xs" onclick="decideIncident(${id},'${a}')">${l}</button>`;
+      document.getElementById("page-incidents").innerHTML = `
+        <div class="ph"><div class="ph-title">Lost &amp; Stolen</div></div>
+                <div class="panel">
+        <div class="fbar"><div class="sw"><i class="ti ti-search"></i><input type="text" placeholder="Search reports…" oninput="searchPanelTable(this)"></div></div>
+        <div class="tw"><table data-table-key="incidents">
+          <thead><tr><th>Asset</th><th>Type</th><th>Date</th><th>Police ref</th><th>Details</th><th>Status</th><th>Actions</th></tr></thead>
+          <tbody>${rows.map(r => {
+            const s = String(r.status || "pending").toLowerCase();
+            let act = "";
+            if (s === "pending" && approver) act = btn(r.id, "approve", "Approve") + btn(r.id, "decline", "Decline");
+            if (s === "approved" && hasGlobalFacilityAccess()) act = btn(r.id, "write-off", "Write off") + btn(r.id, "recover", "Recovered");
+            return `<tr><td>${esc(r.asset_name)}</td><td>${esc(r.type)}</td><td>${esc(r.date)}</td><td>${esc(r.police_reference || "—")}</td><td>${esc(r.description)}</td><td><span class="badge b-info">${esc(s)}</span></td><td>${act}</td></tr>`;
+                 }).join("") || emptyRow(7, "No reports")}</tbody>
+        </table></div></div>`;
+      enhanceTableVisibilityControls(document.getElementById("page-incidents"));
+    }
+
+    function searchPanelTable(input) {
+      const q = input.value.toLowerCase();
+      input.closest(".panel").querySelectorAll("tbody tr").forEach(row => {
+        row.style.display = row.textContent.toLowerCase().includes(q) ? "" : "none";
+      });
+    }
+
+    function decideIncident(id, action) {
+      askForm(`Incident: ${action}`, [{ id: "remarks", label: "Remarks", type: "textarea", required: true }],
+        v => postAction(`/incidents/${id}/${action}/`, v, "Report updated", renderIncidentsPage));
+    }
+
+    // ===================== QR =====================
+    async function printLabel(id) {
+      const a = await AssetAPI.getOne(id);
+      if (!a || !window.QRCode) { toast("Could not create label", "error"); return; }
+      const holder = document.createElement("div");
+      new QRCode(holder, { text: `RH:asset:${a.id}`, width: 160, height: 160 });
+      const code = holder.querySelector("canvas").toDataURL();
+      printHtmlInFrame(`<html><body style="font-family:Arial;text-align:center;width:50mm">
+        <img src="${code}" style="width:32mm"><div><b>${esc(a.name)}</b></div>
+        <div>${esc(a.engraving_no || a.serial || "")}</div><\/body><\/html>`);
+    }
+
+    async function openScanner(onCode) {
+      if (!window.Html5Qrcode) { toast("Scanner not loaded", "error"); return; }
+      const ov = document.createElement("div");
+      ov.className = "ov open"; ov.style.zIndex = 850;
+      ov.innerHTML = `<div class="modal sm"><div class="mbody"><div id="qr-reader"></div><button class="btn btn-ghost" id="qr-close">Close</button></div></div>`;
+      document.body.appendChild(ov);
+      const reader = new Html5Qrcode("qr-reader");
+      let done = false;
+      const close = async () => { try { await reader.stop(); } catch (e) { } ov.remove(); };
+      ov.querySelector("#qr-close").onclick = close;
+      try {
+        await reader.start({ facingMode: "environment" }, { fps: 10, qrbox: 220 }, async code => {
+          if (done) return;
+          done = true; await close(); onCode(code);
+        });
+      } catch (e) { toast("Camera unavailable. Check permission.", "error"); ov.remove(); }
+    }
+
+    // ===================== EXTRA FIELDS =====================
+    const FLEET_FIELDS = [["Registration No", "Text"], ["Mileage (km)", "Number"], ["Insurance Expiry", "Date"], ["Next Service Due", "Date"]];
+    let _extraValues = {};
+    function readExtraFields() {
+      const out = {};
+      document.querySelectorAll("[data-extra]").forEach(el => out[el.dataset.extra] = el.type === "checkbox" ? el.checked : el.value.trim());
+      return out;
+    }
+
+    async function fillStatusSelect(current) {
+      if (!CFG.statusLabels.length) CFG.statusLabels = asList(await StatusLabelAPI.getAll());
+      const names = new Set(["Active", "Maintenance", "Inactive", "In Storage",
+        ...CFG.statusLabels.map(s => s.label || s.name).filter(l => l && !LOST_STATUSES.includes(l))]);
+      const def = CFG.statusLabels.find(s => s.isDefault || s.is_default);
+      if (current === undefined) current = def ? (def.label || def.name) : "Active";
+      names.add(current);
+      const sel = document.getElementById("fmStatus");
+      sel.replaceChildren(...[...names].map(n => new Option(n, n)));
+      sel.value = current;
+      sel.disabled = LOST_STATUSES.includes(current);
+    }
+
+    function markNotFound(id) {
+      askForm("Asset not found", [{ id: "remarks", label: "Where did you look?", type: "textarea", required: true }],
+        v => postAction(`/assets/${id}/verify/`, { outcome: "not_found", ...v }, "Recorded", renderVerifyPage));
+    }
+
+    function receiptDateStr(value) {
+      const d = new Date(value);
+      return value && !isNaN(d) ? d.toLocaleDateString("en-GB") : receiptTodayStr();
+    }
+
+    function uploadSignedReceipt(id) {
+      const input = document.createElement("input");
+      input.type = "file"; input.accept = "image/*,.pdf";
+      input.onchange = async () => {
+        if (!input.files[0]) return;
+        const body = new FormData();
+        body.append("file", input.files[0]);
+        const res = await fetch(`${API_BASE}/movements/${id}/signed-receipt/`, { method: "POST", headers: { Authorization: `Bearer ${authToken}` }, body }).catch(() => null);
+        toast(res?.ok ? "Signed copy uploaded" : "Upload failed", res?.ok ? "success" : "error");
+      };
+      input.click();
+    }
+
     // ===================== BOOT =====================
     document.addEventListener("DOMContentLoaded", async () => {
       // Auth guard
@@ -13618,6 +14200,7 @@ function clearApiCache() {
         window.location.href = "auth.html";
         return;
       }
+      if (!startIdleWatch()) return;
 
       // Dark mode — reFacility saved preference and sync every toggle UI element
       if (localStorage.getItem("darkMode") === "1") {

@@ -1141,6 +1141,9 @@ async function handleLogin(btn) {
 
     const authToken    = data.access || data.token || data.access_token;
     const refreshToken = data.refresh || data.refresh_token;
+    ['user', 'refreshToken', 'profileCache', 'dashCache', 'dashHtml', 'badgeCache'].forEach(k => localStorage.removeItem(k));
+    Object.keys(localStorage).filter(k => k.startsWith('apiCache:')).forEach(k => localStorage.removeItem(k));
+    localStorage.setItem('lastActivity', String(Date.now()));
     if (authToken)    localStorage.setItem('token', authToken);
     if (refreshToken) localStorage.setItem('refreshToken', refreshToken);
     const signedInUser = data.user || data;
@@ -1223,7 +1226,19 @@ async function handleReset(btn) {
   }
   btn.classList.remove('loading');
 }
-
+const signOutReason = new URLSearchParams(window.location.search).get('reason');
+if (signOutReason === 'idle' || signOutReason === 'expired') {
+  // one message only, gone after 5 seconds, and not shown again on refresh
+  showAlert('login-alert', 'info', signOutReason === 'idle'
+    ? 'You were signed out after 10 minutes of inactivity.'
+    : 'Your session expired. Please sign in again.');
+  clearTimeout(_alertTimers['login-alert']);
+  _alertTimers['login-alert'] = setTimeout(() => {
+    const el = document.getElementById('login-alert');
+    el.className = 'alert'; el.innerHTML = '';
+  }, 5000);
+  try { history.replaceState(null, '', window.location.pathname); } catch (e) {}
+}
 </script>
 </body>
 </html>
